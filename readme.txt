@@ -2,9 +2,9 @@
 Contributors: wpazleen
 Tags: WooCommerce, bulk update, shop management, orders, products
 Requires at least: 6.7
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -90,6 +90,9 @@ Yes! You can bulk edit WooCommerce orders and products individually or together 
 5. Google Sheets Integration Wizard
 
 == Changelog ==
+
+= 1.0.1 =
+* **Fix**: Fixed bulk editor page style.
 
 = 1.0.0 =
 * Initial stable release
