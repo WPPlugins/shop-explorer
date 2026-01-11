@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Shop Explorer
  * Plugin URI:  https://wordpress.org/plugins/shop-explorer
- * Description: Unified WooCommerce management system with dual-mode operation (database and Google Sheets) for comprehensive e-commerce management including orders, products, and multivendor support.
- * Version: 1.0.1
+ * Description: Unified WooCommerce management system for comprehensive e-commerce management including orders, products, and multivendor support.
+ * Version: 1.1.0
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author: wpazleen
@@ -21,8 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+
+
 // Plugin constants
-define( 'SHOPEX_VERSION', '1.0.1' );
+define( 'SHOPEX_VERSION', '1.1.0' );
 define( 'SHOPEX_FILE', __FILE__ );
 define( 'SHOPEX_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHOPEX_URL', plugin_dir_url( __FILE__ ) );
@@ -30,6 +32,65 @@ define( 'SHOPEX_BASENAME', plugin_basename( __FILE__ ) );
 define( 'SHOPEX_MIN_PHP_VERSION', '7.4' );
 define( 'SHOPEX_MIN_WP_VERSION', '6.0' );
 define( 'SHOPEX_MIN_WC_VERSION', '8.0.0' );
+
+
+if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed.
+	/**
+	 * Freemius SDK with smart initialization - "Pro Takes Ownership, Free Steps Aside" pattern.
+	 *
+	 * @since 1.1.0
+	 * @return object Freemius SDK object.
+	 */
+	function shopex_fs() {
+		global $shopex_fs;
+
+		if ( ! isset( $shopex_fs ) ) {
+			// Check if Pro version is active - if so, let Pro handle Freemius
+			if ( is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+				// Pro is active - Free steps aside, only load analytics
+				return null; // Pro will handle all Freemius functionality
+			}
+
+			// Include Freemius SDK.
+			require_once __DIR__ . '/vendor/freemius/start.php';
+
+			$shopex_fs = fs_dynamic_init( array(
+				'id'                  => '22815',
+				'slug'                => 'shop-explorer',
+				'premium_slug'        => 'shop-explorer-pro',
+				'type'                => 'plugin',
+				'public_key'          => 'pk_6ccb74a833c41d26a0bb7d589a248',
+				'is_premium'          => false,
+				'has_premium_version' => true,
+				'has_paid_plans'      => true,
+				'is_org_compliant'    => true,
+				'menu'                => array(
+					'slug'           => 'shop-explorer',
+					'first-path'     => 'admin.php?page=shop-explorer',
+					'network'        => true,
+					'pricing'        => true,
+					'contact'        => true,
+					'support'        => true,
+				),
+
+				'parallel_activation' => array(
+                    'enabled'                  => true,
+                    'premium_version_basename' => 'shop-explorer-pro/shop-explorer-pro.php',
+                ),
+
+				// 'is_live'             => true,
+			) );
+		}
+
+		return $shopex_fs;
+	}
+	
+	// Only initialize if Pro is not active
+	if ( ! is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+		shopex_fs();
+		do_action( 'shopex_fs_loaded' );
+	}
+}
 
 /**
  * Main Plugin Bootstrap Class
@@ -147,7 +208,7 @@ final class SHOPEX_Plugin_Bootstrap {
 				<?php
 				printf(
 					/* translators: %s: composer install command */
-					esc_html__( 'Shop Explorer: Composer dependencies are not installed. Please run %s in the plugin directory to install required libraries for Google Sheets integration.', 'shop-explorer' ),
+					esc_html__( 'Shop Explorer: Composer dependencies are not installed. Please run %s in the plugin directory to install required libraries.', 'shop-explorer' ),
 					'<code>composer install</code>'
 				);
 				?>
@@ -255,3 +316,38 @@ final class SHOPEX_Plugin_Bootstrap {
 
 // Initialize the plugin
 new SHOPEX_Plugin_Bootstrap();
+
+
+
+/**
+ * Helper function to check if Free should handle analytics when Pro is active.
+ * Even when Pro takes ownership, Free can still collect analytics data.
+ *
+ * @since 1.1.0
+ * @return bool Whether Free should handle analytics.
+ */
+function shopex_should_handle_analytics() {
+	// Free always handles its own analytics, even when Pro is active
+	return true;
+}
+
+/**
+ * Helper function to check if Freemius is available (either from Free or Pro).
+ *
+ * @since 1.1.0
+ * @return object|null Freemius SDK object or null.
+ */
+function shopex_get_freemius_instance() {
+	// If Pro is active, get Freemius instance from Pro
+	if ( is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+		// Pro handles Freemius, so get it from Pro's function
+		if ( function_exists( 'shopex_pro_get_freemius_instance' ) ) {
+			return shopex_pro_get_freemius_instance();
+		}
+		// Fallback: try to get Pro's Freemius instance directly
+		return function_exists( 'shopex_fs' ) ? shopex_fs() : null;
+	}
+	
+	// Otherwise, Free handles it
+	return function_exists( 'shopex_fs' ) ? shopex_fs() : null;
+}

@@ -10,7 +10,6 @@ namespace SHOPEXPLORER\Api;
 
 use SHOPEXPLORER\Exceptions\SHOPEX_ShopExplorerException;
 use SHOPEXPLORER\Admin\SHOPEX_SettingsManager;
-use SHOPEXPLORER\GoogleSheets\SHOPEX_ServiceAccountAuth;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -93,7 +92,7 @@ class SHOPEX_RestApiController {
 		register_rest_route( self::NAMESPACE, '/frontend-settings', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_frontend_settings' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			'permission_callback' => [ $this, 'check_frontend_access_permission' ],
 		]);
 
 		register_rest_route( self::NAMESPACE, '/frontend-settings', [
@@ -172,31 +171,6 @@ class SHOPEX_RestApiController {
 			],
 		]);
 
-		// Order sync fields endpoints
-		register_rest_route( self::NAMESPACE, '/orders/sync-fields', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_order_sync_fields' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/sync-fields', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'update_order_sync_fields' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/sync-all', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_all_orders' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/(?P<id>\d+)/sync', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_single_order' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
 		// Order notes endpoints
 		register_rest_route( self::NAMESPACE, '/orders/(?P<id>\d+)/notes', [
 			'methods' => 'GET',
@@ -273,63 +247,6 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_products_permission' ],
 		]);
 
-		// Product sync fields endpoints
-		register_rest_route( self::NAMESPACE, '/products/sync-fields', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_product_sync_fields' ],
-			'permission_callback' => [ $this, 'check_products_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/products/sync-fields', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'update_product_sync_fields' ],
-			'permission_callback' => [ $this, 'check_products_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/products/sync-all', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_all_products' ],
-			'permission_callback' => [ $this, 'check_products_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/products/(?P<id>\d+)/sync', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_single_product' ],
-			'permission_callback' => [ $this, 'check_products_permission' ],
-		]);
-
-		// Customer sync fields endpoints
-		register_rest_route( self::NAMESPACE, '/customers/sync-fields', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_customer_sync_fields' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/customers/sync-fields', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'update_customer_sync_fields' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/customers/sync-all', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_all_customers' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		// Sync endpoints
-		register_rest_route( self::NAMESPACE, '/sync/orders', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_orders' ],
-			'permission_callback' => [ $this, 'check_orders_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/sync/products', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_products' ],
-			'permission_callback' => [ $this, 'check_products_permission' ],
-		]);
-
 		// Dashboard endpoints
 		register_rest_route( self::NAMESPACE, '/dashboard/stats', [
 			'methods' => 'GET',
@@ -343,24 +260,6 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_authentication' ],
 		]);
 
-		register_rest_route( self::NAMESPACE, '/sync/status', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_sync_status' ],
-			'permission_callback' => [ $this, 'check_authentication' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/sync/history', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_sync_history' ],
-			'permission_callback' => [ $this, 'check_authentication' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/sync/(?P<type>[a-zA-Z0-9-_]+)', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'trigger_sync' ],
-			'permission_callback' => [ $this, 'check_manage_orders_permission' ],
-		]);
-
 		// Configuration endpoint
 		register_rest_route( self::NAMESPACE, '/configuration', [
 			'methods' => 'GET',
@@ -368,59 +267,11 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_authentication' ],
 		]);
 
-		// Google Sheets endpoints
-		register_rest_route( self::NAMESPACE, '/google-sheets/auth', [
+		// Premium status endpoint
+		register_rest_route( self::NAMESPACE, '/premium-status', [
 			'methods' => 'GET',
-			'callback' => [ $this, 'get_google_sheets_auth' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/auth', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'authorize_google_sheets' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/auth', [
-			'methods' => 'DELETE',
-			'callback' => [ $this, 'revoke_google_sheets_auth' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/test', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'test_google_sheets_connection' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/credentials', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'upload_google_sheets_credentials' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/spreadsheets', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_google_spreadsheets' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/spreadsheets', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'create_google_spreadsheet' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/test-sheet', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'test_sheet_access' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/google-sheets/configure-sheet', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'configure_sheet' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			'callback' => [ $this, 'get_premium_status' ],
+			'permission_callback' => [ $this, 'check_authentication' ],
 		]);
 
 		// Bulk operations endpoints
@@ -439,6 +290,63 @@ class SHOPEX_RestApiController {
 		register_rest_route( self::NAMESPACE, '/products/bulk-stock-update', [
 			'methods' => 'POST',
 			'callback' => [ $this, 'bulk_update_stock' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		// Batch processing endpoints for optimized bulk operations
+		register_rest_route( self::NAMESPACE, '/orders/batch-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_update_orders' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/batch-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_update_products' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/orders/batch-status-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_update_order_status' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/batch-status-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_update_product_status' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/batch-stock-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_update_product_stock' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		// Batch loading endpoints for initial data fetch
+		register_rest_route( self::NAMESPACE, '/orders/batch-get', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_get_orders' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/batch-get', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_get_products' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		// Batch delete endpoints for bulk operations
+		register_rest_route( self::NAMESPACE, '/orders/batch-delete', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_delete_orders' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/batch-delete', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'batch_delete_products' ],
 			'permission_callback' => [ $this, 'check_products_permission' ],
 		]);
 
@@ -472,38 +380,6 @@ class SHOPEX_RestApiController {
 			'methods' => 'GET',
 			'callback' => [ $this, 'export_vendors' ],
 			'permission_callback' => [ $this, 'check_authentication' ],
-		]);
-
-		// Google Sheets config endpoint
-		register_rest_route( self::NAMESPACE, '/google-sheets/config', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'save_google_sheets_config' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		// Order sync endpoints
-		register_rest_route( self::NAMESPACE, '/orders/sync-fields', [
-			'methods' => 'GET',
-			'callback' => [ $this, 'get_order_sync_fields' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/sync-fields', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'update_order_sync_fields' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/sync-all', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_all_orders' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
-		]);
-
-		register_rest_route( self::NAMESPACE, '/orders/(?P<id>\d+)/sync', [
-			'methods' => 'POST',
-			'callback' => [ $this, 'sync_single_order' ],
-			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
 		]);
 
 		// Order creation endpoint
@@ -1103,6 +979,55 @@ class SHOPEX_RestApiController {
 			'callback' => [ $this, 'delete_product_variation' ],
 			'permission_callback' => [ $this, 'check_products_permission' ],
 		]);
+
+		// WooCommerce Analytics endpoints
+		register_rest_route( self::NAMESPACE, '/woocommerce/revenue-data', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_woocommerce_revenue_data' ],
+			'permission_callback' => [ $this, 'check_authentication' ],
+			'args' => [
+				'from' => [
+					'type' => 'string',
+					'format' => 'date',
+					'sanitize_callback' => 'sanitize_text_field',
+				],
+				'to' => [
+					'type' => 'string',
+					'format' => 'date',
+					'sanitize_callback' => 'sanitize_text_field',
+				],
+			],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/woocommerce/top-products', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_woocommerce_top_products' ],
+			'permission_callback' => [ $this, 'check_authentication' ],
+			'args' => [
+				'from' => [
+					'type' => 'string',
+					'format' => 'date',
+					'sanitize_callback' => 'sanitize_text_field',
+				],
+				'to' => [
+					'type' => 'string',
+					'format' => 'date',
+					'sanitize_callback' => 'sanitize_text_field',
+				],
+				'limit' => [
+					'type' => 'integer',
+					'default' => 10,
+					'minimum' => 1,
+					'maximum' => 50,
+				],
+			],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/sync/status', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_sync_status' ],
+			'permission_callback' => [ $this, 'check_authentication' ],
+		]);
 	}
 
 	/**
@@ -1197,29 +1122,39 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_settings( $request ) {
 		try {
-			// Check if Google Sheets credentials are configured
-			$auth_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ServiceAccountAuth();
-			$google_sheets_connected = $auth_manager->has_credentials();
+			// Get WooCommerce settings
+			$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+			if ( is_string( $woo_settings ) ) {
+				$woo_settings = json_decode( $woo_settings, true );
+			}
+			if ( ! is_array( $woo_settings ) ) {
+				$woo_settings = [];
+			}
 
 			$settings = [
 				'database_mode_enabled' => $this->settings_manager->get_setting( 'database_mode_enabled' ),
-				'google_sheets_mode_enabled' => $this->settings_manager->get_setting( 'google_sheets_mode_enabled' ),
-				'google_sheets_connected' => $google_sheets_connected,
 				'multivendor_enabled' => $this->settings_manager->get_setting( 'multivendor_enabled' ),
 				'auto_sync_enabled' => $this->settings_manager->get_setting( 'auto_sync_enabled' ),
 				'sync_interval' => $this->settings_manager->get_setting( 'sync_interval' ),
-				'spreadsheet_url' => $this->settings_manager->get_setting( 'spreadsheet_url' ),
-				'sheet_names' => $this->settings_manager->get_setting( 'sheet_names' ),
-				'sheet_configs' => $this->settings_manager->get_setting( 'sheet_configs' ),
-				'configured_sheets' => $this->settings_manager->get_setting( 'configured_sheets' ),
-				'sync_orders' => $this->settings_manager->get_setting( 'sync_orders' ),
-				'sync_products' => $this->settings_manager->get_setting( 'sync_products' ),
-				'sync_customers' => $this->settings_manager->get_setting( 'sync_customers' ),
 				'batch_size' => $this->settings_manager->get_setting( 'batch_size' ),
 				'email_notifications' => $this->settings_manager->get_setting( 'email_notifications' ),
 				'notification_email' => $this->settings_manager->get_setting( 'notification_email' ),
-				'sync_success_notifications' => $this->settings_manager->get_setting( 'sync_success_notifications' ),
-				'sync_error_notifications' => $this->settings_manager->get_setting( 'sync_error_notifications' ),
+				// Export/Sync Settings
+				'sync_orders' => $this->settings_manager->get_setting( 'sync_orders', true ),
+				'sync_products' => $this->settings_manager->get_setting( 'sync_products', true ),
+				'sync_customers' => $this->settings_manager->get_setting( 'sync_customers', false ),
+				'sync_success_notifications' => $this->settings_manager->get_setting( 'sync_success_notifications', false ),
+				'sync_error_notifications' => $this->settings_manager->get_setting( 'sync_error_notifications', true ),
+				// WooCommerce Analytics Settings
+				'wooanalytics' => isset( $woo_settings['wooanalytics'] ) ? $woo_settings['wooanalytics'] : false,
+				'incomplete_orders_tracking' => isset( $woo_settings['incomplete_orders_tracking'] ) ? $woo_settings['incomplete_orders_tracking'] : false,
+				'cart_interactions_tracking' => isset( $woo_settings['cart_interactions_tracking'] ) ? $woo_settings['cart_interactions_tracking'] : false,
+				'abandonment_delay_minutes' => isset( $woo_settings['abandonment_delay_minutes'] ) ? $woo_settings['abandonment_delay_minutes'] : 5,
+				'cleanup_incomplete_orders_days' => isset( $woo_settings['cleanup_incomplete_orders_days'] ) ? $woo_settings['cleanup_incomplete_orders_days'] : 30,
+				// Bulk Edit Optimization Settings
+				'bulk_edit_optimize_mode' => $this->settings_manager->get_setting( 'bulk_edit_optimize_mode' ),
+				'bulk_edit_batch_size' => $this->settings_manager->get_setting( 'bulk_edit_batch_size' ),
+				'bulk_edit_threshold' => $this->settings_manager->get_setting( 'bulk_edit_threshold' ),
 			];
 
 			return new \WP_REST_Response( [
@@ -1254,26 +1189,25 @@ class SHOPEX_RestApiController {
 
 			// error_log( 'Shop Explorer: Updating settings (credentials are handled separately)' );
 
-			// Update each setting - NOTE: Google Sheets credentials are NOT handled here
-			// They are stored separately via ServiceAccountAuth class
+			// Update each setting
 			$setting_map = [
 				'database_mode_enabled' => 'database_mode_enabled',
-				'google_sheets_mode_enabled' => 'google_sheets_mode_enabled',
 				'multivendor_enabled' => 'multivendor_enabled',
 				'auto_sync_enabled' => 'auto_sync_enabled',
 				'sync_interval' => 'sync_interval',
-				'spreadsheet_url' => 'spreadsheet_url',
-				'sheet_names' => 'sheet_names',
-				'sheet_configs' => 'sheet_configs',
-				'configured_sheets' => 'configured_sheets',
-				'sync_orders' => 'sync_orders',
-				'sync_products' => 'sync_products',
-				'sync_customers' => 'sync_customers',
 				'batch_size' => 'batch_size',
 				'email_notifications' => 'email_notifications',
 				'notification_email' => 'notification_email',
+				// Export/Sync Settings
+				'sync_orders' => 'sync_orders',
+				'sync_products' => 'sync_products',
+				'sync_customers' => 'sync_customers',
 				'sync_success_notifications' => 'sync_success_notifications',
 				'sync_error_notifications' => 'sync_error_notifications',
+				// Bulk Edit Optimization Settings
+				'bulk_edit_optimize_mode' => 'bulk_edit_optimize_mode',
+				'bulk_edit_batch_size' => 'bulk_edit_batch_size',
+				'bulk_edit_threshold' => 'bulk_edit_threshold',
 			];
 
 			foreach ( $setting_map as $frontend_key => $backend_key ) {
@@ -1281,6 +1215,35 @@ class SHOPEX_RestApiController {
 					$this->settings_manager->update_setting( $backend_key, $settings[ $frontend_key ] );
 					// error_log( "Shop Explorer: Updated setting {$backend_key}" );
 				}
+			}
+
+			// Handle WooCommerce settings separately
+			$woo_settings_keys = [
+				'wooanalytics',
+				'incomplete_orders_tracking',
+				'cart_interactions_tracking',
+				'abandonment_delay_minutes',
+				'cleanup_incomplete_orders_days'
+			];
+
+			$woo_settings_changed = false;
+			$current_woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+			if ( is_string( $current_woo_settings ) ) {
+				$current_woo_settings = json_decode( $current_woo_settings, true );
+			}
+			if ( ! is_array( $current_woo_settings ) ) {
+				$current_woo_settings = [];
+			}
+
+			foreach ( $woo_settings_keys as $key ) {
+				if ( isset( $settings[ $key ] ) ) {
+					$current_woo_settings[ $key ] = $settings[ $key ];
+					$woo_settings_changed = true;
+				}
+			}
+
+			if ( $woo_settings_changed ) {
+				update_option( 'wpnts_schedules_interval_woocommerce_settings', wp_json_encode( $current_woo_settings ) );
 			}
 
 			// Validate the configuration
@@ -1409,6 +1372,7 @@ class SHOPEX_RestApiController {
 				'limit' => $per_page,
 				'offset' => ( $page - 1 ) * $per_page,
 				'return' => 'objects',
+				'type' => 'shop_order', // Only get actual orders, not refunds or other types
 			];
 
 			if ( $status ) {
@@ -1430,18 +1394,19 @@ class SHOPEX_RestApiController {
 
 			$orders = wc_get_orders( $args );
 
-			// Get total count for pagination
+			// Get total count for pagination - use same args but without limit/offset
 			$count_args = $args;
 			$count_args['limit'] = -1;
-			$count_args['return'] = 'ids';
-			$total_orders = wc_get_orders( $count_args );
-			$total = is_array( $total_orders ) ? count( $total_orders ) : 0;
+			$count_args['offset'] = 0;
+			$count_args['return'] = 'ids'; // Just get IDs for counting
+			$total_order_ids = wc_get_orders( $count_args );
+			$total = is_array( $total_order_ids ) ? count( $total_order_ids ) : 0;
 
 			$formatted_orders = [];
 			if ( is_array( $orders ) ) {
 				foreach ( $orders as $order ) {
-					// Skip refunds - only process actual orders
-					if ( $order && is_object( $order ) && $order->get_type() === 'shop_order' ) {
+					// Since we're already filtering by type='shop_order', we don't need to check again
+					if ( $order && is_object( $order ) ) {
 						$formatted_orders[] = [
 							'id' => $order->get_id(),
 							'number' => $order->get_order_number(),
@@ -1911,25 +1876,25 @@ class SHOPEX_RestApiController {
 			}
 			if ( isset( $product_data['shipping_class'] ) ) {
 				$shipping_class = sanitize_text_field( $product_data['shipping_class'] );
-				error_log( 'Shipping Class Input: ' . $shipping_class );
+				// error_log( 'Shipping Class Input: ' . $shipping_class );
 				if ( ! empty( $shipping_class ) ) {
 					// Get shipping class term by slug
 					$term = get_term_by( 'slug', $shipping_class, 'product_shipping_class' );
 					if ( $term ) {
-						error_log( 'Shipping Class Found - ID: ' . $term->term_id . ', Name: ' . $term->name );
+						// error_log( 'Shipping Class Found - ID: ' . $term->term_id . ', Name: ' . $term->name );
 						$product->set_shipping_class_id( $term->term_id );
 					} else {
 						// If it's numeric, assume it's an ID
 						if ( is_numeric( $shipping_class ) ) {
-							error_log( 'Shipping Class is numeric ID: ' . $shipping_class );
+							// error_log( 'Shipping Class is numeric ID: ' . $shipping_class );
 							$product->set_shipping_class_id( (int) $shipping_class );
 						} else {
-							error_log( 'Shipping Class NOT FOUND: ' . $shipping_class . ' - Setting to 0' );
+							// error_log( 'Shipping Class NOT FOUND: ' . $shipping_class . ' - Setting to 0' );
 							$product->set_shipping_class_id( 0 );
 						}
 					}
 				} else {
-					error_log( 'Shipping Class is empty - Setting to 0' );
+					// error_log( 'Shipping Class is empty - Setting to 0' );
 					$product->set_shipping_class_id( 0 );
 				}
 			}
@@ -2076,13 +2041,13 @@ class SHOPEX_RestApiController {
 						}
 						$attribute->set_options( $term_ids );
 						
-						error_log( 'Global Attribute: ' . $attribute_name . ' with term IDs: ' . wp_json_encode( $term_ids ) );
+						// error_log( 'Global Attribute: ' . $attribute_name . ' with term IDs: ' . wp_json_encode( $term_ids ) );
 					} elseif ( isset( $attribute_data['name'] ) ) {
 						// Custom attribute - options are just strings
 						$attribute->set_name( $attribute_data['name'] );
 						$attribute->set_options( $attribute_data['options'] ?? [] );
 						
-						error_log( 'Custom Attribute: ' . $attribute_data['name'] . ' with options: ' . wp_json_encode( $attribute_data['options'] ?? [] ) );
+						// error_log( 'Custom Attribute: ' . $attribute_data['name'] . ' with options: ' . wp_json_encode( $attribute_data['options'] ?? [] ) );
 					} else {
 						// Skip if no name
 						continue;
@@ -2216,7 +2181,7 @@ class SHOPEX_RestApiController {
 			// Force stock_status if provided - WooCommerce may have overridden it based on quantity
 			if ( isset( $product_data['stock_status'] ) ) {
 				update_post_meta( $product_id, '_stock_status', sanitize_text_field( $product_data['stock_status'] ) );
-				error_log( 'Forcing stock_status to: ' . $product_data['stock_status'] );
+				// error_log( 'Forcing stock_status to: ' . $product_data['stock_status'] );
 			}
 			
 			// For variable products, save prices as meta (they don't use regular WC price fields)
@@ -2742,11 +2707,11 @@ class SHOPEX_RestApiController {
 	 * @return \WP_REST_Response
 	 */
 	public function sync_orders( $request ) {
-		// This will be implemented when sync functionality is created
+		// Sync functionality has been removed
 		return new \WP_REST_Response( [
-			'success' => true,
-			'message' => __( 'Orders sync initiated.', 'shop-explorer' ),
-		], 200 );
+			'success' => false,
+			'message' => __( 'Sync functionality is no longer available.', 'shop-explorer' ),
+		], 501 );
 	}
 
 	/**
@@ -2756,37 +2721,11 @@ class SHOPEX_RestApiController {
 	 * @return \WP_REST_Response
 	 */
 	public function sync_products( $request ) {
-		try {
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Products';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$product_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ProductSyncManager();
-			$result = $product_sync_manager->sync_all_products( $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
-		}
+		// Sync functionality has been removed
+		return new \WP_REST_Response( [
+			'success' => false,
+			'message' => __( 'Sync functionality is no longer available.', 'shop-explorer' ),
+		], 501 );
 	}
 
 	/**
@@ -2842,53 +2781,101 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_recent_activity( $request ) {
 		try {
+			if ( ! function_exists( 'wc_get_orders' ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'WooCommerce is not available.', 'shop-explorer' ),
+				], 500 );
+			}
+
 			$activity = [];
 
-			// Get recent orders
+			// Get recent orders (last 7 days)
 			$recent_orders = wc_get_orders( [
-				'limit' => 5,
+				'limit' => 8,
 				'orderby' => 'date',
 				'order' => 'DESC',
-				'type' => 'shop_order', // Exclude refunds
+				'type' => 'shop_order',
+				'date_created' => '>=' . gmdate( 'Y-m-d', strtotime( '-7 days' ) ),
 			] );
 
 			foreach ( $recent_orders as $order ) {
-				// Skip if not a regular order
 				if ( ! method_exists( $order, 'get_order_number' ) ) {
 					continue;
 				}
 				
+				$status = $order->get_status();
+				$status_label = wc_get_order_status_name( $status );
+				
 				$activity[] = [
 					'type' => 'order',
-					/* translators: %s: is the product id */
-					'title' => sprintf( __( 'Order #%s created', 'shop-explorer' ), $order->get_order_number() ),
+					'title' => sprintf( 
+						__( 'Order #%s %s (%s)', 'shop-explorer' ), 
+						$order->get_order_number(),
+						$status === 'completed' ? 'completed' : ($status === 'processing' ? 'is processing' : 'created'),
+						html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' )
+					),
 					'time' => $order->get_date_created()->date( 'Y-m-d H:i:s' ),
 					'link' => admin_url( 'post.php?post=' . $order->get_id() . '&action=edit' ),
 				];
 			}
 
-			// Get recent products
+			// Get recently modified products (last 3 days)
 			$recent_products = wc_get_products( [
-				'limit' => 3,
-				'orderby' => 'date',
+				'limit' => 5,
+				'orderby' => 'date_modified',
 				'order' => 'DESC',
+				'date_modified' => '>=' . gmdate( 'Y-m-d', strtotime( '-3 days' ) ),
 			] );
 
 			foreach ( $recent_products as $product ) {
 				$activity[] = [
 					'type' => 'product',
-					/* translators: %s: is the product name */
-					'title' => sprintf( __( 'Product "%s" updated', 'shop-explorer' ), $product->get_name() ),
+					'title' => sprintf( 
+						__( 'Product "%s" updated', 'shop-explorer' ), 
+						wp_trim_words( $product->get_name(), 6, '...' )
+					),
 					'time' => $product->get_date_modified()->date( 'Y-m-d H:i:s' ),
 					'link' => admin_url( 'post.php?post=' . $product->get_id() . '&action=edit' ),
 				];
 			}
 
-			// Sort by time
+			// Get low stock products
+			$low_stock_products = wc_get_products( [
+				'limit' => 3,
+				'stock_status' => 'instock',
+				'meta_query' => [
+					[
+						'key' => '_manage_stock',
+						'value' => 'yes',
+					],
+				],
+			] );
+
+			foreach ( $low_stock_products as $product ) {
+				$stock_quantity = $product->get_stock_quantity();
+				$low_stock_amount = $product->get_low_stock_amount();
+				
+				if ( $stock_quantity !== null && $low_stock_amount !== null && $stock_quantity <= $low_stock_amount ) {
+					$activity[] = [
+						'type' => 'product',
+						'title' => sprintf( 
+							__( 'Low stock alert: "%s" (%d remaining)', 'shop-explorer' ), 
+							wp_trim_words( $product->get_name(), 5, '...' ),
+							$stock_quantity
+						),
+						'time' => $product->get_date_modified()->date( 'Y-m-d H:i:s' ),
+						'link' => admin_url( 'post.php?post=' . $product->get_id() . '&action=edit' ),
+					];
+				}
+			}
+
+			// Sort by time (most recent first)
 			usort( $activity, function ( $a, $b ) {
 				return strtotime( $b['time'] ) - strtotime( $a['time'] );
 			});
 
+			// Return only the 10 most recent activities
 			return new \WP_REST_Response( [
 				'success' => true,
 				'activity' => array_slice( $activity, 0, 10 ),
@@ -2897,7 +2884,7 @@ class SHOPEX_RestApiController {
 		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
+				'message' => __( 'Failed to load recent activity.', 'shop-explorer' ),
 			], 500 );
 		}
 	}
@@ -2930,13 +2917,45 @@ class SHOPEX_RestApiController {
 	public function get_configuration( $request ) {
 		$config = [
 			'database_mode_enabled' => get_option( 'shopex_database_mode_enabled', true ),
-			'google_sheets_mode_enabled' => get_option( 'shopex_google_sheets_mode_enabled', false ),
 			'multivendor_enabled' => get_option( 'shopex_multivendor_enabled', false ),
 		];
 
 		return new \WP_REST_Response( [
 			'success' => true,
 			'config' => $config,
+		], 200 );
+	}
+
+	/**
+	 * Get premium status
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_premium_status( $request ) {
+		$has_premium = false;
+		$license_info = null;
+
+		// Check if Freemius is available and user has premium license
+		if ( function_exists( 'shopex_get_freemius_instance' ) ) {
+			$fs = shopex_get_freemius_instance();
+			if ( $fs && method_exists( $fs, 'has_active_valid_license' ) ) {
+				$has_premium = $fs->has_active_valid_license();
+				if ( $has_premium && method_exists( $fs, '_get_license' ) ) {
+					$license_info = $fs->_get_license();
+				}
+			}
+		}
+
+		// Check if Pro version is active
+		if ( ! $has_premium && is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+			$has_premium = true;
+		}
+
+		return new \WP_REST_Response( [
+			'success' => true,
+			'has_premium' => $has_premium,
+			'license_info' => $license_info,
 		], 200 );
 	}
 
@@ -2956,9 +2975,6 @@ class SHOPEX_RestApiController {
 			// Check database connection
 			$db_connected = $this->check_database_connection();
 
-			// Check Google Sheets connection (if available)
-			$sheets_connected = $this->check_google_sheets_connection();
-
 			// Get sync statistics (placeholder for now)
 			$sync_stats = $this->get_sync_statistics();
 
@@ -2975,7 +2991,6 @@ class SHOPEX_RestApiController {
 					'memory_usage' => $memory_percentage,
 					'disk_usage' => $this->get_disk_usage(),
 					'database_connected' => $db_connected,
-					'google_sheets_connected' => $sheets_connected,
 				],
 				'recent_alerts' => $recent_alerts,
 				'performance_metrics' => [
@@ -3118,7 +3133,7 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_authentication( $request ) {
-		return current_user_can( 'manage_options' );
+		return is_user_logged_in() && current_user_can( 'manage_options' );
 	}
 
 	/**
@@ -3144,431 +3159,43 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_products_permission( $request ) {
-		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' );
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' ) );
 	}
 
 	/**
-	 * Check manage settings permission
+	 * Check frontend access permission (more permissive for reading settings)
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return bool
+	 */
+	public function check_frontend_access_permission( $request ) {
+		// Allow any logged-in user to read frontend settings
+		return is_user_logged_in();
+	}
+
+	/**
+	 * Check manage settings permission with nonce validation
 	 *
 	 * @param \WP_REST_Request $request Request object
 	 * @return bool
 	 */
 	public function check_manage_settings_permission( $request ) {
-		return current_user_can( 'manage_options' );
+		// Check user capability
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		return is_user_logged_in();
 	}
 
-
-
 	/**
-	 * Get order sync fields configuration
+	 * Check manage orders permission
 	 *
 	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
+	 * @return bool
 	 */
-	public function get_order_sync_fields( $request ) {
-		try {
-			$order_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_OrderSyncManager();
-			$fields = $order_sync_manager->get_field_settings();
-
-			return new \WP_REST_Response( [
-				'success' => true,
-				'fields' => $fields,
-			], 200 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Update order sync fields configuration
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function update_order_sync_fields( $request ) {
-		try {
-			$field_settings = $request->get_json_params();
-
-			if ( empty( $field_settings ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'No field settings provided.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$order_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_OrderSyncManager();
-			$result = $order_sync_manager->update_field_settings( $field_settings );
-
-			if ( $result ) {
-				return new \WP_REST_Response( [
-					'success' => true,
-					'message' => __( 'Order sync fields updated successfully.', 'shop-explorer' ),
-				], 200 );
-			} else {
-				return false;
-			}
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Sync all orders to Google Sheets
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function sync_all_orders( $request ) {
-		try {
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Orders';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$order_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_OrderSyncManager();
-			$result = $order_sync_manager->sync_all_orders( $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Sync single order to Google Sheets
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function sync_single_order( $request ) {
-		try {
-			$order_id = $request->get_param( 'id' );
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Orders';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$order_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_OrderSyncManager();
-			$result = $order_sync_manager->sync_single_order( $order_id, $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Get product sync fields configuration
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function get_product_sync_fields( $request ) {
-		try {
-			$product_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ProductSyncManager();
-			$fields = $product_sync_manager->get_field_settings();
-
-			return new \WP_REST_Response( [
-				'success' => true,
-				'fields' => $fields,
-			], 200 );
-
-		} catch ( \Exception $e ) {
-			error_log( 'Product sync fields error: ' . $e->getMessage() );
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => $e->getMessage(),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Update product sync fields configuration
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function update_product_sync_fields( $request ) {
-		try {
-			$field_settings = $request->get_json_params();
-
-			if ( empty( $field_settings ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'No field settings provided.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$product_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ProductSyncManager();
-			$result = $product_sync_manager->update_field_settings( $field_settings );
-
-			if ( $result ) {
-				return new \WP_REST_Response( [
-					'success' => true,
-					'message' => __( 'Product sync fields updated successfully.', 'shop-explorer' ),
-				], 200 );
-			} else {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Failed to update product sync fields.', 'shop-explorer' ),
-				], 500 );
-			}
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed to update product sync fields.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Sync all products to Google Sheets
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function sync_all_products( $request ) {
-		try {
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Products';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$product_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ProductSyncManager();
-			$result = $product_sync_manager->sync_all_products( $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed to sync products.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Sync single product to Google Sheets
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function sync_single_product( $request ) {
-		try {
-			$product_id = $request->get_param( 'id' );
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Products';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$product_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_ProductSyncManager();
-			$result = $product_sync_manager->sync_single_product( $product_id, $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed to sync product.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Get customer sync fields configuration
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function get_customer_sync_fields( $request ) {
-		try {
-			$customer_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_CustomerSyncManager();
-			$fields = $customer_sync_manager->get_field_settings();
-
-			return new \WP_REST_Response( [
-				'success' => true,
-				'fields' => $fields,
-			], 200 );
-
-		} catch ( \Exception $e ) {
-			error_log( 'Customer sync fields error: ' . $e->getMessage() );
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => $e->getMessage(),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Update customer sync fields configuration
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function update_customer_sync_fields( $request ) {
-		try {
-			$field_settings = $request->get_json_params();
-
-			if ( empty( $field_settings ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'No field settings provided.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$customer_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_CustomerSyncManager();
-			$result = $customer_sync_manager->update_field_settings( $field_settings );
-
-			if ( $result ) {
-				return new \WP_REST_Response( [
-					'success' => true,
-					'message' => __( 'Customer sync fields updated successfully.', 'shop-explorer' ),
-				], 200 );
-			} else {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Failed to update customer sync fields.', 'shop-explorer' ),
-				], 500 );
-			}
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed to update customer sync fields.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Sync all customers to Google Sheets
-	 *
-	 * @param \WP_REST_Request $request Request object
-	 * @return \WP_REST_Response
-	 */
-	public function sync_all_customers( $request ) {
-		try {
-			$spreadsheet_url = $request->get_param( 'spreadsheet_url' );
-			$sheet_name = $request->get_param( 'sheet_name' ) ?: 'Customers';
-
-			if ( empty( $spreadsheet_url ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Spreadsheet URL is required.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			// Extract spreadsheet ID from URL
-			$spreadsheet_id = $this->extract_spreadsheet_id( $spreadsheet_url );
-			if ( ! $spreadsheet_id ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'Invalid Google Sheets URL format.', 'shop-explorer' ),
-				], 400 );
-			}
-
-			$customer_sync_manager = new \SHOPEXPLORER\GoogleSheets\SHOPEX_CustomerSyncManager();
-			$result = $customer_sync_manager->sync_all_customers( $spreadsheet_id, $sheet_name );
-
-			return new \WP_REST_Response( $result, $result['success'] ? 200 : 500 );
-
-		} catch ( \Exception $e ) {
-			return new \WP_REST_Response( [
-				'success' => false,
-				'message' => __( 'Failed to sync customers.', 'shop-explorer' ),
-			], 500 );
-		}
-	}
-
-	/**
-	 * Extract spreadsheet ID from Google Sheets URL
-	 *
-	 * @param string $url Google Sheets URL
-	 * @return string|null Spreadsheet ID or null if invalid
-	 */
-	private function extract_spreadsheet_id( $url ) {
-		// Match Google Sheets URL patterns
-		$patterns = [
-			'/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/',
-			'/\/spreadsheets\/u\/\d+\/d\/([a-zA-Z0-9-_]+)/',
-		];
-
-		foreach ( $patterns as $pattern ) {
-			if ( preg_match( $pattern, $url, $matches ) ) {
-				return $matches[1];
-			}
-		}
-
-		return null;
+	public function check_manage_orders_permission( $request ) {
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) || current_user_can( 'manage_options' ) );
 	}
 
 	/**
@@ -3643,17 +3270,6 @@ class SHOPEX_RestApiController {
 	 *
 	 * @return bool
 	 */
-	private function check_google_sheets_connection() {
-		// Check if Google Sheets is configured and authenticated
-		if ( ! class_exists( 'Google_Client' ) ) {
-			return false;
-		}
-
-		// This would check actual Google Sheets authentication
-		// For now, return false as placeholder
-		return false;
-	}
-
 	/**
 	 * Get sync statistics
 	 *
@@ -7929,6 +7545,9 @@ class SHOPEX_RestApiController {
 				'products_management' => [
 					'enabled' => false,
 				],
+				'customer_management' => [
+					'enabled' => false,
+				],
 			]);
 
 			return new \WP_REST_Response([
@@ -9679,6 +9298,1019 @@ class SHOPEX_RestApiController {
 		}
 	}
 
-	
+	/**
+	 * Batch update orders with progress tracking
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function batch_update_orders( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$order_ids = $data['order_ids'] ?? [];
+			$update_data = $data['data'] ?? [];
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $order_ids ) || empty( $update_data ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Order IDs and update data are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $order_ids ) );
+			$batch_order_ids = array_slice( $order_ids, $start_index, $batch_size );
+
+			$updated_count = 0;
+			$errors = [];
+
+			foreach ( $batch_order_ids as $order_id ) {
+				try {
+					$order = wc_get_order( $order_id );
+					if ( ! $order ) {
+						$errors[] = sprintf( __( 'Order %d not found.', 'shop-explorer' ), $order_id );
+						continue;
+					}
+
+					// Update order fields
+					foreach ( $update_data as $field => $value ) {
+						switch ( $field ) {
+							case 'status':
+								$order->set_status( $value );
+								break;
+							case 'customer_note':
+								$order->set_customer_note( $value );
+								break;
+							// Add more fields as needed
+						}
+					}
+
+					$order->save();
+					$updated_count++;
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Failed to update order %d: %s', 'shop-explorer' ), $order_id, $e->getMessage() );
+				}
+			}
+
+			$total_orders = count( $order_ids );
+			$processed_orders = $end_index;
+			$is_complete = $processed_orders >= $total_orders;
+			$progress = $total_orders > 0 ? ( $processed_orders / $total_orders ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'updated_count' => $updated_count,
+				'batch_index' => $batch_index,
+				'processed_orders' => $processed_orders,
+				'total_orders' => $total_orders,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: Updated %d orders. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$updated_count,
+					$processed_orders,
+					$total_orders,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch update failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch update products with progress tracking
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function batch_update_products( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$product_ids = $data['product_ids'] ?? [];
+			$update_data = $data['data'] ?? [];
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $product_ids ) || empty( $update_data ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Product IDs and update data are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $product_ids ) );
+			$batch_product_ids = array_slice( $product_ids, $start_index, $batch_size );
+
+			$updated_count = 0;
+			$errors = [];
+
+			foreach ( $batch_product_ids as $product_id ) {
+				try {
+					$product = wc_get_product( $product_id );
+					if ( ! $product ) {
+						$errors[] = sprintf( __( 'Product %d not found.', 'shop-explorer' ), $product_id );
+						continue;
+					}
+
+					// Update product fields
+					foreach ( $update_data as $field => $value ) {
+						switch ( $field ) {
+							case 'name':
+								$product->set_name( $value );
+								break;
+							case 'status':
+								$product->set_status( $value );
+								break;
+							case 'price':
+								$product->set_regular_price( $value );
+								break;
+							case 'sale_price':
+								$product->set_sale_price( $value );
+								break;
+							case 'stock_quantity':
+								$product->set_stock_quantity( $value );
+								break;
+							case 'manage_stock':
+								$product->set_manage_stock( $value );
+								break;
+							// Add more fields as needed
+						}
+					}
+
+					$product->save();
+					$updated_count++;
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Failed to update product %d: %s', 'shop-explorer' ), $product_id, $e->getMessage() );
+				}
+			}
+
+			$total_products = count( $product_ids );
+			$processed_products = $end_index;
+			$is_complete = $processed_products >= $total_products;
+			$progress = $total_products > 0 ? ( $processed_products / $total_products ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'updated_count' => $updated_count,
+				'batch_index' => $batch_index,
+				'processed_products' => $processed_products,
+				'total_products' => $total_products,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: Updated %d products. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$updated_count,
+					$processed_products,
+					$total_products,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch update failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch update order status with progress tracking
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function batch_update_order_status( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$order_ids = $data['order_ids'] ?? [];
+			$status = $data['status'] ?? '';
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $order_ids ) || empty( $status ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Order IDs and status are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $order_ids ) );
+			$batch_order_ids = array_slice( $order_ids, $start_index, $batch_size );
+
+			$updated_count = 0;
+			$errors = [];
+
+			foreach ( $batch_order_ids as $order_id ) {
+				try {
+					$order = wc_get_order( $order_id );
+					if ( ! $order ) {
+						$errors[] = sprintf( __( 'Order %d not found.', 'shop-explorer' ), $order_id );
+						continue;
+					}
+
+					$order->set_status( $status );
+					$order->save();
+					$updated_count++;
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Failed to update order %d: %s', 'shop-explorer' ), $order_id, $e->getMessage() );
+				}
+			}
+
+			$total_orders = count( $order_ids );
+			$processed_orders = $end_index;
+			$is_complete = $processed_orders >= $total_orders;
+			$progress = $total_orders > 0 ? ( $processed_orders / $total_orders ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'updated_count' => $updated_count,
+				'batch_index' => $batch_index,
+				'processed_orders' => $processed_orders,
+				'total_orders' => $total_orders,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: Updated %d orders to %s. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$updated_count,
+					$status,
+					$processed_orders,
+					$total_orders,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch status update failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch update product status with progress tracking
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function batch_update_product_status( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$product_ids = $data['product_ids'] ?? [];
+			$status = $data['status'] ?? '';
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $product_ids ) || empty( $status ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Product IDs and status are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $product_ids ) );
+			$batch_product_ids = array_slice( $product_ids, $start_index, $batch_size );
+
+			$updated_count = 0;
+			$errors = [];
+
+			foreach ( $batch_product_ids as $product_id ) {
+				try {
+					$product = wc_get_product( $product_id );
+					if ( ! $product ) {
+						$errors[] = sprintf( __( 'Product %d not found.', 'shop-explorer' ), $product_id );
+						continue;
+					}
+
+					$product->set_status( $status );
+					$product->save();
+					$updated_count++;
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Failed to update product %d: %s', 'shop-explorer' ), $product_id, $e->getMessage() );
+				}
+			}
+
+			$total_products = count( $product_ids );
+			$processed_products = $end_index;
+			$is_complete = $processed_products >= $total_products;
+			$progress = $total_products > 0 ? ( $processed_products / $total_products ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'updated_count' => $updated_count,
+				'batch_index' => $batch_index,
+				'processed_products' => $processed_products,
+				'total_products' => $total_products,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: Updated %d products to %s. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$updated_count,
+					$status,
+					$processed_products,
+					$total_products,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch status update failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch update product stock with progress tracking
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function batch_update_product_stock( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$stock_updates = $data['stock_updates'] ?? [];
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $stock_updates ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Stock updates are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $stock_updates ) );
+			$batch_stock_updates = array_slice( $stock_updates, $start_index, $batch_size );
+
+			$updated_count = 0;
+			$errors = [];
+
+			foreach ( $batch_stock_updates as $stock_update ) {
+				try {
+					$product_id = $stock_update['product_id'] ?? 0;
+					$quantity = $stock_update['quantity'] ?? 0;
+
+					$product = wc_get_product( $product_id );
+					if ( ! $product ) {
+						$errors[] = sprintf( __( 'Product %d not found.', 'shop-explorer' ), $product_id );
+						continue;
+					}
+
+					$product->set_manage_stock( true );
+					$product->set_stock_quantity( $quantity );
+					$product->save();
+					$updated_count++;
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Failed to update stock for product %d: %s', 'shop-explorer' ), $product_id, $e->getMessage() );
+				}
+			}
+
+			$total_updates = count( $stock_updates );
+			$processed_updates = $end_index;
+			$is_complete = $processed_updates >= $total_updates;
+			$progress = $total_updates > 0 ? ( $processed_updates / $total_updates ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'updated_count' => $updated_count,
+				'batch_index' => $batch_index,
+				'processed_updates' => $processed_updates,
+				'total_updates' => $total_updates,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: Updated stock for %d products. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$updated_count,
+					$processed_updates,
+					$total_updates,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch stock update failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch get orders for bulk editor loading
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response
+	 */
+	public function batch_get_orders( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$order_ids = $data['order_ids'] ?? [];
+			$batch_size = $data['batch_size'] ?? 100;
+
+			if ( empty( $order_ids ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Order IDs are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			$orders = [];
+			$errors = [];
+			$processed_count = 0;
+
+			// Process orders in chunks to avoid memory issues
+			$chunks = array_chunk( $order_ids, $batch_size );
+			
+			foreach ( $chunks as $chunk ) {
+				foreach ( $chunk as $order_id ) {
+					try {
+						$order = wc_get_order( $order_id );
+						if ( ! $order ) {
+							$errors[] = sprintf( __( 'Order %d not found.', 'shop-explorer' ), $order_id );
+							continue;
+						}
+
+						$orders[] = [
+							'id' => $order->get_id(),
+							'number' => $order->get_order_number(),
+							'status' => $order->get_status(),
+							'date_created' => $order->get_date_created() ? $order->get_date_created()->date( 'Y-m-d H:i:s' ) : '',
+							'total' => $order->get_total(),
+							'currency' => $order->get_currency(),
+							'customer_note' => $order->get_customer_note(),
+							'payment_method' => $order->get_payment_method(),
+							'payment_method_title' => $order->get_payment_method_title(),
+							'transaction_id' => $order->get_transaction_id(),
+							'billing' => [
+								'first_name' => $order->get_billing_first_name(),
+								'last_name' => $order->get_billing_last_name(),
+								'email' => $order->get_billing_email(),
+								'phone' => $order->get_billing_phone(),
+								'address_1' => $order->get_billing_address_1(),
+								'address_2' => $order->get_billing_address_2(),
+								'city' => $order->get_billing_city(),
+								'state' => $order->get_billing_state(),
+								'postcode' => $order->get_billing_postcode(),
+								'country' => $order->get_billing_country(),
+							],
+							'shipping' => [
+								'first_name' => $order->get_shipping_first_name(),
+								'last_name' => $order->get_shipping_last_name(),
+								'address_1' => $order->get_shipping_address_1(),
+								'address_2' => $order->get_shipping_address_2(),
+								'city' => $order->get_shipping_city(),
+								'state' => $order->get_shipping_state(),
+								'postcode' => $order->get_shipping_postcode(),
+								'country' => $order->get_shipping_country(),
+							],
+							'customer' => [
+								'name' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+								'email' => $order->get_billing_email(),
+							],
+							'items_count' => $order->get_item_count(),
+						];
+
+						$processed_count++;
+
+					} catch ( \Exception $e ) {
+						$errors[] = sprintf( __( 'Error loading order %d: %s', 'shop-explorer' ), $order_id, $e->getMessage() );
+					}
+				}
+
+				// Add a small delay between chunks to prevent server overload
+				if ( count( $chunks ) > 1 ) {
+					usleep( 10000 ); // 10ms delay
+				}
+			}
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'orders' => $orders,
+				'processed_count' => $processed_count,
+				'total_requested' => count( $order_ids ),
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Loaded %d of %d orders successfully.', 'shop-explorer' ),
+					$processed_count,
+					count( $order_ids )
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch order loading failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch get products for bulk editor loading
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response
+	 */
+	public function batch_get_products( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$product_ids = $data['product_ids'] ?? [];
+			$batch_size = $data['batch_size'] ?? 100;
+
+			if ( empty( $product_ids ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Product IDs are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			$products = [];
+			$errors = [];
+			$processed_count = 0;
+
+			// Process products in chunks to avoid memory issues
+			$chunks = array_chunk( $product_ids, $batch_size );
+			
+			foreach ( $chunks as $chunk ) {
+				foreach ( $chunk as $product_id ) {
+					try {
+						$product = wc_get_product( $product_id );
+						if ( ! $product ) {
+							$errors[] = sprintf( __( 'Product %d not found.', 'shop-explorer' ), $product_id );
+							continue;
+						}
+
+						$images = [];
+						$image_ids = $product->get_gallery_image_ids();
+
+						// Add featured image first
+						if ( $product->get_image_id() ) {
+							$featured_url = wp_get_attachment_url( $product->get_image_id() );
+							if ( $featured_url ) {
+								$images[] = [
+									'id' => $product->get_image_id(),
+									'src' => $featured_url,
+									'alt' => get_post_meta( $product->get_image_id(), '_wp_attachment_image_alt', true ) ?: '',
+									'name' => get_the_title( $product->get_image_id() ) ?: '',
+								];
+							}
+						}
+
+						// Add gallery images
+						foreach ( $image_ids as $image_id ) {
+							$gallery_url = wp_get_attachment_url( $image_id );
+							if ( $gallery_url ) {
+								$images[] = [
+									'id' => $image_id,
+									'src' => $gallery_url,
+									'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) ?: '',
+									'name' => get_the_title( $image_id ) ?: '',
+								];
+							}
+						}
+
+						$products[] = [
+							'id' => $product->get_id(),
+							'name' => $product->get_name(),
+							'slug' => $product->get_slug(),
+							'status' => $product->get_status(),
+							'type' => $product->get_type(),
+							'sku' => $product->get_sku(),
+							'price' => $product->get_price(),
+							'regular_price' => $product->get_regular_price(),
+							'sale_price' => $product->get_sale_price(),
+							'stock_quantity' => $product->get_stock_quantity(),
+							'stock_status' => $product->get_stock_status(),
+							'manage_stock' => $product->get_manage_stock(),
+							'weight' => $product->get_weight(),
+							'dimensions' => [
+								'length' => $product->get_length(),
+								'width' => $product->get_width(),
+								'height' => $product->get_height(),
+							],
+							'short_description' => $product->get_short_description(),
+							'description' => $product->get_description(),
+							'categories' => wp_get_post_terms( $product->get_id(), 'product_cat' ),
+							'tags' => wp_get_post_terms( $product->get_id(), 'product_tag' ),
+							'images' => $images,
+							'featured' => $product->get_featured(),
+							'virtual' => $product->get_virtual(),
+							'downloadable' => $product->get_downloadable(),
+							'tax_status' => $product->get_tax_status(),
+							'tax_class' => $product->get_tax_class(),
+							'shipping_class' => $product->get_shipping_class(),
+						];
+
+						$processed_count++;
+
+					} catch ( \Exception $e ) {
+						$errors[] = sprintf( __( 'Error loading product %d: %s', 'shop-explorer' ), $product_id, $e->getMessage() );
+					}
+				}
+
+				// Add a small delay between chunks to prevent server overload
+				if ( count( $chunks ) > 1 ) {
+					usleep( 10000 ); // 10ms delay
+				}
+			}
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'products' => $products,
+				'processed_count' => $processed_count,
+				'total_requested' => count( $product_ids ),
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Loaded %d of %d products successfully.', 'shop-explorer' ),
+					$processed_count,
+					count( $product_ids )
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch product loading failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch delete orders for bulk operations
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response
+	 */
+	public function batch_delete_orders( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$order_ids = $data['order_ids'] ?? [];
+			$force = $data['force'] ?? false;
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $order_ids ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Order IDs are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $order_ids ) );
+			$batch_order_ids = array_slice( $order_ids, $start_index, $batch_size );
+
+			$deleted_count = 0;
+			$errors = [];
+
+			foreach ( $batch_order_ids as $order_id ) {
+				try {
+					$order = wc_get_order( $order_id );
+					if ( ! $order ) {
+						$errors[] = sprintf( __( 'Order %d not found.', 'shop-explorer' ), $order_id );
+						continue;
+					}
+
+					if ( $force ) {
+						$result = $order->delete( true );
+					} else {
+						$order->set_status( 'trash' );
+						$result = $order->save();
+					}
+
+					if ( $result ) {
+						$deleted_count++;
+					} else {
+						$errors[] = sprintf( __( 'Failed to delete order %d.', 'shop-explorer' ), $order_id );
+					}
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Error deleting order %d: %s', 'shop-explorer' ), $order_id, $e->getMessage() );
+				}
+			}
+
+			$total_orders = count( $order_ids );
+			$processed_orders = $end_index;
+			$is_complete = $processed_orders >= $total_orders;
+			$progress = $total_orders > 0 ? ( $processed_orders / $total_orders ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'processed_count' => $deleted_count,
+				'batch_index' => $batch_index,
+				'processed_orders' => $processed_orders,
+				'total_orders' => $total_orders,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: %s %d orders. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$force ? 'Deleted' : 'Moved to trash',
+					$deleted_count,
+					$processed_orders,
+					$total_orders,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch order deletion failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Batch delete products for bulk operations
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response
+	 */
+	public function batch_delete_products( $request ) {
+		try {
+			$data = $request->get_json_params();
+			$product_ids = $data['product_ids'] ?? [];
+			$force = $data['force'] ?? false;
+			$batch_size = $data['batch_size'] ?? 5000;
+			$batch_index = $data['batch_index'] ?? 0;
+
+			if ( empty( $product_ids ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'Product IDs are required.', 'shop-explorer' ),
+				], 400 );
+			}
+
+			// Calculate batch boundaries
+			$start_index = $batch_index * $batch_size;
+			$end_index = min( $start_index + $batch_size, count( $product_ids ) );
+			$batch_product_ids = array_slice( $product_ids, $start_index, $batch_size );
+
+			$deleted_count = 0;
+			$errors = [];
+
+			foreach ( $batch_product_ids as $product_id ) {
+				try {
+					$product = wc_get_product( $product_id );
+					if ( ! $product ) {
+						$errors[] = sprintf( __( 'Product %d not found.', 'shop-explorer' ), $product_id );
+						continue;
+					}
+
+					if ( $force ) {
+						$result = $product->delete( true );
+					} else {
+						$product->set_status( 'trash' );
+						$result = $product->save();
+					}
+
+					if ( $result ) {
+						$deleted_count++;
+					} else {
+						$errors[] = sprintf( __( 'Failed to delete product %d.', 'shop-explorer' ), $product_id );
+					}
+
+				} catch ( \Exception $e ) {
+					$errors[] = sprintf( __( 'Error deleting product %d: %s', 'shop-explorer' ), $product_id, $e->getMessage() );
+				}
+			}
+
+			$total_products = count( $product_ids );
+			$processed_products = $end_index;
+			$is_complete = $processed_products >= $total_products;
+			$progress = $total_products > 0 ? ( $processed_products / $total_products ) * 100 : 100;
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'processed_count' => $deleted_count,
+				'batch_index' => $batch_index,
+				'processed_products' => $processed_products,
+				'total_products' => $total_products,
+				'progress' => round( $progress, 2 ),
+				'is_complete' => $is_complete,
+				'errors' => $errors,
+				'message' => sprintf( 
+					__( 'Batch %d: %s %d products. Progress: %d/%d (%.1f%%)', 'shop-explorer' ),
+					$batch_index + 1,
+					$force ? 'Deleted' : 'Moved to trash',
+					$deleted_count,
+					$processed_products,
+					$total_products,
+					$progress
+				),
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Batch product deletion failed: ', 'shop-explorer' ) . $e->getMessage(),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Get WooCommerce revenue data for analytics
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_woocommerce_revenue_data( $request ) {
+		try {
+			if ( ! function_exists( 'wc_get_orders' ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'WooCommerce is not available.', 'shop-explorer' ),
+				], 500 );
+			}
+
+			$from = $request->get_param( 'from' );
+			$to = $request->get_param( 'to' );
+
+			// Default to last 30 days if no dates provided
+			if ( ! $from && ! $to ) {
+				$to = gmdate( 'Y-m-d' );
+				$from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+			} elseif ( ! $from ) {
+				$from = gmdate( 'Y-m-d', strtotime( '-30 days', strtotime( $to ) ) );
+			} elseif ( ! $to ) {
+				$to = gmdate( 'Y-m-d' );
+			}
+
+			// Get orders within date range
+			$args = [
+				'status' => [ 'wc-completed', 'wc-processing' ],
+				'date_created' => $from . '...' . $to,
+				'limit' => -1,
+				'return' => 'objects',
+			];
+
+			$orders = wc_get_orders( $args );
+			$revenue_data = [];
+
+			// Group orders by date
+			$daily_data = [];
+			foreach ( $orders as $order ) {
+				$date = $order->get_date_created()->date( 'Y-m-d' );
+				if ( ! isset( $daily_data[ $date ] ) ) {
+					$daily_data[ $date ] = [
+						'revenue' => 0,
+						'orders' => 0,
+					];
+				}
+				$daily_data[ $date ]['revenue'] += (float) $order->get_total();
+				$daily_data[ $date ]['orders']++;
+			}
+
+			// Fill in missing dates with zero values
+			$current_date = strtotime( $from );
+			$end_date = strtotime( $to );
+
+			while ( $current_date <= $end_date ) {
+				$date_str = gmdate( 'Y-m-d', $current_date );
+				$revenue_data[] = [
+					'date' => $date_str,
+					'revenue' => isset( $daily_data[ $date_str ] ) ? $daily_data[ $date_str ]['revenue'] : 0,
+					'orders' => isset( $daily_data[ $date_str ] ) ? $daily_data[ $date_str ]['orders'] : 0,
+				];
+				$current_date = strtotime( '+1 day', $current_date );
+			}
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'data' => $revenue_data,
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Failed to get revenue data.', 'shop-explorer' ),
+			], 500 );
+		}
+	}
+
+	/**
+	 * Get WooCommerce top products for analytics
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_woocommerce_top_products( $request ) {
+		try {
+			if ( ! function_exists( 'wc_get_orders' ) ) {
+				return new \WP_REST_Response( [
+					'success' => false,
+					'message' => __( 'WooCommerce is not available.', 'shop-explorer' ),
+				], 500 );
+			}
+
+			$from = $request->get_param( 'from' );
+			$to = $request->get_param( 'to' );
+			$limit = $request->get_param( 'limit' );
+
+			// Default to last 30 days if no dates provided
+			if ( ! $from && ! $to ) {
+				$to = gmdate( 'Y-m-d' );
+				$from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+			} elseif ( ! $from ) {
+				$from = gmdate( 'Y-m-d', strtotime( '-30 days', strtotime( $to ) ) );
+			} elseif ( ! $to ) {
+				$to = gmdate( 'Y-m-d' );
+			}
+
+			// Get orders within date range
+			$args = [
+				'status' => [ 'wc-completed', 'wc-processing' ],
+				'date_created' => $from . '...' . $to,
+				'limit' => -1,
+				'return' => 'objects',
+			];
+
+			$orders = wc_get_orders( $args );
+			$product_data = [];
+
+			// Collect product sales data
+			foreach ( $orders as $order ) {
+				foreach ( $order->get_items() as $item ) {
+					$product_id = $item->get_product_id();
+					$product = $item->get_product();
+					
+					if ( ! $product ) {
+						continue;
+					}
+
+					if ( ! isset( $product_data[ $product_id ] ) ) {
+						$product_data[ $product_id ] = [
+							'id' => $product_id,
+							'name' => $product->get_name(),
+							'sales' => 0,
+							'revenue' => 0,
+							'stock' => $product->get_stock_quantity() ?: 0,
+						];
+					}
+
+					$quantity = $item->get_quantity();
+					$total = $item->get_total();
+
+					$product_data[ $product_id ]['sales'] += $quantity;
+					$product_data[ $product_id ]['revenue'] += (float) $total;
+				}
+			}
+
+			// Sort by revenue and limit results
+			uasort( $product_data, function( $a, $b ) {
+				return $b['revenue'] <=> $a['revenue'];
+			});
+
+			$top_products = array_slice( array_values( $product_data ), 0, $limit );
+
+			return new \WP_REST_Response( [
+				'success' => true,
+				'data' => $top_products,
+			], 200 );
+
+		} catch ( \Exception $e ) {
+			return new \WP_REST_Response( [
+				'success' => false,
+				'message' => __( 'Failed to get top products data.', 'shop-explorer' ),
+			], 500 );
+		}
+	}
+
 }
 

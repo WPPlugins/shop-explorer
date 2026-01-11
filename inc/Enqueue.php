@@ -46,23 +46,106 @@ class SHOPEX_Enqueue {
 			SHOPEX_VERSION
 		);
 
-		// Only load React app on our plugin pages
-		if ( 'toplevel_page_shop-explorer' !== $hook_suffix ) {
+		// Skip React app enqueuing for Shop Explorer admin page - AdminDashboard.php handles it
+		if ( 'toplevel_page_shop-explorer' === $hook_suffix ) {
+			// AdminDashboard.php handles the React app enqueuing and localization
 			return;
 		}
 
-		// Remove admin notices on our pages
-		remove_all_actions( 'admin_notices' );
-		remove_all_actions( 'all_admin_notices' );
+		// Maybe enqueue WooCommerce tracking scripts on admin pages too
+		$this->maybe_enqueue_woo_tracking_admin( $hook_suffix );
+	}
 
-		// Enqueue WordPress media scripts for media library functionality
-		wp_enqueue_media();
+	/**
+	 * Maybe enqueue WooCommerce tracking scripts in admin
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix
+	 * @since 1.0.0
+	 */
+	private function maybe_enqueue_woo_tracking_admin( $hook_suffix ) {
+		// Check if WooCommerce is active
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
 
-		// Enqueue WordPress editor for rich text editing
-		wp_enqueue_editor();
+		// Get WooCommerce settings
+		$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+		if ( is_string( $woo_settings ) ) {
+			$woo_settings = json_decode( $woo_settings, true );
+		}
 
-		// Enqueue React app
-		$this->enqueue_react_app();
+		// Check if analytics is enabled
+		$analytics_enabled = isset( $woo_settings['wooanalytics'] ) && $woo_settings['wooanalytics'];
+		$incomplete_orders_enabled = isset( $woo_settings['incomplete_orders_tracking'] ) && $woo_settings['incomplete_orders_tracking'];
+		$cart_interactions_enabled = isset( $woo_settings['cart_interactions_tracking'] ) && $woo_settings['cart_interactions_tracking'];
+
+		// Only load if tracking is enabled
+		if ( ! $analytics_enabled && ! $incomplete_orders_enabled && ! $cart_interactions_enabled ) {
+			return;
+		}
+
+		// Check if we're on a WooCommerce admin page
+		if ( ! $this->is_woocommerce_admin_page( $hook_suffix ) ) {
+			return;
+		}
+
+		// Enqueue jQuery if not already loaded
+		wp_enqueue_script( 'jquery' );
+
+		// Enqueue cart session tracker for admin
+		if ( $analytics_enabled || $cart_interactions_enabled ) {
+			wp_enqueue_script(
+				'wpnts-cart-session-tracker-admin',
+				SHOPEX_URL . 'assets/js/wpnts-cart-session-tracker.js',
+				[ 'jquery' ],
+				SHOPEX_VERSION,
+				true
+			);
+
+			wp_localize_script( 'wpnts-cart-session-tracker-admin', 'wpnts_cart_session_ajax', [
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'wpnts_checkout_tracking' ),
+			]);
+		}
+	}
+
+	/**
+	 * Check if current admin page is a WooCommerce page
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix
+	 * @return bool
+	 */
+	private function is_woocommerce_admin_page( $hook_suffix ) {
+		// WooCommerce admin pages
+		$woo_pages = [
+			'woocommerce_page_wc-orders',
+			'woocommerce_page_wc-settings',
+			'edit.php?post_type=shop_order',
+			'edit.php?post_type=product',
+			'post.php',
+			'post-new.php',
+		];
+
+		// Check if it's a WooCommerce page
+		foreach ( $woo_pages as $page ) {
+			if ( strpos( $hook_suffix, $page ) !== false ) {
+				return true;
+			}
+		}
+
+		// Check if editing WooCommerce post types
+		global $post_type;
+		if ( in_array( $post_type, [ 'shop_order', 'product', 'shop_coupon' ] ) ) {
+			return true;
+		}
+
+		// Check by screen
+		$screen = get_current_screen();
+		if ( $screen && in_array( $screen->post_type, [ 'shop_order', 'product', 'shop_coupon' ] ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -124,8 +207,12 @@ class SHOPEX_Enqueue {
 			true
 		);
 
-		// Localize script with data
-		wp_localize_script( 'shop-explorer-app', 'shopExplorerData', [
+		// Get database instance and pro status
+		$shopex_db_instance = new \SHOPEXPLORER\Database\DatabaseManager();
+		$is_pro_active = $shopex_db_instance->is_pro_active();
+	
+		// Prepare localization data
+		$localization_data = [
 			'nonce' => wp_create_nonce( 'wp_rest' ),
 			'apiUrl' => home_url( '/wp-json/shop-explorer/v1' ),
 			'adminUrl' => admin_url(),
@@ -134,18 +221,26 @@ class SHOPEX_Enqueue {
 			'currentUser' => $this->get_current_user_data(),
 			'settings' => $this->get_plugin_settings(),
 			'strings' => $this->get_localized_strings(),
+			'notice_settings' => $this->get_notice_settings(),
+			'isPro' => $is_pro_active,
+
 			'mediaLibrary' => [
 				'enabled' => true,
 				'uploadUrl' => admin_url( 'async-upload.php' ),
 			],
 			'nonces' => [
+				'wp_rest' => wp_create_nonce( 'wp_rest' ),
 				'upload_image' => wp_create_nonce( 'shopex_upload_image' ),
 				'media_nonce' => wp_create_nonce( 'shopex_media_nonce' ),
 				'create_category' => wp_create_nonce( 'shopex_create_category' ),
 				'create_tag' => wp_create_nonce( 'shopex_create_tag' ),
 				'create_brand' => wp_create_nonce( 'shopex_create_brand' ),
 			],
-		]);
+		];
+
+		// Localize script with data (create both for compatibility)
+		wp_localize_script( 'shop-explorer-app', 'shopLocalizer', $localization_data );
+		wp_localize_script( 'shop-explorer-app', 'shopExplorerData', $localization_data );
 	}
 
 	/**
@@ -156,6 +251,8 @@ class SHOPEX_Enqueue {
 	public function frontend_enqueue() {
 		// Only enqueue on frontend dashboard pages
 		if ( ! $this->is_frontend_dashboard_page() ) {
+			// Check if we should load WooCommerce tracking scripts on other pages
+			$this->maybe_enqueue_woo_tracking();
 			return;
 		}
 
@@ -183,6 +280,134 @@ class SHOPEX_Enqueue {
 
 		// Add inline script to verify loading
 		wp_add_inline_script( 'shop-explorer-app', 'console.log("Shop Explorer frontend scripts loaded");', 'after' );
+	}
+
+	/**
+	 * Maybe enqueue WooCommerce tracking scripts
+	 *
+	 * @since 1.0.0
+	 */
+	private function maybe_enqueue_woo_tracking() {
+		// Check if WooCommerce is active
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
+
+		// Get WooCommerce settings
+		$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+		if ( is_string( $woo_settings ) ) {
+			$woo_settings = json_decode( $woo_settings, true );
+		}
+
+		// Check if analytics is enabled
+		$analytics_enabled = isset( $woo_settings['wooanalytics'] ) && $woo_settings['wooanalytics'];
+		$incomplete_orders_enabled = isset( $woo_settings['incomplete_orders_tracking'] ) && $woo_settings['incomplete_orders_tracking'];
+		$cart_interactions_enabled = isset( $woo_settings['cart_interactions_tracking'] ) && $woo_settings['cart_interactions_tracking'];
+
+		// Only load on WooCommerce pages if tracking is enabled
+		if ( ! $analytics_enabled && ! $incomplete_orders_enabled && ! $cart_interactions_enabled ) {
+			return;
+		}
+
+		// Check if we're on a WooCommerce page
+		if ( ! $this->is_woocommerce_page() ) {
+			return;
+		}
+
+		// Enqueue jQuery if not already loaded
+		wp_enqueue_script( 'jquery' );
+
+		// Enqueue cart session tracker
+		if ( $analytics_enabled || $cart_interactions_enabled ) {
+			wp_enqueue_script(
+				'wpnts-cart-session-tracker',
+				SHOPEX_URL . 'assets/js/wpnts-cart-session-tracker.js',
+				[ 'jquery' ],
+				SHOPEX_VERSION,
+				true
+			);
+
+			wp_localize_script( 'wpnts-cart-session-tracker', 'wpnts_cart_session_ajax', [
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'wpnts_checkout_tracking' ),
+			]);
+		}
+
+		// Enqueue checkout tracking scripts
+		if ( $incomplete_orders_enabled ) {
+			// Basic checkout tracking
+			wp_enqueue_script(
+				'wpnts-checkout-tracking',
+				SHOPEX_URL . 'assets/js/wpnts-checkout-tracking.js',
+				[ 'jquery' ],
+				SHOPEX_VERSION,
+				true
+			);
+
+			// Enhanced checkout tracking
+			wp_enqueue_script(
+				'wpnts-enhanced-checkout-tracking',
+				SHOPEX_URL . 'assets/js/wpnts-enhanced-checkout-tracking.js',
+				[ 'jquery', 'wpnts-checkout-tracking' ],
+				SHOPEX_VERSION,
+				true
+			);
+
+			// Localize checkout tracking scripts
+			wp_localize_script( 'wpnts-checkout-tracking', 'wpnts_checkout_ajax', [
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'wpnts_checkout_tracking' ),
+			]);
+
+			wp_localize_script( 'wpnts-enhanced-checkout-tracking', 'wpnts_checkout_ajax', [
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'wpnts_checkout_tracking' ),
+			]);
+		}
+	}
+
+	/**
+	 * Check if current page is a WooCommerce page
+	 *
+	 * @return bool
+	 */
+	private function is_woocommerce_page() {
+		// Check if it's a WooCommerce page
+		if ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
+			return true;
+		}
+
+		// Check specific WooCommerce pages
+		if ( is_shop() || is_product_category() || is_product_tag() || is_product() ) {
+			return true;
+		}
+
+		// Check cart and checkout pages
+		if ( function_exists( 'is_cart' ) && is_cart() ) {
+			return true;
+		}
+
+		if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+			return true;
+		}
+
+		// Check account pages
+		if ( function_exists( 'is_account_page' ) && is_account_page() ) {
+			return true;
+		}
+
+		// Check by body class
+		global $post;
+		if ( $post ) {
+			$post_classes = get_post_class( '', $post->ID );
+			$woo_classes = [ 'woocommerce', 'woocommerce-page', 'woocommerce-cart', 'woocommerce-checkout' ];
+			
+			if ( array_intersect( $woo_classes, $post_classes ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -251,6 +476,26 @@ class SHOPEX_Enqueue {
 			'delete' => __( 'Delete', 'shop-explorer' ),
 			'edit' => __( 'Edit', 'shop-explorer' ),
 			'view' => __( 'View', 'shop-explorer' ),
+		];
+	}
+
+	/**
+	 * Get notice settings for React app
+	 *
+	 * @return array
+	 */
+	private function get_notice_settings() {
+		// Get WooCommerce settings
+		$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+		if ( is_string( $woo_settings ) ) {
+			$woo_settings = json_decode( $woo_settings, true );
+		}
+		if ( ! is_array( $woo_settings ) ) {
+			$woo_settings = [];
+		}
+
+		return [
+			'wpnts_schedules_interval_woocommerce_settings' => $woo_settings
 		];
 	}
 

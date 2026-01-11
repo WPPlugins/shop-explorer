@@ -106,23 +106,9 @@ class SHOPEX_ShopExplorer {
 			'inc/Exceptions/ShopExplorerException.php',
 			'inc/Exceptions/ConfigurationException.php',
 			'inc/Exceptions/SyncException.php',
-			'inc/Exceptions/GoogleSheetsException.php',
 			'inc/Api/RestApiController.php',
 			'inc/Admin/SettingsManager.php',
 		];
-
-		// Load Google Sheets classes
-		$core_classes[] = 'inc/GoogleSheets/ServiceAccountAuth.php';
-		$core_classes[] = 'inc/GoogleSheets/SimpleGoogleSheetsManager.php';
-		$core_classes[] = 'inc/GoogleSheets/OrderSyncManager.php';
-		$core_classes[] = 'inc/GoogleSheets/ProductSyncManager.php';
-		$core_classes[] = 'inc/GoogleSheets/CustomerSyncManager.php';
-
-		// Load Google Sheets classes only if Google Client is available
-		if ( class_exists( 'Google_Client' ) ) {
-			$core_classes[] = 'inc/GoogleSheets/SHOPEX_GoogleSheetsAuth.php';
-			$core_classes[] = 'inc/GoogleSheets/GoogleSheetsManager.php';
-		}
 
 		// Load module classes
 		$module_classes = [
@@ -187,6 +173,12 @@ class SHOPEX_ShopExplorer {
 		}
 		$this->modules['ajax_handler'] = new \ShopExplorer\Ajax\SHOPEX_AjaxHandler();
 
+		// Initialize Cart Abandonment Tracker
+		if ( ! class_exists( 'SHOPEXPLORER\\Ajax\\SHOPEX_CartAbandonmentTracker' ) ) {
+			require_once SHOPEX_PATH . 'inc/Ajax/CartAbandonmentTracker.php';
+		}
+		$this->modules['cart_abandonment_tracker'] = new \SHOPEXPLORER\Ajax\SHOPEX_CartAbandonmentTracker();
+
 		// Load additional modules based on configuration
 		$this->load_conditional_modules();
 	}
@@ -196,7 +188,7 @@ class SHOPEX_ShopExplorer {
 	 */
 	private function load_conditional_modules() {
 		// Load order management module if enabled
-		if ( $this->is_database_mode_enabled() || $this->is_google_sheets_mode_enabled() ) {
+		if ( $this->is_database_mode_enabled() ) {
 			$this->load_management_modules();
 		}
 	}
@@ -299,14 +291,7 @@ class SHOPEX_ShopExplorer {
 		return $this->config_manager->is_database_mode_enabled();
 	}
 
-	/**
-	 * Check if Google Sheets mode is enabled
-	 *
-	 * @return bool
-	 */
-	public function is_google_sheets_mode_enabled() {
-		return $this->config_manager->is_google_sheets_mode_enabled();
-	}
+
 
 	/**
 	 * Get configuration manager

@@ -27,7 +27,6 @@ class SHOPEX_ShopExplorerException extends \Exception {
 	const ERROR_AUTHENTICATION = 1002;
 	const ERROR_AUTHORIZATION = 1003;
 	const ERROR_DATABASE = 1004;
-	const ERROR_GOOGLE_SHEETS = 1005;
 	const ERROR_SYNC = 1006;
 	const ERROR_VALIDATION = 1007;
 	const ERROR_API = 1008;

@@ -33,11 +33,9 @@ class SHOPEX_ConfigurationManager {
 	 */
 	private $default_config = [
 		'database_mode_enabled' => true,
-		'google_sheets_mode_enabled' => false,
 		'multivendor_enabled' => false,
 		'sync_interval' => 300, // 5 minutes
 		'conflict_resolution_strategy' => 'timestamp',
-		'google_sheets_credentials' => [],
 		'custom_field_mappings' => [],
 	];
 
@@ -99,7 +97,6 @@ class SHOPEX_ConfigurationManager {
 	public function get_mode_settings() {
 		return [
 			'database_mode_enabled' => $this->is_database_mode_enabled(),
-			'google_sheets_mode_enabled' => $this->is_google_sheets_mode_enabled(),
 			'multivendor_enabled' => $this->is_multivendor_enabled(),
 		];
 	}
@@ -110,7 +107,7 @@ class SHOPEX_ConfigurationManager {
 	 * @return bool
 	 */
 	public function is_dual_mode_enabled() {
-		return $this->is_database_mode_enabled() && $this->is_google_sheets_mode_enabled();
+		return $this->is_database_mode_enabled();
 	}
 
 	/**
@@ -123,15 +120,6 @@ class SHOPEX_ConfigurationManager {
 	}
 
 	/**
-	 * Check if Google Sheets mode is enabled
-	 *
-	 * @return bool
-	 */
-	public function is_google_sheets_mode_enabled() {
-		return (bool) $this->get( 'google_sheets_mode_enabled', false );
-	}
-
-	/**
 	 * Check if multivendor is enabled
 	 *
 	 * @return bool
@@ -140,14 +128,7 @@ class SHOPEX_ConfigurationManager {
 		return (bool) $this->get( 'multivendor_enabled', false );
 	}
 
-	/**
-	 * Get Google Sheets configuration
-	 *
-	 * @return array
-	 */
-	public function get_google_sheets_config() {
-		return $this->get( 'google_sheets_credentials', [] );
-	}
+
 
 	/**
 	 * Get sync preferences
@@ -174,17 +155,9 @@ class SHOPEX_ConfigurationManager {
 
 		$errors = [];
 
-		// Validate that at least one mode is enabled
-		if ( empty( $config['database_mode_enabled'] ) && empty( $config['google_sheets_mode_enabled'] ) ) {
-			$errors[] = __( 'At least one management mode (Database or Google Sheets) must be enabled.', 'shop-explorer' );
-		}
-
-		// Validate Google Sheets credentials if Google Sheets mode is enabled
-		if ( ! empty( $config['google_sheets_mode_enabled'] ) ) {
-			$sheets_config = $config['google_sheets_credentials'] ?? [];
-			if ( empty( $sheets_config['client_id'] ) || empty( $sheets_config['client_secret'] ) ) {
-				$errors[] = __( 'Google Sheets credentials are required when Google Sheets mode is enabled.', 'shop-explorer' );
-			}
+		// Validate that database mode is enabled
+		if ( empty( $config['database_mode_enabled'] ) ) {
+			$errors[] = __( 'Database mode must be enabled.', 'shop-explorer' );
 		}
 
 		// Validate sync interval

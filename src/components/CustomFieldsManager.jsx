@@ -11,7 +11,7 @@ const CustomFieldsManager = ({ customFields = [], onChange }) => {
 
     const handleAddField = (e) => {
         e.preventDefault();
-        
+
         if (!newField.key.trim()) {
             return;
         }
@@ -28,7 +28,7 @@ const CustomFieldsManager = ({ customFields = [], onChange }) => {
     };
 
     const handleUpdateField = (id, field, value) => {
-        onChange(customFields.map(f => 
+        onChange(customFields.map(f =>
             f.id === id ? { ...f, [field]: value } : f
         ));
     };
@@ -155,104 +155,104 @@ const CustomFieldsManager = ({ customFields = [], onChange }) => {
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h3>Add Custom Field</h3>
-                            <button 
-                                type="button" 
+                            <button
+                                type="button"
                                 className="modal-close"
                                 onClick={() => setShowAddModal(false)}
                             >
                                 ✕
                             </button>
                         </div>
-                        
+
                         <div className="modal-body">
-                                <div className="form-group">
-                                    <label>Field Key *</label>
-                                    <input
-                                        type="text"
-                                        value={newField.key}
+                            <div className="form-group">
+                                <label>Field Key *</label>
+                                <input
+                                    type="text"
+                                    value={newField.key}
+                                    onChange={(e) => setNewField(prev => ({
+                                        ...prev,
+                                        key: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+                                    }))}
+                                    placeholder="field_key"
+                                    required
+                                />
+                                <p className="help-text">
+                                    Use lowercase letters, numbers, underscores, and hyphens only
+                                </p>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Field Type</label>
+                                <select
+                                    value={newField.type}
+                                    onChange={(e) => setNewField(prev => ({
+                                        ...prev,
+                                        type: e.target.value
+                                    }))}
+                                >
+                                    <option value="text">Text</option>
+                                    <option value="textarea">Textarea</option>
+                                    <option value="number">Number</option>
+                                    <option value="date">Date</option>
+                                    <option value="checkbox">Checkbox</option>
+                                </select>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Default Value</label>
+                                {newField.type === 'textarea' ? (
+                                    <textarea
+                                        value={newField.value}
                                         onChange={(e) => setNewField(prev => ({
                                             ...prev,
-                                            key: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+                                            value: e.target.value
                                         }))}
-                                        placeholder="field_key"
-                                        required
+                                        rows="3"
+                                        placeholder="Enter default value..."
                                     />
-                                    <p className="help-text">
-                                        Use lowercase letters, numbers, underscores, and hyphens only
-                                    </p>
-                                </div>
-
-                                <div className="form-group">
-                                    <label>Field Type</label>
-                                    <select
-                                        value={newField.type}
-                                        onChange={(e) => setNewField(prev => ({
-                                            ...prev,
-                                            type: e.target.value
-                                        }))}
-                                    >
-                                        <option value="text">Text</option>
-                                        <option value="textarea">Textarea</option>
-                                        <option value="number">Number</option>
-                                        <option value="date">Date</option>
-                                        <option value="checkbox">Checkbox</option>
-                                    </select>
-                                </div>
-
-                                <div className="form-group">
-                                    <label>Default Value</label>
-                                    {newField.type === 'textarea' ? (
-                                        <textarea
-                                            value={newField.value}
-                                            onChange={(e) => setNewField(prev => ({
-                                                ...prev,
-                                                value: e.target.value
-                                            }))}
-                                            rows="3"
-                                            placeholder="Enter default value..."
-                                        />
-                                    ) : newField.type === 'checkbox' ? (
-                                        <label className="checkbox-label">
-                                            <input
-                                                type="checkbox"
-                                                checked={newField.value === 'yes'}
-                                                onChange={(e) => setNewField(prev => ({
-                                                    ...prev,
-                                                    value: e.target.checked ? 'yes' : 'no'
-                                                }))}
-                                            />
-                                            <span>Enabled by default</span>
-                                        </label>
-                                    ) : (
-                                        <input
-                                            type={newField.type === 'number' ? 'number' : newField.type === 'date' ? 'date' : 'text'}
-                                            value={newField.value}
-                                            onChange={(e) => setNewField(prev => ({
-                                                ...prev,
-                                                value: e.target.value
-                                            }))}
-                                            placeholder="Enter default value..."
-                                        />
-                                    )}
-                                </div>
-
-                                <div className="form-group">
+                                ) : newField.type === 'checkbox' ? (
                                     <label className="checkbox-label">
                                         <input
                                             type="checkbox"
-                                            checked={newField.editable || false}
+                                            checked={newField.value === 'yes'}
                                             onChange={(e) => setNewField(prev => ({
                                                 ...prev,
-                                                editable: e.target.checked
+                                                value: e.target.checked ? 'yes' : 'no'
                                             }))}
                                         />
-                                        <span>Allow customers to edit this field before adding to cart</span>
+                                        <span>Enabled by default</span>
                                     </label>
-                                    <p className="help-text">
-                                        If enabled, customers will see an input field on the product page
-                                    </p>
-                                </div>
+                                ) : (
+                                    <input
+                                        type={newField.type === 'number' ? 'number' : newField.type === 'date' ? 'date' : 'text'}
+                                        value={newField.value}
+                                        onChange={(e) => setNewField(prev => ({
+                                            ...prev,
+                                            value: e.target.value
+                                        }))}
+                                        placeholder="Enter default value..."
+                                    />
+                                )}
                             </div>
+
+                            <div className="form-group">
+                                <label className="checkbox-label">
+                                    <input
+                                        type="checkbox"
+                                        checked={newField.editable || false}
+                                        onChange={(e) => setNewField(prev => ({
+                                            ...prev,
+                                            editable: e.target.checked
+                                        }))}
+                                    />
+                                    <span>Allow customers to edit this field before adding to cart</span>
+                                </label>
+                                <p className="help-text">
+                                    If enabled, customers will see an input field on the product page
+                                </p>
+                            </div>
+                        </div>
 
                         <div className="modal-footer">
                             <button

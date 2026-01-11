@@ -10,7 +10,6 @@ namespace SHOPEXPLORER\Sync;
 
 use SHOPEXPLORER\Models\SyncDataModel;
 use SHOPEXPLORER\Database\DatabaseManager;
-use SHOPEXPLORER\GoogleSheets\SheetDataSync;
 use SHOPEXPLORER\Exceptions\SyncException;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,13 +31,6 @@ class SHOPEX_DataSyncEngine {
 	 * @var SHOPEX_DatabaseManager
 	 */
 	private $database_manager;
-
-	/**
-	 * Sheet data sync instance
-	 *
-	 * @var SHOPEX_SheetDataSync
-	 */
-	private $sheet_sync;
 
 	/**
 	 * Sync queue table name
@@ -75,7 +67,6 @@ class SHOPEX_DataSyncEngine {
 		global $wpdb;
 
 		$this->database_manager = new SHOPEX_DatabaseManager();
-		$this->sheet_sync = new SHOPEX_SheetDataSync();
 		$this->queue_table = $wpdb->prefix . 'shopex_sync_queue';
 		$this->log_table = $wpdb->prefix . 'shopex_sync_log';
 	}
@@ -267,129 +258,38 @@ class SHOPEX_DataSyncEngine {
 	}
 
 	/**
-	 * Sync entity to Google Sheets
+	 * Sync entity to external service (No longer available)
 	 *
 	 * @param SyncDataModel $sync_data Sync data
 	 * @param mixed         $entity_data Entity data
 	 * @return bool
 	 */
 	private function sync_to_sheets( $sync_data, $entity_data ) {
-		// Get spreadsheet configuration for vendor or global
-		$spreadsheet_config = $this->get_spreadsheet_config( $sync_data->vendor_id );
-
-		if ( ! $spreadsheet_config ) {
-							return false;
-
-		}
-
-		$spreadsheet_id = $spreadsheet_config['spreadsheet_id'];
-		$sheet_name = $spreadsheet_config['sheets'][ $sync_data->entity_type ] ?? ucfirst( $sync_data->entity_type ) . 's';
-
-		switch ( $sync_data->entity_type ) {
-			case 'order':
-				$sync_result = $this->sheet_sync->sync_orders_to_sheets( $spreadsheet_id, [ $entity_data ], $sheet_name );
-				break;
-
-			case 'product':
-				$sync_result = $this->sheet_sync->sync_products_to_sheets( $spreadsheet_id, [ $entity_data ], $sheet_name );
-				break;
-
-			default:
-				return false;
-
-		}
-
-		return $sync_result->is_completed();
+		// External sync functionality has been removed
+		return false;
 	}
 
 	/**
-	 * Sync entity from Google Sheets
+	 * Sync entity from external service (No longer available)
 	 *
 	 * @param SyncDataModel $sync_data Sync data
 	 * @return bool
 	 */
 	private function sync_from_sheets( $sync_data ) {
-		// Get spreadsheet configuration
-		$spreadsheet_config = $this->get_spreadsheet_config( $sync_data->vendor_id );
-
-		if ( ! $spreadsheet_config ) {
-							return false;
-
-		}
-
-		$spreadsheet_id = $spreadsheet_config['spreadsheet_id'];
-		$sheet_name = $spreadsheet_config['sheets'][ $sync_data->entity_type ] ?? ucfirst( $sync_data->entity_type ) . 's';
-
-		switch ( $sync_data->entity_type ) {
-			case 'order':
-				$entities = $this->sheet_sync->sync_orders_from_sheets( $spreadsheet_id, $sheet_name );
-				break;
-
-			case 'product':
-				$entities = $this->sheet_sync->sync_products_from_sheets( $spreadsheet_id, $sheet_name );
-				break;
-
-			default:
-				return false;
-
-		}
-
-		// Update local entities
-		$updated_count = 0;
-		foreach ( $entities as $entity ) {
-			$entity_id = $sync_data->entity_type === 'order' ? $entity->order_id : $entity->product_id;
-
-			if ( $entity_id === $sync_data->entity_id ) {
-				$success = $this->update_local_entity( $sync_data->entity_type, $entity );
-				if ( $success ) {
-					$updated_count++;
-				}
-			}
-		}
-
-		return $updated_count > 0;
+		// External sync functionality has been removed
+		return false;
 	}
 
 	/**
-	 * Bidirectional sync with conflict resolution
+	 * Bidirectional sync with conflict resolution (No longer available)
 	 *
 	 * @param SyncDataModel $sync_data Sync data
 	 * @param mixed         $entity_data Entity data
 	 * @return bool
 	 */
 	private function bidirectional_sync( $sync_data, $entity_data ) {
-		// Get spreadsheet configuration
-		$spreadsheet_config = $this->get_spreadsheet_config( $sync_data->vendor_id );
-
-		if ( ! $spreadsheet_config ) {
-							return false;
-
-		}
-
-		$spreadsheet_id = $spreadsheet_config['spreadsheet_id'];
-		$sheet_name = $spreadsheet_config['sheets'][ $sync_data->entity_type ] ?? ucfirst( $sync_data->entity_type ) . 's';
-
-		// Perform bidirectional sync
-		$sync_results = $this->sheet_sync->bidirectional_sync(
-			$spreadsheet_id,
-			$sync_data->entity_type,
-			[ $entity_data ],
-			$sheet_name
-		);
-
-		// Handle conflicts if any
-		if ( ! empty( $sync_results['conflicts'] ) ) {
-			$this->handle_sync_conflicts( $sync_results['conflicts'], $sync_data );
-		}
-
-		// Update local entities if needed
-		if ( ! empty( $sync_results['to_local'] ) ) {
-			foreach ( $sync_results['to_local'] as $entity ) {
-				$this->update_local_entity( $sync_data->entity_type, $entity );
-			}
-		}
-
-		return true;
+		// External sync functionality has been removed
+		return false;
 	}
 
 	/**

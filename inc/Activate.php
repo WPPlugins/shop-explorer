@@ -147,8 +147,26 @@ class SHOPEX_Activate {
 		dbDelta( $sync_log_sql );
 		dbDelta( $config_sql );
 
+		// Create WooCommerce Analytics tables
+		self::create_analytics_tables();
+
 		// Update database version
 		update_option( 'shopex_db_version', SHOPEX_VERSION );
+	}
+
+	/**
+	 * Create WooCommerce Analytics tables
+	 *
+	 * @since 1.0.0
+	 */
+	private static function create_analytics_tables() {
+		// Load WooAnalyticsTables class
+		if ( ! class_exists( 'SHOPEXPLORER\\Database\\WooAnalyticsTables' ) ) {
+			require_once SHOPEX_PATH . 'inc/Database/WooAnalyticsTables.php';
+		}
+
+		$analytics_tables = new \SHOPEXPLORER\Database\WooAnalyticsTables();
+		$analytics_tables->create_tables();
 	}
 
 	/**

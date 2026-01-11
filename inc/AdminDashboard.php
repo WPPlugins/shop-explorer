@@ -92,6 +92,12 @@ class SHOPEX_AdminDashboard {
 			];
 
 			$submenu['shop-explorer'][] = [
+				__( '📈 WooAnalytics', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/woo-analytics',
+			];
+
+			$submenu['shop-explorer'][] = [
 				__( '⚙️ Settings', 'shop-explorer' ),
 				'manage_woocommerce',
 				'admin.php?page=shop-explorer#/settings',
@@ -127,6 +133,66 @@ class SHOPEX_AdminDashboard {
 			return;
 		}
 
+		// Remove admin notices on our pages
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+
+		// Enqueue WordPress media scripts for media library functionality
+		wp_enqueue_media();
+
+		// Enqueue WordPress editor for rich text editing
+		wp_enqueue_editor();
+
+		// Check if build files exist
+		$build_js_file = SHOPEX_PATH . 'build/index.bundle.js';
+
+		if ( ! file_exists( $build_js_file ) ) {
+			// Show admin notice if build file doesn't exist
+			add_action( 'admin_notices', function () {
+				echo '<div class="notice notice-error"><p>';
+				esc_html_e( 'Shop Explorer: React build files not found. Please run "npm run build" to compile the assets.', 'shop-explorer' );
+				echo '</p></div>';
+			});
+			return;
+		}
+
+		// Enqueue React dependencies
+		wp_enqueue_script( 'wp-element' );
+		wp_enqueue_script( 'wp-util' );
+
+		// Try to find and enqueue CSS file
+		$possible_css_files = [
+			'build/index.bundle.css',
+			'build/index.css',
+			'build/style-index.css',
+		];
+
+		foreach ( $possible_css_files as $css_file ) {
+			if ( file_exists( SHOPEX_PATH . $css_file ) ) {
+				wp_enqueue_style(
+					'shop-explorer-app-styles',
+					SHOPEX_URL . $css_file,
+					[],
+					SHOPEX_VERSION
+				);
+				break;
+			}
+		}
+
+		// Enqueue additional WordPress media dependencies
+		wp_enqueue_script( 'media-models' );
+		wp_enqueue_script( 'media-views' );
+		wp_enqueue_script( 'media-editor' );
+
+		// Enqueue main React app
+		wp_enqueue_script(
+			'shop-explorer-app',
+			SHOPEX_URL . 'build/index.bundle.js',
+			[ 'jquery', 'wp-element', 'wp-util', 'wp-ajax-response', 'media-models', 'media-views', 'media-editor' ],
+			SHOPEX_VERSION,
+			true
+		);
+
 		// Get current settings for React
 		$current_settings = [
 			'databaseMode' => $this->settings_manager->get_setting( 'database_mode_enabled' ),
@@ -147,8 +213,28 @@ class SHOPEX_AdminDashboard {
 			'authUrl' => $sheets_auth ? $sheets_auth->get_auth_url() : null,
 		];
 
-		// Localize script for React
-		wp_localize_script( 'shop-explorer-admin-app', 'shopExplorerData', [
+		// Get current user data (same format as Enqueue.php)
+		$current_user = wp_get_current_user();
+		$user_data = [
+			'id' => $current_user->ID,
+			'name' => $current_user->display_name,
+			'email' => $current_user->user_email,
+			'login' => $current_user->user_login,
+			'roles' => $current_user->roles,
+			'capabilities' => [
+				'manage_woocommerce' => current_user_can( 'manage_woocommerce' ),
+				'manage_options' => current_user_can( 'manage_options' ),
+				'edit_shop_orders' => current_user_can( 'edit_shop_orders' ),
+				'edit_products' => current_user_can( 'edit_products' ),
+			],
+		];
+
+		// Get database instance and pro status
+		$shopex_db_instance = new \SHOPEXPLORER\Database\DatabaseManager();
+		$is_pro_active = $shopex_db_instance->is_pro_active();
+
+		// Localize script for React - create both shopExplorerData and shopLocalizer for compatibility
+		$localization_data = [
 			'apiUrl' => home_url( '/wp-json/shop-explorer/v1' ),
 			'nonce' => wp_create_nonce( 'wp_rest' ),
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
@@ -159,10 +245,31 @@ class SHOPEX_AdminDashboard {
 				'createBrand' => wp_create_nonce( 'shopex_create_brand' ),
 			],
 			'adminUrl' => admin_url(),
-			'currentUser' => wp_get_current_user(),
+			'currentUser' => $user_data,
 			'settings' => $current_settings,
 			'googleSheets' => $google_sheets_status,
-		] );
+			'logoutUrl' => wp_logout_url(),
+			'isPro' => $is_pro_active,
+			'notice_settings' => $this->get_notice_settings(),
+			'mediaLibrary' => [
+				'enabled' => true,
+				'uploadUrl' => admin_url( 'async-upload.php' ),
+			],
+			'nonces' => [
+				'wp_rest' => wp_create_nonce( 'wp_rest' ),
+				'upload_image' => wp_create_nonce( 'shopex_upload_image' ),
+				'media_nonce' => wp_create_nonce( 'shopex_media_nonce' ),
+				'create_category' => wp_create_nonce( 'shopex_create_category' ),
+				'create_tag' => wp_create_nonce( 'shopex_create_tag' ),
+				'create_brand' => wp_create_nonce( 'shopex_create_brand' ),
+			],
+		];
+
+		// Create shopExplorerData for Layout.jsx and other new components
+		wp_localize_script( 'shop-explorer-app', 'shopExplorerData', $localization_data );
+		
+		// Also create shopLocalizer for backward compatibility with existing components like WooAnalytics
+		wp_localize_script( 'shop-explorer-app', 'shopLocalizer', $localization_data );
 	}
 
 
@@ -176,6 +283,26 @@ class SHOPEX_AdminDashboard {
 			return new SHOPEX_SHOPEX_GoogleSheetsAuth();
 		}
 		return null;
+	}
+
+	/**
+	 * Get notice settings for React app
+	 *
+	 * @return array
+	 */
+	private function get_notice_settings() {
+		// Get WooCommerce settings
+		$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+		if ( is_string( $woo_settings ) ) {
+			$woo_settings = json_decode( $woo_settings, true );
+		}
+		if ( ! is_array( $woo_settings ) ) {
+			$woo_settings = [];
+		}
+
+		return [
+			'wpnts_schedules_interval_woocommerce_settings' => $woo_settings
+		];
 	}
 
 	/**

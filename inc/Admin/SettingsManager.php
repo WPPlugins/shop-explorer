@@ -9,7 +9,6 @@
 namespace SHOPEXPLORER\Admin;
 
 use SHOPEXPLORER\Exceptions\SHOPEX_ConfigurationException;
-use SHOPEXPLORER\GoogleSheets\SHOPEX_ServiceAccountAuth;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -36,50 +35,22 @@ class SHOPEX_SettingsManager {
 	 */
 	private $default_settings = [
 		'database_mode_enabled' => true,
-		'google_sheets_mode_enabled' => false,
 		'multivendor_enabled' => false,
 		'auto_sync_enabled' => true,
 		'sync_interval' => 300,
-		'spreadsheet_url' => '',
-		'sheet_names' => null,
-		'sheet_configs' => null,
-		'configured_sheets' => null,
-		'sync_orders' => true,
-		'sync_products' => false,
-		'sync_customers' => false,
 		'batch_size' => 100,
 		'email_notifications' => false,
 		'notification_email' => '',
+		// Export/Sync Settings
+		'sync_orders' => true,
+		'sync_products' => true,
+		'sync_customers' => false,
 		'sync_success_notifications' => false,
 		'sync_error_notifications' => true,
-		'default_spreadsheet_id' => '',
-		'sheets_config' => [
-			'orders_sheet_name' => 'Orders',
-			'products_sheet_name' => 'Products',
-			'vendors_sheet_name' => 'Vendors',
-			'orders_spreadsheet_url' => '',
-			'products_spreadsheet_url' => '',
-			'vendors_spreadsheet_url' => '',
-			'orders_spreadsheet_id' => '',
-			'products_spreadsheet_id' => '',
-			'vendors_spreadsheet_id' => '',
-		],
-		'order_field_mappings' => [
-			'order_id' => 'Order ID',
-			'status' => 'Status',
-			'customer_name' => 'Customer Name',
-			'customer_email' => 'Customer Email',
-			'total' => 'Total',
-			'date_created' => 'Date Created',
-		],
-		'product_field_mappings' => [
-			'product_id' => 'Product ID',
-			'name' => 'Product Name',
-			'sku' => 'SKU',
-			'stock_quantity' => 'Stock Quantity',
-			'price' => 'Price',
-			'status' => 'Status',
-		],
+		// Bulk Edit Optimization Settings
+		'bulk_edit_optimize_mode' => false,
+		'bulk_edit_batch_size' => 5000,
+		'bulk_edit_threshold' => 1000,
 	];
 
 	/**
@@ -95,9 +66,6 @@ class SHOPEX_SettingsManager {
 	private function init_hooks() {
 		add_action( 'admin_init', [ $this, 'register_settings' ] );
 		add_action( 'update_option_' . self::OPTION_PREFIX . 'database_mode_enabled', [ $this, 'validate_mode_settings' ], 10, 2 );
-		add_action( 'update_option_' . self::OPTION_PREFIX . 'google_sheets_mode_enabled', [ $this, 'validate_mode_settings' ], 10, 2 );
-		add_filter( 'pre_update_option_' . self::OPTION_PREFIX . 'google_credentials', [ $this, 'encrypt_credentials' ], 10, 2 );
-		add_filter( 'option_' . self::OPTION_PREFIX . 'google_credentials', [ $this, 'decrypt_credentials' ] );
 	}
 
 	/**
@@ -109,12 +77,6 @@ class SHOPEX_SettingsManager {
 			'type' => 'boolean',
 			'sanitize_callback' => [ $this, 'sanitize_boolean' ],
 			'default' => true,
-		] );
-
-		register_setting( 'shop_explorer_general', self::OPTION_PREFIX . 'google_sheets_mode_enabled', [
-			'type' => 'boolean',
-			'sanitize_callback' => [ $this, 'sanitize_boolean' ],
-			'default' => false,
 		] );
 
 		register_setting( 'shop_explorer_general', self::OPTION_PREFIX . 'multivendor_enabled', [
@@ -133,33 +95,6 @@ class SHOPEX_SettingsManager {
 			'type' => 'integer',
 			'sanitize_callback' => [ $this, 'sanitize_sync_interval' ],
 			'default' => 300,
-		] );
-
-		// Google Sheets settings
-		register_setting( 'shop_explorer_google_sheets', self::OPTION_PREFIX . 'google_credentials', [
-			'type' => 'string',
-			'sanitize_callback' => [ $this, 'sanitize_credentials' ],
-		] );
-
-		register_setting( 'shop_explorer_google_sheets', self::OPTION_PREFIX . 'default_spreadsheet_id', [
-			'type' => 'string',
-			'sanitize_callback' => [ $this, 'sanitize_spreadsheet_id' ],
-		] );
-
-		register_setting( 'shop_explorer_google_sheets', self::OPTION_PREFIX . 'sheets_config', [
-			'type' => 'array',
-			'sanitize_callback' => [ $this, 'sanitize_sheets_config' ],
-		] );
-
-		// Field mapping settings
-		register_setting( 'shop_explorer_field_mapping', self::OPTION_PREFIX . 'order_field_mappings', [
-			'type' => 'array',
-			'sanitize_callback' => [ $this, 'sanitize_field_mappings' ],
-		] );
-
-		register_setting( 'shop_explorer_field_mapping', self::OPTION_PREFIX . 'product_field_mappings', [
-			'type' => 'array',
-			'sanitize_callback' => [ $this, 'sanitize_field_mappings' ],
 		] );
 	}
 
@@ -197,132 +132,6 @@ class SHOPEX_SettingsManager {
 	}
 
 	/**
-	 * Sanitize Google credentials
-	 *
-	 * @param mixed $value
-	 * @return string
-	 */
-	public function sanitize_credentials( $value ) {
-		if ( empty( $value ) ) {
-			return '';
-		}
-
-		// Validate JSON structure
-		$decoded = json_decode( $value, true );
-		if ( json_last_error() !== JSON_ERROR_NONE ) {
-			add_settings_error(
-				'shop_explorer_google_credentials',
-				'invalid_credentials_format',
-				__( 'Invalid credentials format. Please provide valid JSON.', 'shop-explorer' )
-			);
-			return '';
-		}
-
-		// Validate required fields
-		$required_fields = [ 'client_id', 'client_secret', 'redirect_uris' ];
-		foreach ( $required_fields as $field ) {
-			if ( ! isset( $decoded[ $field ] ) ) {
-				add_settings_error(
-					'shop_explorer_google_credentials',
-					'missing_credential_field',
-					/* translators: %s: Minimum required credential field client_id, client_secret, redirect_uris */
-					sprintf( __( 'Missing required credential field: %s', 'shop-explorer' ), $field )
-				);
-				return '';
-			}
-		}
-
-		return sanitize_textarea_field( $value );
-	}
-
-	/**
-	 * Sanitize spreadsheet ID
-	 *
-	 * @param mixed $value
-	 * @return string
-	 */
-	public function sanitize_spreadsheet_id( $value ) {
-		$value = sanitize_text_field( $value );
-
-		// Basic validation for Google Sheets ID format
-		if ( ! empty( $value ) && ! preg_match( '/^[a-zA-Z0-9-_]{44}$/', $value ) ) {
-			add_settings_error(
-				'shop_explorer_default_spreadsheet_id',
-				'invalid_spreadsheet_id',
-				__( 'Invalid spreadsheet ID format.', 'shop-explorer' )
-			);
-			return '';
-		}
-
-		return $value;
-	}
-
-	/**
-	 * Sanitize sheets configuration
-	 *
-	 * @param mixed $value
-	 * @return array
-	 */
-	public function sanitize_sheets_config( $value ) {
-		if ( ! is_array( $value ) ) {
-			return $this->default_settings['sheets_config'];
-		}
-
-		$sanitized = [];
-		$allowed_keys = [
-			'orders_sheet_name',
-			'products_sheet_name',
-			'vendors_sheet_name',
-			'orders_spreadsheet_url',
-			'products_spreadsheet_url',
-			'vendors_spreadsheet_url',
-			'orders_spreadsheet_id',
-			'products_spreadsheet_id',
-			'vendors_spreadsheet_id',
-		];
-
-		foreach ( $allowed_keys as $key ) {
-			if ( isset( $value[ $key ] ) ) {
-				if ( strpos( $key, '_url' ) !== false ) {
-					// Sanitize URLs
-					$sanitized[ $key ] = esc_url_raw( $value[ $key ] );
-				} else {
-					// Sanitize text fields
-					$sanitized[ $key ] = sanitize_text_field( $value[ $key ] );
-				}
-
-				// Ensure sheet names are not empty (but allow empty URLs and IDs)
-				if ( strpos( $key, '_sheet_name' ) !== false && empty( $sanitized[ $key ] ) ) {
-					$sanitized[ $key ] = $this->default_settings['sheets_config'][ $key ];
-				}
-			} else {
-				$sanitized[ $key ] = $this->default_settings['sheets_config'][ $key ] ?? '';
-			}
-		}
-
-		return $sanitized;
-	}
-
-	/**
-	 * Sanitize field mappings
-	 *
-	 * @param mixed $value
-	 * @return array
-	 */
-	public function sanitize_field_mappings( $value ) {
-		if ( ! is_array( $value ) ) {
-			return [];
-		}
-
-		$sanitized = [];
-		foreach ( $value as $field => $column ) {
-			$sanitized[ sanitize_key( $field ) ] = sanitize_text_field( $column );
-		}
-
-		return $sanitized;
-	}
-
-	/**
 	 * Validate mode settings
 	 *
 	 * @param mixed $old_value
@@ -330,61 +139,18 @@ class SHOPEX_SettingsManager {
 	 */
 	public function validate_mode_settings( $old_value, $new_value ) {
 		$database_enabled = get_option( self::OPTION_PREFIX . 'database_mode_enabled', true );
-		$sheets_enabled = get_option( self::OPTION_PREFIX . 'google_sheets_mode_enabled', false );
 
-		// Ensure at least one mode is enabled
-		if ( ! $database_enabled && ! $sheets_enabled ) {
+		// Ensure database mode is enabled (since we removed Google Sheets)
+		if ( ! $database_enabled ) {
 			add_settings_error(
 				'shop_explorer_modes',
-				'no_mode_enabled',
-				__( 'At least one management mode must be enabled.', 'shop-explorer' )
+				'database_mode_required',
+				__( 'Database mode must be enabled.', 'shop-explorer' )
 			);
 
 			// Revert to database mode
 			update_option( self::OPTION_PREFIX . 'database_mode_enabled', true );
 		}
-	}
-
-	/**
-	 * Encrypt credentials before storage
-	 *
-	 * @param mixed $new_value
-	 * @param mixed $old_value
-	 * @return string
-	 */
-	public function encrypt_credentials( $new_value, $old_value ) {
-		if ( empty( $new_value ) ) {
-			return '';
-		}
-
-		// Use WordPress built-in encryption if available
-		if ( function_exists( 'wp_salt' ) ) {
-			$key = wp_salt( 'secure_auth' );
-			return base64_encode( openssl_encrypt( $new_value, 'AES-256-CBC', $key, 0, substr( $key, 0, 16 ) ) );
-		}
-
-		return $new_value;
-	}
-
-	/**
-	 * Decrypt credentials after retrieval
-	 *
-	 * @param mixed $value
-	 * @return string
-	 */
-	public function decrypt_credentials( $value ) {
-		if ( empty( $value ) ) {
-			return '';
-		}
-
-		// Use WordPress built-in decryption if available
-		if ( function_exists( 'wp_salt' ) && base64_decode( $value, true ) !== false ) {
-			$key = wp_salt( 'secure_auth' );
-			$decrypted = openssl_decrypt( base64_decode( $value ), 'AES-256-CBC', $key, 0, substr( $key, 0, 16 ) );
-			return $decrypted !== false ? $decrypted : $value;
-		}
-
-		return $value;
 	}
 
 	/**
@@ -395,12 +161,26 @@ class SHOPEX_SettingsManager {
 	public function export_settings() {
 		$settings = [];
 
+		// Export default settings
 		foreach ( $this->default_settings as $key => $default ) {
 			$settings[ $key ] = get_option( self::OPTION_PREFIX . $key, $default );
 		}
 
-		// Don't export sensitive credentials
-		unset( $settings['google_credentials'] );
+		// Export WooCommerce settings
+		$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+		if ( is_string( $woo_settings ) ) {
+			$woo_settings = json_decode( $woo_settings, true );
+		}
+		if ( ! is_array( $woo_settings ) ) {
+			$woo_settings = [];
+		}
+
+		// Add WooCommerce settings to export
+		$settings['wooanalytics'] = isset( $woo_settings['wooanalytics'] ) ? $woo_settings['wooanalytics'] : false;
+		$settings['incomplete_orders_tracking'] = isset( $woo_settings['incomplete_orders_tracking'] ) ? $woo_settings['incomplete_orders_tracking'] : false;
+		$settings['cart_interactions_tracking'] = isset( $woo_settings['cart_interactions_tracking'] ) ? $woo_settings['cart_interactions_tracking'] : false;
+		$settings['abandonment_delay_minutes'] = isset( $woo_settings['abandonment_delay_minutes'] ) ? $woo_settings['abandonment_delay_minutes'] : 5;
+		$settings['cleanup_incomplete_orders_days'] = isset( $woo_settings['cleanup_incomplete_orders_days'] ) ? $woo_settings['cleanup_incomplete_orders_days'] : 30;
 
 		return $settings;
 	}
@@ -414,10 +194,40 @@ class SHOPEX_SettingsManager {
 	 */
 	public function import_settings( array $settings ) {
 		try {
+			// Import default settings
 			foreach ( $settings as $key => $value ) {
 				if ( array_key_exists( $key, $this->default_settings ) ) {
 					update_option( self::OPTION_PREFIX . $key, $value );
 				}
+			}
+
+			// Import WooCommerce settings
+			$woo_settings_keys = [
+				'wooanalytics',
+				'incomplete_orders_tracking',
+				'cart_interactions_tracking',
+				'abandonment_delay_minutes',
+				'cleanup_incomplete_orders_days'
+			];
+
+			$current_woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+			if ( is_string( $current_woo_settings ) ) {
+				$current_woo_settings = json_decode( $current_woo_settings, true );
+			}
+			if ( ! is_array( $current_woo_settings ) ) {
+				$current_woo_settings = [];
+			}
+
+			$woo_settings_changed = false;
+			foreach ( $woo_settings_keys as $key ) {
+				if ( isset( $settings[ $key ] ) ) {
+					$current_woo_settings[ $key ] = $settings[ $key ];
+					$woo_settings_changed = true;
+				}
+			}
+
+			if ( $woo_settings_changed ) {
+				update_option( 'wpnts_schedules_interval_woocommerce_settings', wp_json_encode( $current_woo_settings ) );
 			}
 
 			// Validate imported settings
@@ -441,19 +251,9 @@ class SHOPEX_SettingsManager {
 
 		// Check mode settings
 		$database_enabled = get_option( self::OPTION_PREFIX . 'database_mode_enabled', true );
-		$sheets_enabled = get_option( self::OPTION_PREFIX . 'google_sheets_mode_enabled', false );
 
-		if ( ! $database_enabled && ! $sheets_enabled ) {
-			$errors[] = __( 'At least one management mode must be enabled.', 'shop-explorer' );
-		}
-
-		// Check Google Sheets configuration if enabled
-		if ( $sheets_enabled ) {
-			// Check if ServiceAccountAuth has credentials
-			$auth_manager = new SHOPEX_ServiceAccountAuth();
-			if ( ! $auth_manager->has_credentials() ) {
-				$errors[] = __( 'Google Sheets credentials are required when Google Sheets mode is enabled.', 'shop-explorer' );
-			}
+		if ( ! $database_enabled ) {
+			$errors[] = __( 'Database mode must be enabled.', 'shop-explorer' );
 		}
 
 		// Check sync interval
@@ -476,12 +276,21 @@ class SHOPEX_SettingsManager {
 	 * @return bool
 	 */
 	public function reset_to_defaults() {
+		// Reset default settings
 		foreach ( $this->default_settings as $key => $value ) {
 			update_option( self::OPTION_PREFIX . $key, $value );
 		}
 
-		// Clear credentials
-		delete_option( self::OPTION_PREFIX . 'google_credentials' );
+		// Reset WooCommerce settings to defaults
+		$default_woo_settings = [
+			'wooanalytics' => false,
+			'incomplete_orders_tracking' => false,
+			'cart_interactions_tracking' => false,
+			'abandonment_delay_minutes' => 5,
+			'cleanup_incomplete_orders_days' => 30,
+		];
+
+		update_option( 'wpnts_schedules_interval_woocommerce_settings', wp_json_encode( $default_woo_settings ) );
 
 		return true;
 	}
