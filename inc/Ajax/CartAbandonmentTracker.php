@@ -638,6 +638,11 @@ class SHOPEX_CartAbandonmentTracker {
 		global $wpdb;
 		
 		$table_name = $wpdb->prefix . 'wpnts_cart_sessions';
+
+		// Guard: silently skip if the table doesn't exist yet (created on first cart activity)
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$table_name}'" ) !== $table_name ) {
+			return;
+		}
 		
 		// Get abandonment delay from settings (use the correct field name from React)
 		$schedules_int = get_option('wpnts_schedules_interval_woocommerce_settings');
@@ -1035,20 +1040,23 @@ class SHOPEX_CartAbandonmentTracker {
 	 */
 	public function cleanup_old_sessions() {
 		global $wpdb;
-		
+
 		// Get cleanup delay from settings (use the correct field name from React)
-		$schedules_int = get_option('wpnts_schedules_interval_woocommerce_settings');
+		$schedules_int      = get_option('wpnts_schedules_interval_woocommerce_settings');
 		$schedules_interval = json_decode($schedules_int, true);
-		$cleanup_days = $schedules_interval['cleanup_incomplete_orders_days'] ?? 30;
-		
+		$cleanup_days       = $schedules_interval['cleanup_incomplete_orders_days'] ?? 30;
+
 		$cutoff_date = date('Y-m-d H:i:s', strtotime("-{$cleanup_days} days"));
-		
-		// 1. Clean up cart sessions
+
+		// 1. Clean up cart sessions — only if the table exists
 		$cart_sessions_table = $wpdb->prefix . 'wpnts_cart_sessions';
-		$deleted_sessions = $wpdb->query($wpdb->prepare(
-			"DELETE FROM $cart_sessions_table WHERE created_at < %s",
-			$cutoff_date
-		));
+		$deleted_sessions    = 0;
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cart_sessions_table}'" ) === $cart_sessions_table ) {
+			$deleted_sessions = $wpdb->query( $wpdb->prepare(
+				"DELETE FROM {$cart_sessions_table} WHERE created_at < %s",
+				$cutoff_date
+			) );
+		}
 		
 		// 2. Clean up incomplete orders
 		$incomplete_orders_table = $wpdb->prefix . 'wpnts_incomplete_orders';
@@ -1092,13 +1100,6 @@ class SHOPEX_CartAbandonmentTracker {
 				$total_tracking_deleted += $deleted;
 			}
 		}
-		
-		// Log cleanup results
-		/* error_log('  - Cart sessions deleted: ' . $deleted_sessions);
-		error_log('  - Incomplete orders deleted: ' . $deleted_incomplete);
-		error_log('  - Cart interactions deleted: ' . $deleted_interactions);
-		error_log('  - Analytics data deleted: ' . $deleted_analytics);
-		error_log('  - Tracking data deleted: ' . $total_tracking_deleted); */
 		
 		// Return summary for potential use
 		return [

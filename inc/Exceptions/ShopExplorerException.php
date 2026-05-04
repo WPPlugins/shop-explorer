@@ -54,7 +54,7 @@ class SHOPEX_ShopExplorerException extends \Exception {
 	 * @param \Throwable $previous Previous exception
 	 * @param array      $context Additional context data
 	 */
-	public function __construct( $message = '', $code = 0, \Throwable $previous = null, array $context = [] ) {
+	public function __construct( $message = '', $code = 0, ?\Throwable $previous = null, array $context = [] ) {
 		parent::__construct( $message, $code, $previous );
 		$this->context = $context;
 	}

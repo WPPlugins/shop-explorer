@@ -1,24 +1,22 @@
-=== Shop Explorer – Bulk Edit & Store Management Dashboard for WooCommerce ===
-Contributors: wpazleen
-Tags: woocommerce bulk edit, bulk edit products, woocommerce analytics, woocommerce management, product management
+=== Shop Explorer - Sales Analytics & Store Management with AI for WooCommerce ===
+Contributors: wpazleen, sambyte
+Tags: woocommerce bulk edit, bulk edit products, woocommerce analytics, store management, product editor
 Requires at least: 6.7
 Tested up to: 6.9.4
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-The only WooCommerce bulk edit plugin that also shows your revenue. Bulk edit products, orders & customers in seconds with a real-time analytics dashboard.
+The only WooCommerce store management plugin with built-in AI content generation and real-time revenue analytics - manage your entire store from one screen.
 
 == Description ==
 
-**Shop Explorer** is a free WooCommerce plugin that lets you run your entire store from one fast, modern screen. Products, orders, customers, and live sales analytics all live together in a single place, so you can manage everything without jumping between tools.
+**Shop Explorer** is a free WooCommerce store management plugin that lets you run your entire store from one fast, modern screen and now, with built-in AI, it writes your product content, Instant generate revenue AI analysis of your sales trends and growth patterns, get specific recommendations to increase conversions and revenue with inbuild Chat assistant AI about your store - get data-driven answers instantly.
 
-Most WooCommerce setups feel scattered. You use one plugin for bulk editing, another for analytics, and something else for customer data, all inside a slow and clunky interface. Shop Explorer changes that. Open one dashboard and your entire store is right in front of you. Update products, handle orders, explore your customer base, and bulk edit thousands of items with ease. At the same time, you can see your revenue update live as your store grows.
+Most WooCommerce setups feel scattered. You use one plugin for bulk editing, another for analytics, something else for customer data, all inside a slow and clunky interface. Shop Explorer changes that. Open one dashboard and your entire store is right in front of you. Update products using AI, handle orders, explore your customer base, bulk edit thousands of items, even let AI write your entire product Information, set your stock, prices, and draft customer notes all without leaving the plugin.
 
-It is designed to feel like the WooCommerce admin experience you always wanted. Clean, fast, and built for store owners who care about efficiency. Spend less time clicking around and more time actually growing your business.
-
-[youtube https://youtu.be/3kyHD5dbQFA]
+[youtube https://youtu.be/ZgxCFfkcf0E]
 
 **[Shop Explorer](https://wpazleen.com/shop-explorer/)** | **[Documentation](https://wpazleen.com/docs/)**
 
@@ -29,7 +27,12 @@ It is designed to feel like the WooCommerce admin experience you always wanted. 
 
 * **Single-Screen Store Management** - products, orders, customers, and revenue analytics together in one clean dashboard, no switching between tools or screens
 * **Bulk Edit WooCommerce Products** - update prices, stock, categories, and status across thousands of products simultaneously
-* **Real-Time Revenue Analytics** - see revenue, average order value, and order trends update the moment a sale comes in
+* **AI Revenue Analysis** - get instant AI-powered insights into sales trends, growth patterns, and overall store performance
+* **Multi-Provider AI Support** - connect your preferred AI model including Google Gemini, OpenAI, Anthropic Claude, DeepSeek, or OpenRouter (100+ models)
+* **Ask Anything (AI Chat)** - chat with AI Revenue Copilot about your store and receive real-time, data-driven answers
+* **Actionable AI Recommendations** - discover clear, practical suggestions to increase conversions and revenue
+* **AI Content Generator** - generate product names, descriptions, pricing, SKU, stock, and more from a single prompt
+* **Instant Analytics Filtering** - quickly filter and analyze store data for faster, smarter decision-making
 * **Bulk Order Management** - update statuses, export to CSV, and process hundreds of orders in seconds
 * **Full Customer Management** - browse, filter by lifetime value, track purchase history, and export your entire customer base
 * **Safety-First Bulk Operations** - intelligent threshold warnings and a validation engine prevent accidental mass changes
@@ -119,6 +122,18 @@ A complete customer hub inside your WordPress admin - right next to your product
 * Bulk customer export to CSV
 * Customer segmentation tools and analytics
 
+=== 6 AI Providers - Maximum Flexibility ===
+
+Choose the provider that fits your budget and use case:
+
+* **OpenAI** - GPT-4o, GPT-4o-mini, GPT-4.1, O4-mini
+* **DeepSeek** - Cost-effective with powerful reasoning
+* **Google Gemini** - Gemini 2.0 Flash, Gemini 2.5 Flash-Lite
+* **Anthropic Claude** - Advanced reasoning and safety
+* **X.AI Grok** - Real-time knowledge
+* **OpenRouter** - Access to 100+ models from multiple providers
+
+Switch providers at any time without losing indexed content or conversation history.
 
 === Smart Bulk Operations - Safety First ===
 
@@ -145,6 +160,23 @@ Batch Processing - handles tens of thousands of records efficiently with configu
 * Developers who want a clean, modern admin to hand off to their clients
 * Any store owner frustrated with the slow, fragmented default WooCommerce admin experience
 
+=== Privacy & Security ===
+
+* All chat data stored locally in your WordPress database - no third-party data storage
+* GDPR compliant with built-in data export, anonymization, and retention controls
+* Encrypted API communication with all AI providers
+* No data sent to any external server except your chosen AI provider API
+* Session security and XSS protection built-in
+
+**AI Provider APIs used:**
+- https://api.openai.com/v1/ (OpenAI)
+- https://api.deepseek.com/v1/ (DeepSeek)
+- https://generativelanguage.googleapis.com/ (Google Gemini)
+- https://api.anthropic.com/ (Anthropic Claude)
+- https://api.x.ai/ (X.AI Grok)
+- https://openrouter.ai/api/ (OpenRouter)
+
+Full terms of service and privacy policy links for each provider are listed in the plugin's Privacy section.
 
 === Compatibility ===
 
@@ -242,47 +274,47 @@ Free support is available in the [WordPress.org support forum](https://wordpress
 
 == Changelog ==
 
-= 1.2.1 – 21 Apr 2026 =
-Improvements:
-* Performance optimizations and maintenance updates.
+= 1.3.0 - 05 May 2026 =
+* **New:** AI Revenue Analysis - Get instant insights into sales trends, growth patterns, and store performance
+* **New:** Ask Anything (AI Chat) - Interact with AI to get real-time, data-driven answers about your store
+* **New:** Actionable AI Recommendations - Receive smart suggestions to improve conversions and boost revenue
+* **New:** Conversation Memory - AI remembers previous queries for more contextual and accurate follow-ups
+* **New:** AI Content Generator - Automatically generate product fields including name, descriptions, pricing, SKU, stock, and more from a single prompt
+* **New:** Instant Analytics Filtering - Quickly filter and analyze store data for faster decision-making
 
-= 1.2.0 – 14 Feb 2026 =
-New Features:
-* Advanced Order Filtering - sort by Order Date, Total Price, or Item Count (ascending/descending)
-* Advanced Product Filtering - sort by Date Created, Product Name, Price, Stock Quantity, or SKU (ascending/descending)
 
-Improvements:
-* Bulk editor page now supports draggable horizontal scroll for easier navigation during large editing sessions
+= 1.2.1 - 21 Apr 2026 =
+* **Improvements:** Performance optimizations and maintenance updates.
 
-= 1.1.0 – 03 Jan 2026 =
-New Features:
-* Advanced Revenue Analytics Dashboard with interactive Recharts visualization
-* Smart date filtering - Today, Yesterday, Last 7/15/30 days, custom date ranges
-* Real-time tracking for Revenue, Orders, and Average Order Value
-* Enhanced bulk operations with intelligent threshold safety system
-* Customer Management System with activity tracking and CLV calculation
-* Professional chart visualization powered by Recharts
-* Export functionality for all data types in CSV format
+= 1.2.0 - 14 Feb 2026 =
+* **New:** Advanced Order Filtering - sort by Order Date, Total Price, or Item Count (ascending/descending)
+* **New:** Advanced Product Filtering - sort by Date Created, Product Name, Price, Stock Quantity, or SKU (ascending/descending)
+* **Improvements:** Bulk editor page now supports draggable horizontal scroll for easier navigation during large editing sessions
 
-Improvements:
-* Performance optimization for large datasets (10,000+ products and orders)
-* Enhanced error handling and validation across all bulk operations
-* Improved loading states and user feedback during long-running operations
-* Streamlined navigation and user flow across all sections
-
-Bug Fixes:
-* Fixed date filter synchronization issues in the analytics panel
-* Resolved bulk operation validation edge cases for variable products
-* Improved API error handling with clearer user-facing messages
-* Fixed responsive layout issues on mobile and tablet screens
-* Corrected currency formatting in the analytics dashboard
+= 1.1.0 - 03 Jan 2026 =
+* **New:** Advanced Revenue Analytics Dashboard with interactive Recharts visualization
+* **New:** Smart date filtering - Today, Yesterday, Last 7/15/30 days, custom date ranges
+* **New:** Real-time tracking for Revenue, Orders, and Average Order Value
+* **New:** Enhanced bulk operations with intelligent threshold safety system
+* **New:** Customer Management System with activity tracking and CLV calculation
+* **New:** Professional chart visualization powered by Recharts
+* **New:** Export functionality for all data types in CSV format
+* **Improvements:** Performance optimization for large datasets (10,000+ products and orders)
+* **Improvements:** Enhanced error handling and validation across all bulk operations
+* **Improvements:** Improved loading states and user feedback during long-running operations
+* **Improvements:** Streamlined navigation and user flow across all sections
+* **Bug:** Fixed date filter synchronization issues in the analytics panel
+* **Bug:** Resolved bulk operation validation edge cases for variable products
+* **Bug:** Improved API error handling with clearer user-facing messages
+* **Bug:** Fixed responsive layout issues on mobile and tablet screens
+* **Bug:** Corrected currency formatting in the analytics dashboard
 
 = 1.0.1 =
-* Fixed bulk editor page styling issues
-* Minor UI improvements and polish
+* **New:** Fixed bulk editor page styling issues
+* **New:** Minor UI improvements and polish
 
 = 1.0.0 =
-* Initial stable release
-* Core WooCommerce management interface
-* Basic bulk operations for products and orders
-* Order and product management foundation
+* **New:** Initial stable release
+* **New:** Core WooCommerce management interface
+* **New:** Basic bulk operations for products and orders
+* **New:** Order and product management foundation

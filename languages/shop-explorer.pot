@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: \n"
-"POT-Creation-Date: 2025-12-01 00:09+0600\n"
+"POT-Creation-Date: 2026-05-02 22:46+0600\n"
 "PO-Revision-Date: 2023-11-15 13:18+0600\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -24,56 +24,36 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-7: .github\n"
 "X-Poedit-SearchPathExcluded-8: .git\n"
 
-#: build/index.bundle.js:1
-msgid "/"
-msgstr ""
-
-#: inc/Activate.php:66 shop-explorer.php:109
+#: inc/Activate.php:66 shop-explorer.php:168
 #, php-format
 msgid "Shop Explorer requires PHP version %s or higher."
 msgstr ""
 
-#: inc/Activate.php:84 shop-explorer.php:128
+#: inc/Activate.php:84 shop-explorer.php:187
 #, php-format
 msgid "Shop Explorer requires WordPress version %s or higher."
 msgstr ""
 
-#: inc/Activate.php:100 inc/Core/ShopExplorer.php:240
+#: inc/Activate.php:100 inc/Core/ShopExplorer.php:232
 #, php-format
 msgid "Shop Explorer requires WooCommerce version %1$s or higher. You are running version %2$s."
 msgstr ""
 
-#: inc/Admin/SettingsManager.php:191
+#: inc/Admin/SettingsManager.php:126
 msgid "Invalid sync interval. Please select a valid option."
 msgstr ""
 
-#: inc/Admin/SettingsManager.php:216
-msgid "Invalid credentials format. Please provide valid JSON."
+#: inc/Admin/SettingsManager.php:148 inc/Admin/SettingsManager.php:256
+#: inc/Core/ConfigurationManager.php:160
+msgid "Database mode must be enabled."
 msgstr ""
 
-#: inc/Admin/SettingsManager.php:229
-#, php-format
-msgid "Missing required credential field: %s"
-msgstr ""
-
-#: inc/Admin/SettingsManager.php:252
-msgid "Invalid spreadsheet ID format."
-msgstr ""
-
-#: inc/Admin/SettingsManager.php:340 inc/Admin/SettingsManager.php:447
-msgid "At least one management mode must be enabled."
-msgstr ""
-
-#: inc/Admin/SettingsManager.php:455 inc/Core/ConfigurationManager.php:186
-msgid "Google Sheets credentials are required when Google Sheets mode is enabled."
-msgstr ""
-
-#: inc/Admin/SettingsManager.php:463
+#: inc/Admin/SettingsManager.php:263
 msgid "Invalid sync interval configured."
 msgstr ""
 
-#: inc/AdminDashboard.php:57 inc/AdminDashboard.php:58 shop-explorer.php:173
-#: shop-explorer.php:187
+#: inc/AdminDashboard.php:57 inc/AdminDashboard.php:58 shop-explorer.php:232
+#: shop-explorer.php:246
 msgid "Shop Explorer"
 msgstr ""
 
@@ -94,853 +74,1020 @@ msgid "👥 Customers"
 msgstr ""
 
 #: inc/AdminDashboard.php:95
+msgid "📈 WooAnalytics"
+msgstr ""
+
+#: inc/AdminDashboard.php:101
 msgid "⚙️ Settings"
 msgstr ""
 
-#: inc/AdminDashboard.php:111
+#: inc/AdminDashboard.php:117
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:40 inc/Ajax/AjaxHandler.php:94
-#: inc/Ajax/AjaxHandler.php:148
+#: inc/AdminDashboard.php:153 inc/Enqueue.php:164
+msgid "Shop Explorer: React build files not found. Please run \"npm run build\" to compile the assets."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:63 inc/Ajax/AjaxHandler.php:109
+#: inc/Ajax/AjaxHandler.php:344 inc/Ajax/AjaxHandler.php:382
+#: inc/Ajax/AjaxHandler.php:502 inc/Ajax/AjaxHandler.php:528
+#: inc/Ajax/AjaxHandler.php:586 inc/Ajax/AjaxHandler.php:610
+#: inc/Ajax/AjaxHandler.php:656 inc/Ajax/AjaxHandler.php:683
+#: inc/Ajax/AjaxHandler.php:709
+msgid "Invalid nonce."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:70 inc/Ajax/AjaxHandler.php:116
+#: inc/Ajax/AjaxHandler.php:351 inc/Ajax/AjaxHandler.php:509
+#: inc/Ajax/AjaxHandler.php:593 inc/Ajax/AjaxHandler.php:617
+#: inc/Ajax/AjaxHandler.php:663 inc/Ajax/AjaxHandler.php:690
+#: inc/Ajax/AjaxHandler.php:716
+msgid "Insufficient permissions."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:97
+msgid "WooCommerce is active and ready."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:98 inc/Ajax/AjaxHandler.php:358
+#: inc/Api/RestApiController.php:7031 inc/Api/RestApiController.php:7125
+#: inc/Api/RestApiController.php:7205 inc/Api/RestApiController.php:7309
+#: inc/Api/RestApiController.php:7485
+msgid "WooCommerce is not active."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:144 inc/Ajax/AjaxHandler.php:198
+#: inc/Ajax/AjaxHandler.php:252
 msgid "Invalid security token."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:47
+#: inc/Ajax/AjaxHandler.php:151
 msgid "You do not have permission to create categories."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:57 inc/Api/RestApiController.php:2547
+#: inc/Ajax/AjaxHandler.php:161 inc/Api/RestApiController.php:2526
 msgid "Category name is required."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:101
+#: inc/Ajax/AjaxHandler.php:205
 msgid "You do not have permission to create tags."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:111 inc/Api/RestApiController.php:2607
+#: inc/Ajax/AjaxHandler.php:215 inc/Api/RestApiController.php:2586
 msgid "Tag name is required."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:155
+#: inc/Ajax/AjaxHandler.php:259
 msgid "You do not have permission to create brands."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:165 inc/Api/RestApiController.php:6001
+#: inc/Ajax/AjaxHandler.php:269 inc/Api/RestApiController.php:5631
 msgid "Brand name is required."
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:208 inc/Api/RestApiController.php:6084
-#: inc/Core/ShopExplorer.php:268
+#: inc/Ajax/AjaxHandler.php:312 inc/Api/RestApiController.php:5714
+#: inc/Core/ShopExplorer.php:260
 msgid "Search Brands"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:209 inc/Api/RestApiController.php:6078
-#: inc/Core/ShopExplorer.php:262
+#: inc/Ajax/AjaxHandler.php:313 inc/Api/RestApiController.php:5708
+#: inc/Core/ShopExplorer.php:254
 msgid "All Brands"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:210
+#: inc/Ajax/AjaxHandler.php:314
 msgid "Parent Brand"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:211
+#: inc/Ajax/AjaxHandler.php:315
 msgid "Parent Brand:"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:212 inc/Api/RestApiController.php:6079
-#: inc/Core/ShopExplorer.php:263
+#: inc/Ajax/AjaxHandler.php:316 inc/Api/RestApiController.php:5709
+#: inc/Core/ShopExplorer.php:255
 msgid "Edit Brand"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:213 inc/Api/RestApiController.php:6081
-#: inc/Core/ShopExplorer.php:265
+#: inc/Ajax/AjaxHandler.php:317 inc/Api/RestApiController.php:5711
+#: inc/Core/ShopExplorer.php:257
 msgid "Update Brand"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:214 inc/Api/RestApiController.php:6082
-#: inc/Core/ShopExplorer.php:266
+#: inc/Ajax/AjaxHandler.php:318 inc/Api/RestApiController.php:5712
+#: inc/Core/ShopExplorer.php:258
 msgid "Add New Brand"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:215 inc/Api/RestApiController.php:6083
-#: inc/Core/ShopExplorer.php:267
+#: inc/Ajax/AjaxHandler.php:319 inc/Api/RestApiController.php:5713
+#: inc/Core/ShopExplorer.php:259
 msgid "New Brand Name"
 msgstr ""
 
-#: inc/Ajax/AjaxHandler.php:216 inc/Api/RestApiController.php:6075
-#: inc/Api/RestApiController.php:6077 inc/Core/ShopExplorer.php:257
-#: inc/Core/ShopExplorer.php:259 inc/Core/ShopExplorer.php:261
+#: inc/Ajax/AjaxHandler.php:320 inc/Api/RestApiController.php:5705
+#: inc/Api/RestApiController.php:5707 inc/Core/ShopExplorer.php:249
+#: inc/Core/ShopExplorer.php:251 inc/Core/ShopExplorer.php:253
 msgid "Brands"
 msgstr ""
 
-#: inc/Api/RestApiController.php:1135
+#: inc/Ajax/AjaxHandler.php:439
+msgid "Insufficient data provided."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:486
+msgid "Incomplete order saved successfully."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:490
+msgid "Failed to save incomplete order."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:537
+msgid "Missing required data."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:544
+msgid "Invalid interaction data."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:570
+msgid "Cart interaction tracked successfully."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:574
+msgid "Failed to track cart interaction."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:724
+msgid "Invalid order ID."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:733
+msgid "Order marked as contacted."
+msgstr ""
+
+#: inc/Ajax/AjaxHandler.php:737
+msgid "Failed to update order status."
+msgstr ""
+
+#: inc/Ajax/CartAbandonmentTracker.php:85
+#: inc/Sync/BackgroundSyncProcessor.php:422
+msgid "Every 5 Minutes"
+msgstr ""
+
+#: inc/Api/RestApiController.php:1065
 msgid "Login failed. Please try again."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1152
+#: inc/Api/RestApiController.php:1082
 msgid "Logged out successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1168
+#: inc/Api/RestApiController.php:1098
 msgid "User not authenticated."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1233
+#: inc/Api/RestApiController.php:1178
 msgid "Failed to retrieve settings."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1251
+#: inc/Api/RestApiController.php:1196
 msgid "No settings provided."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1293
+#: inc/Api/RestApiController.php:1270
 msgid "Settings updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1299
+#: inc/Api/RestApiController.php:1276
 msgid "Settings updated failed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1323
+#: inc/Api/RestApiController.php:1300
 msgid "Failed to export settings."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1341
+#: inc/Api/RestApiController.php:1318
 msgid "No settings data provided."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1349
+#: inc/Api/RestApiController.php:1326
 msgid "Settings imported successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1355
+#: inc/Api/RestApiController.php:1332
 msgid "Settings imported failed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1372
+#: inc/Api/RestApiController.php:1349
 msgid "Settings reset to defaults successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1378
+#: inc/Api/RestApiController.php:1355
 msgid "Failed to reset settings."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1397 inc/Api/RestApiController.php:1490
-#: inc/Api/RestApiController.php:1533 inc/Api/RestApiController.php:1583
-#: inc/Api/RestApiController.php:5582 inc/Api/RestApiController.php:5620
+#: inc/Api/RestApiController.php:1374 inc/Api/RestApiController.php:1469
+#: inc/Api/RestApiController.php:1512 inc/Api/RestApiController.php:1562
+#: inc/Api/RestApiController.php:2801 inc/Api/RestApiController.php:5212
+#: inc/Api/RestApiController.php:5250 inc/Api/RestApiController.php:10172
+#: inc/Api/RestApiController.php:10252
 msgid "WooCommerce is not available."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1472 inc/Api/RestApiController.php:1514
-#: inc/Api/RestApiController.php:1564 inc/Api/RestApiController.php:1624
-#: inc/Api/RestApiController.php:1713 inc/Api/RestApiController.php:2301
-#: inc/Api/RestApiController.php:2334 inc/Api/RestApiController.php:2380
-#: inc/Api/RestApiController.php:2453 inc/Api/RestApiController.php:2526
-#: inc/Api/RestApiController.php:2587 inc/Api/RestApiController.php:2645
-#: inc/Api/RestApiController.php:2787 inc/Api/RestApiController.php:2832
-#: inc/Api/RestApiController.php:2900 inc/Api/RestApiController.php:2996
-#: inc/Api/RestApiController.php:3181 inc/Api/RestApiController.php:3217
-#: inc/Api/RestApiController.php:3257 inc/Api/RestApiController.php:3298
-#: inc/Api/RestApiController.php:3843 inc/Api/RestApiController.php:3891
-#: inc/Api/RestApiController.php:3985 inc/Api/RestApiController.php:4052
-#: inc/Api/RestApiController.php:4084 inc/Api/RestApiController.php:4277
-#: inc/Api/RestApiController.php:4348 inc/Api/RestApiController.php:4437
-#: inc/Api/RestApiController.php:4507 inc/Api/RestApiController.php:4602
-#: inc/Api/RestApiController.php:4976 inc/Api/RestApiController.php:5057
-#: inc/Api/RestApiController.php:5124 inc/Api/RestApiController.php:5202
-#: inc/Api/RestApiController.php:5531 inc/Api/RestApiController.php:5566
-#: inc/Api/RestApiController.php:5604 inc/Api/RestApiController.php:5662
-#: inc/Api/RestApiController.php:5690 inc/Api/RestApiController.php:5721
-#: inc/Api/RestApiController.php:5754 inc/Api/RestApiController.php:5786
-#: inc/Api/RestApiController.php:5878 inc/Api/RestApiController.php:5981
-#: inc/Api/RestApiController.php:6065 inc/Api/RestApiController.php:6144
-#: inc/Api/RestApiController.php:6183 inc/Api/RestApiController.php:6245
-#: inc/Api/RestApiController.php:6569 inc/Api/RestApiController.php:6600
-#: inc/Api/RestApiController.php:6641 inc/Api/RestApiController.php:6685
-#: inc/Api/RestApiController.php:6724 inc/Api/RestApiController.php:6762
-#: inc/Api/RestApiController.php:6799 inc/Api/RestApiController.php:6831
-#: inc/Api/RestApiController.php:6868 inc/Api/RestApiController.php:6901
-#: inc/Api/RestApiController.php:6969 inc/Api/RestApiController.php:6992
+#: inc/Api/RestApiController.php:1451 inc/Api/RestApiController.php:1493
+#: inc/Api/RestApiController.php:1543 inc/Api/RestApiController.php:1603
+#: inc/Api/RestApiController.php:1692 inc/Api/RestApiController.php:2280
+#: inc/Api/RestApiController.php:2313 inc/Api/RestApiController.php:2359
+#: inc/Api/RestApiController.php:2432 inc/Api/RestApiController.php:2505
+#: inc/Api/RestApiController.php:2566 inc/Api/RestApiController.php:2624
+#: inc/Api/RestApiController.php:2785 inc/Api/RestApiController.php:3025
+#: inc/Api/RestApiController.php:3473 inc/Api/RestApiController.php:3521
+#: inc/Api/RestApiController.php:3615 inc/Api/RestApiController.php:3682
+#: inc/Api/RestApiController.php:3714 inc/Api/RestApiController.php:3907
+#: inc/Api/RestApiController.php:3978 inc/Api/RestApiController.php:4067
+#: inc/Api/RestApiController.php:4137 inc/Api/RestApiController.php:4232
+#: inc/Api/RestApiController.php:4606 inc/Api/RestApiController.php:4687
+#: inc/Api/RestApiController.php:4754 inc/Api/RestApiController.php:4832
+#: inc/Api/RestApiController.php:5161 inc/Api/RestApiController.php:5196
+#: inc/Api/RestApiController.php:5234 inc/Api/RestApiController.php:5292
+#: inc/Api/RestApiController.php:5320 inc/Api/RestApiController.php:5351
+#: inc/Api/RestApiController.php:5384 inc/Api/RestApiController.php:5416
+#: inc/Api/RestApiController.php:5508 inc/Api/RestApiController.php:5611
+#: inc/Api/RestApiController.php:5695 inc/Api/RestApiController.php:5774
+#: inc/Api/RestApiController.php:5813 inc/Api/RestApiController.php:5875
+#: inc/Api/RestApiController.php:6199 inc/Api/RestApiController.php:6230
+#: inc/Api/RestApiController.php:6271 inc/Api/RestApiController.php:6315
+#: inc/Api/RestApiController.php:6354 inc/Api/RestApiController.php:6392
+#: inc/Api/RestApiController.php:6429 inc/Api/RestApiController.php:6461
+#: inc/Api/RestApiController.php:6498 inc/Api/RestApiController.php:6531
+#: inc/Api/RestApiController.php:6599 inc/Api/RestApiController.php:6622
 #: inc/Sync/BackgroundSyncProcessor.php:456
 msgid "Failed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1499 inc/Api/RestApiController.php:1542
-#: inc/Api/RestApiController.php:1592 inc/Api/RestApiController.php:7985
-#: inc/Api/RestApiController.php:8023 inc/Api/RestApiController.php:8121
-#: inc/GoogleSheets/OrderSyncManager.php:374
+#: inc/Api/RestApiController.php:1478 inc/Api/RestApiController.php:1521
+#: inc/Api/RestApiController.php:1571 inc/Api/RestApiController.php:7618
+#: inc/Api/RestApiController.php:7656 inc/Api/RestApiController.php:7754
 msgid "Order not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1557
+#: inc/Api/RestApiController.php:1536
 msgid "Order updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1611
+#: inc/Api/RestApiController.php:1590
 msgid "Failed to delete order."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1617
+#: inc/Api/RestApiController.php:1596
 msgid "Order permanently deleted."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1617
+#: inc/Api/RestApiController.php:1596
 msgid "Order moved to trash."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1782
+#: inc/Api/RestApiController.php:1761
 msgid "Product ID is required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:1790 inc/Api/RestApiController.php:2320
-#: inc/Api/RestApiController.php:2354 inc/Api/RestApiController.php:6588
-#: inc/Api/RestApiController.php:6669 inc/Api/RestApiController.php:6706
-#: inc/GoogleSheets/ProductSyncManager.php:373
+#: inc/Api/RestApiController.php:1769 inc/Api/RestApiController.php:2299
+#: inc/Api/RestApiController.php:2333 inc/Api/RestApiController.php:6218
+#: inc/Api/RestApiController.php:6299 inc/Api/RestApiController.php:6336
 msgid "Product not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2292 inc/Api/RestApiController.php:6678
+#: inc/Api/RestApiController.php:2271 inc/Api/RestApiController.php:6308
 msgid "Product updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2368
+#: inc/Api/RestApiController.php:2347
 msgid "Failed to delete product."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2374
+#: inc/Api/RestApiController.php:2353
 msgid "Product deleted permanently."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2374
+#: inc/Api/RestApiController.php:2353
 msgid "Product moved to trash."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2399
+#: inc/Api/RestApiController.php:2378 inc/Api/RestApiController.php:9870
+#: inc/Api/RestApiController.php:10090
 msgid "Product IDs are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2410 inc/Api/RestApiController.php:6214
+#: inc/Api/RestApiController.php:2389 inc/Api/RestApiController.php:5844
+#: inc/Api/RestApiController.php:9438 inc/Api/RestApiController.php:9619
+#: inc/Api/RestApiController.php:9700 inc/Api/RestApiController.php:9886
+#: inc/Api/RestApiController.php:10106
 #, php-format
 msgid "Product %d not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2426
+#: inc/Api/RestApiController.php:2405 inc/Api/RestApiController.php:10120
 #, php-format
 msgid "Failed to delete product %d."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2435
+#: inc/Api/RestApiController.php:2414
 #, php-format
 msgid "%d products deleted permanently."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2437
+#: inc/Api/RestApiController.php:2416
 #, php-format
 msgid "%d products moved to trash."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2440
+#: inc/Api/RestApiController.php:2419
 msgid "Some products could not be deleted."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2472
+#: inc/Api/RestApiController.php:2451 inc/Api/RestApiController.php:9761
+#: inc/Api/RestApiController.php:10002
 msgid "Order IDs are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2483
+#: inc/Api/RestApiController.php:2462 inc/Api/RestApiController.php:9348
+#: inc/Api/RestApiController.php:9540 inc/Api/RestApiController.php:9777
+#: inc/Api/RestApiController.php:10018
 #, php-format
 msgid "Order %d not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2499
+#: inc/Api/RestApiController.php:2478 inc/Api/RestApiController.php:10032
 #, php-format
 msgid "Failed to delete order %d."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2508
+#: inc/Api/RestApiController.php:2487
 #, php-format
 msgid "%d orders deleted permanently."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2510
+#: inc/Api/RestApiController.php:2489
 #, php-format
 msgid "%d orders moved to trash."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2513
+#: inc/Api/RestApiController.php:2492
 msgid "Some orders could not be deleted."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2574
+#: inc/Api/RestApiController.php:2553
 msgid "Category created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2633
+#: inc/Api/RestApiController.php:2612
 msgid "Tag created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2662
+#: inc/Api/RestApiController.php:2641
 msgid "No file uploaded."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2680
+#: inc/Api/RestApiController.php:2659
 msgid "File upload error."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2689
+#: inc/Api/RestApiController.php:2668
 msgid "Invalid file type. Only images are allowed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2698
+#: inc/Api/RestApiController.php:2677
 msgid "Invalid image file."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2722
+#: inc/Api/RestApiController.php:2701
 msgid "Image uploaded successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2732
+#: inc/Api/RestApiController.php:2711
 msgid "Failed to upload image."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2748
-msgid "Orders sync initiated."
+#: inc/Api/RestApiController.php:2727 inc/Api/RestApiController.php:2741
+msgid "Sync functionality is no longer available."
 msgstr ""
 
-#: inc/Api/RestApiController.php:2766 inc/Api/RestApiController.php:3236
-#: inc/Api/RestApiController.php:3277 inc/Api/RestApiController.php:3381
-#: inc/Api/RestApiController.php:3422 inc/Api/RestApiController.php:3526
-#: inc/Api/RestApiController.php:4458
-msgid "Spreadsheet URL is required."
-msgstr ""
-
-#: inc/Api/RestApiController.php:2775 inc/Api/RestApiController.php:3245
-#: inc/Api/RestApiController.php:3286 inc/Api/RestApiController.php:3390
-#: inc/Api/RestApiController.php:3431 inc/Api/RestApiController.php:3535
-#: inc/Api/RestApiController.php:4468 inc/Api/RestApiController.php:4537
-msgid "Invalid Google Sheets URL format."
-msgstr ""
-
-#: inc/Api/RestApiController.php:2864
+#: inc/Api/RestApiController.php:2827
 #, php-format
-msgid "Order #%s created"
+msgid "Order #%s %s (%s)"
 msgstr ""
 
-#: inc/Api/RestApiController.php:2881
+#: inc/Api/RestApiController.php:2849
 #, php-format
 msgid "Product \"%s\" updated"
 msgstr ""
 
-#: inc/Api/RestApiController.php:3199 inc/Api/RestApiController.php:3341
-#: inc/Api/RestApiController.php:3486
-msgid "No field settings provided."
+#: inc/Api/RestApiController.php:2877
+#, php-format
+msgid "Low stock alert: \"%s\" (%d remaining)"
 msgstr ""
 
-#: inc/Api/RestApiController.php:3209
-msgid "Order sync fields updated successfully."
+#: inc/Api/RestApiController.php:2901
+msgid "Failed to load recent activity."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3351
-msgid "Product sync fields updated successfully."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3356 inc/Api/RestApiController.php:3362
-msgid "Failed to update product sync fields."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3402
-msgid "Failed to sync products."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3443
-#: inc/GoogleSheets/ProductSyncManager.php:416
-#: inc/GoogleSheets/ProductSyncManager.php:422
-msgid "Failed to sync product."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3496
-msgid "Customer sync fields updated successfully."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3501 inc/Api/RestApiController.php:3507
-msgid "Failed to update customer sync fields."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3547
-msgid "Failed to sync customers."
-msgstr ""
-
-#: inc/Api/RestApiController.php:3863
+#: inc/Api/RestApiController.php:3493
 msgid "Vendor not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3906
+#: inc/Api/RestApiController.php:3536
 msgid "Vendor creation not yet implemented."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3920
+#: inc/Api/RestApiController.php:3550
 msgid "Vendor updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3934
+#: inc/Api/RestApiController.php:3564
 msgid "Vendor deleted successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3950
+#: inc/Api/RestApiController.php:3580
 msgid "Google Client library not found. Please run \"composer install\" in the plugin directory to install required dependencies."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3959
+#: inc/Api/RestApiController.php:3589
 msgid "Google Sheets integration classes not loaded. Please check plugin installation."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3969
+#: inc/Api/RestApiController.php:3599
 msgid "Google OAuth credentials not configured. Please upload credentials first."
 msgstr ""
 
-#: inc/Api/RestApiController.php:3979
+#: inc/Api/RestApiController.php:3609
 msgid "Authorization URL generated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4002 inc/Api/RestApiController.php:4294
-#: inc/Api/RestApiController.php:4365
+#: inc/Api/RestApiController.php:3632 inc/Api/RestApiController.php:3924
+#: inc/Api/RestApiController.php:3995
 msgid "Google Client library not found. Please run \"composer install\" in the plugin directory."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4011 inc/Api/RestApiController.php:4303
-#: inc/Api/RestApiController.php:4374
+#: inc/Api/RestApiController.php:3641 inc/Api/RestApiController.php:3933
+#: inc/Api/RestApiController.php:4004
 msgid "Google Sheets integration classes not loaded."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4021
+#: inc/Api/RestApiController.php:3651
 msgid "Authorization code or credentials required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4033 inc/Api/RestApiController.php:4252
+#: inc/Api/RestApiController.php:3663 inc/Api/RestApiController.php:3882
 msgid "Invalid JSON credentials format."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4046
+#: inc/Api/RestApiController.php:3676
 msgid "Google Sheets authorized successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4078
+#: inc/Api/RestApiController.php:3708
 msgid "Google Sheets credentials removed successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4103
+#: inc/Api/RestApiController.php:3733
 msgid "No service account credentials configured. Please upload your service account JSON file first."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4113
+#: inc/Api/RestApiController.php:3743
 msgid "Failed to generate access token. Please check your service account credentials."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4123
+#: inc/Api/RestApiController.php:3753
 msgid "Authentication failed. Please verify that your service account has Google Sheets API access enabled."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4157
+#: inc/Api/RestApiController.php:3787
 msgid "Google Sheets connection test successful."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4164
+#: inc/Api/RestApiController.php:3794
 msgid "Connection test failed: "
 msgstr ""
 
-#: inc/Api/RestApiController.php:4190
+#: inc/Api/RestApiController.php:3820
 msgid "Failed to connect to Google Sheets API: "
 msgstr ""
 
-#: inc/Api/RestApiController.php:4200
+#: inc/Api/RestApiController.php:3830
 msgid "Access denied. Please make sure you have shared the Google Sheet with the service account email and given it \"Editor\" access."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4207
+#: inc/Api/RestApiController.php:3837
 msgid "Spreadsheet not found. Please check the Google Sheets URL is correct."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4213
+#: inc/Api/RestApiController.php:3843
 msgid "Unknown error"
 msgstr ""
 
-#: inc/Api/RestApiController.php:4217
+#: inc/Api/RestApiController.php:3847
 msgid "Failed to access spreadsheet: "
 msgstr ""
 
-#: inc/Api/RestApiController.php:4224
+#: inc/Api/RestApiController.php:3854
 msgid "Successfully accessed the spreadsheet."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4241
+#: inc/Api/RestApiController.php:3871
 msgid "Credentials JSON is required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4270
+#: inc/Api/RestApiController.php:3900
 msgid "Service account credentials uploaded successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4312 inc/Api/RestApiController.php:4393
+#: inc/Api/RestApiController.php:3942 inc/Api/RestApiController.php:4023
 msgid "Google Sheets not authenticated."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4384
+#: inc/Api/RestApiController.php:4014
 msgid "Title and type are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4431
+#: inc/Api/RestApiController.php:4061
 msgid "Spreadsheet created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4477
+#: inc/Api/RestApiController.php:4088
+msgid "Spreadsheet URL is required."
+msgstr ""
+
+#: inc/Api/RestApiController.php:4098 inc/Api/RestApiController.php:4167
+msgid "Invalid Google Sheets URL format."
+msgstr ""
+
+#: inc/Api/RestApiController.php:4107
 msgid "Service account not authenticated. Please upload credentials first."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4487
+#: inc/Api/RestApiController.php:4117
 msgid "Sheet access verified successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4498
+#: inc/Api/RestApiController.php:4128
 #, php-format
 msgid "Cannot access the sheet. Please ensure the service account email (%s) has Editor access to the spreadsheet."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4527
+#: inc/Api/RestApiController.php:4157
 msgid "Spreadsheet URL and sheet type are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4546
+#: inc/Api/RestApiController.php:4176
 msgid "Service account not authenticated."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4554
+#: inc/Api/RestApiController.php:4184
 msgid "Cannot access the sheet. Please check permissions."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4589
+#: inc/Api/RestApiController.php:4219
 #, php-format
 msgid "%s sheet configured successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4596
+#: inc/Api/RestApiController.php:4226
 msgid "Failed to initialize sheet headers."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4620
+#: inc/Api/RestApiController.php:4250
 msgid "Order IDs and data are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4638
+#: inc/Api/RestApiController.php:4268
 #, php-format
 msgid "%d orders updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4655
+#: inc/Api/RestApiController.php:4285
 msgid "Product IDs and data are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4677
+#: inc/Api/RestApiController.php:4307
 #, php-format
 msgid "%d products updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4693
+#: inc/Api/RestApiController.php:4323 inc/Api/RestApiController.php:9681
 msgid "Stock updates are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4714
+#: inc/Api/RestApiController.php:4344
 #, php-format
 msgid "%d products stock updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:4970 inc/Api/RestApiController.php:5051
+#: inc/Api/RestApiController.php:4600 inc/Api/RestApiController.php:4681
 msgid "Export completed successfully"
 msgstr ""
 
-#: inc/Api/RestApiController.php:5524 inc/Api/RestApiController.php:6634
+#: inc/Api/RestApiController.php:5154 inc/Api/RestApiController.php:6264
 msgid "Product created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:5640
+#: inc/Api/RestApiController.php:5270
 msgid "Cash Payment"
 msgstr ""
 
-#: inc/Api/RestApiController.php:5641
+#: inc/Api/RestApiController.php:5271
 msgid "Cash payment on delivery or pickup"
 msgstr ""
 
-#: inc/Api/RestApiController.php:5646
+#: inc/Api/RestApiController.php:5276
 msgid "Bank Transfer"
 msgstr ""
 
-#: inc/Api/RestApiController.php:5647
+#: inc/Api/RestApiController.php:5277
 msgid "Direct bank transfer"
 msgstr ""
 
-#: inc/Api/RestApiController.php:5816
+#: inc/Api/RestApiController.php:5446
 msgid "Failed to load attributes."
 msgstr ""
 
-#: inc/Api/RestApiController.php:5837
+#: inc/Api/RestApiController.php:5467
 msgid "Attribute name is required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:5866
+#: inc/Api/RestApiController.php:5496
 msgid "Attribute created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6053
+#: inc/Api/RestApiController.php:5683
 msgid "Brand created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6076 inc/Core/ShopExplorer.php:260
+#: inc/Api/RestApiController.php:5706 inc/Core/ShopExplorer.php:252
 msgid "Brand"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6080 inc/Core/ShopExplorer.php:264
+#: inc/Api/RestApiController.php:5710 inc/Core/ShopExplorer.php:256
 msgid "View Brand"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6085 inc/Core/ShopExplorer.php:269
+#: inc/Api/RestApiController.php:5715 inc/Core/ShopExplorer.php:261
 msgid "Popular Brands"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6086 inc/Core/ShopExplorer.php:270
+#: inc/Api/RestApiController.php:5716 inc/Core/ShopExplorer.php:262
 msgid "Separate brands with commas"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6087 inc/Core/ShopExplorer.php:271
+#: inc/Api/RestApiController.php:5717 inc/Core/ShopExplorer.php:263
 msgid "Add or remove brands"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6088
+#: inc/Api/RestApiController.php:5718
 msgid "Choose from the most used brands"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6089
+#: inc/Api/RestApiController.php:5719
 msgid "No brands found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6203
+#: inc/Api/RestApiController.php:5833
 msgid "Product IDs and stock quantity are required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6230
+#: inc/Api/RestApiController.php:5860
 #, php-format
 msgid "Updated stock for %d products."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6232
+#: inc/Api/RestApiController.php:5862
 msgid "Some products could not be updated."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6618 inc/Api/RestApiController.php:6660
+#: inc/Api/RestApiController.php:6248 inc/Api/RestApiController.php:6290
 msgid "No product data provided."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6718
+#: inc/Api/RestApiController.php:6348
 msgid "Product deleted successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6886
+#: inc/Api/RestApiController.php:6516
 msgid "Standard"
 msgstr ""
 
-#: inc/Api/RestApiController.php:6923
+#: inc/Api/RestApiController.php:6553
 msgid "No file provided."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6963
+#: inc/Api/RestApiController.php:6593
 msgid "Upload failed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:6986
+#: inc/Api/RestApiController.php:6616
 msgid "Media scripts enqueued successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7401 inc/Api/RestApiController.php:7495
-#: inc/Api/RestApiController.php:7575 inc/Api/RestApiController.php:7679
-#: inc/Api/RestApiController.php:7855
-msgid "WooCommerce is not active."
-msgstr ""
-
-#: inc/Api/RestApiController.php:7409 inc/Api/RestApiController.php:7503
-#: inc/Api/RestApiController.php:7583
+#: inc/Api/RestApiController.php:7039 inc/Api/RestApiController.php:7133
+#: inc/Api/RestApiController.php:7213
 msgid "Product not found or not a variable product."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7476
+#: inc/Api/RestApiController.php:7106
 msgid "Failed to retrieve variations."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7513
+#: inc/Api/RestApiController.php:7143
 msgid "Too many combinations. Maximum 50 variations allowed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7548
+#: inc/Api/RestApiController.php:7178
 #, php-format
 msgid "%d variations created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7556
+#: inc/Api/RestApiController.php:7186
 msgid "Failed to generate variations."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7646
+#: inc/Api/RestApiController.php:7276
 msgid "Variation created successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7658
+#: inc/Api/RestApiController.php:7288
 msgid "Failed to create variation."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7687 inc/Api/RestApiController.php:7863
+#: inc/Api/RestApiController.php:7317 inc/Api/RestApiController.php:7493
 msgid "Variation not found."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7829
+#: inc/Api/RestApiController.php:7459
 msgid "Variation updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7836
+#: inc/Api/RestApiController.php:7466
 msgid "Failed to update variation: "
 msgstr ""
 
-#: inc/Api/RestApiController.php:7871
+#: inc/Api/RestApiController.php:7501
 msgid "Variation deleted successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:7877
+#: inc/Api/RestApiController.php:7507
 msgid "Failed to delete variation."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8030
+#: inc/Api/RestApiController.php:7663
 msgid "Note content is required."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8045
+#: inc/Api/RestApiController.php:7678
 msgid "Failed to add note."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8051
+#: inc/Api/RestApiController.php:7684
 msgid "Note added successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8077
+#: inc/Api/RestApiController.php:7710
 msgid "Failed to update note."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8083
+#: inc/Api/RestApiController.php:7716
 msgid "Note updated successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8098
+#: inc/Api/RestApiController.php:7731
 msgid "Failed to delete note."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8104
+#: inc/Api/RestApiController.php:7737
 msgid "Note deleted successfully."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8133
+#: inc/Api/RestApiController.php:7766
 msgid "Invalid refund amount."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8141
+#: inc/Api/RestApiController.php:7774
 msgid "Refund amount cannot exceed order total."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8151
+#: inc/Api/RestApiController.php:7784
 msgid "Refund processed"
 msgstr ""
 
-#: inc/Api/RestApiController.php:8155
+#: inc/Api/RestApiController.php:7788
 msgid "Failed to create refund."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8165
+#: inc/Api/RestApiController.php:7798
 msgid "Order fully refunded."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8171
+#: inc/Api/RestApiController.php:7804
 #, php-format
 msgid "Partial refund of %s processed."
 msgstr ""
 
-#: inc/Api/RestApiController.php:8179
+#: inc/Api/RestApiController.php:7812
 msgid "Refund processed successfully."
 msgstr ""
 
-#: inc/Core/ConfigurationManager.php:179
-msgid "At least one management mode (Database or Google Sheets) must be enabled."
+#: inc/Api/RestApiController.php:9332
+msgid "Order IDs and update data are required."
 msgstr ""
 
-#: inc/Core/ConfigurationManager.php:193
+#: inc/Api/RestApiController.php:9369 inc/Api/RestApiController.php:9549
+#, php-format
+msgid "Failed to update order %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9388
+#, php-format
+msgid "Batch %d: Updated %d orders. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9400 inc/Api/RestApiController.php:9502
+msgid "Batch update failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:9422
+msgid "Product IDs and update data are required."
+msgstr ""
+
+#: inc/Api/RestApiController.php:9471 inc/Api/RestApiController.php:9628
+#, php-format
+msgid "Failed to update product %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9490
+#, php-format
+msgid "Batch %d: Updated %d products. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9524
+msgid "Order IDs and status are required."
+msgstr ""
+
+#: inc/Api/RestApiController.php:9568
+#, php-format
+msgid "Batch %d: Updated %d orders to %s. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9581 inc/Api/RestApiController.php:9660
+msgid "Batch status update failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:9603
+msgid "Product IDs and status are required."
+msgstr ""
+
+#: inc/Api/RestApiController.php:9647
+#, php-format
+msgid "Batch %d: Updated %d products to %s. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9710
+#, php-format
+msgid "Failed to update stock for product %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9729
+#, php-format
+msgid "Batch %d: Updated stock for %d products. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9741
+msgid "Batch stock update failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:9824
+#, php-format
+msgid "Error loading order %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9841
+#, php-format
+msgid "Loaded %d of %d orders successfully."
+msgstr ""
+
+#: inc/Api/RestApiController.php:9850
+msgid "Batch order loading failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:9954
+#, php-format
+msgid "Error loading product %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:9971
+#, php-format
+msgid "Loaded %d of %d products successfully."
+msgstr ""
+
+#: inc/Api/RestApiController.php:9980
+msgid "Batch product loading failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:10036
+#, php-format
+msgid "Error deleting order %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:10055
+#, php-format
+msgid "Batch %d: %s %d orders. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:10068
+msgid "Batch order deletion failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:10124
+#, php-format
+msgid "Error deleting product %d: %s"
+msgstr ""
+
+#: inc/Api/RestApiController.php:10143
+#, php-format
+msgid "Batch %d: %s %d products. Progress: %d/%d (%.1f%%)"
+msgstr ""
+
+#: inc/Api/RestApiController.php:10156
+msgid "Batch product deletion failed: "
+msgstr ""
+
+#: inc/Api/RestApiController.php:10236
+msgid "Failed to get revenue data."
+msgstr ""
+
+#: inc/Api/RestApiController.php:10324
+msgid "Failed to get top products data."
+msgstr ""
+
+#: inc/Core/ConfigurationManager.php:166
 msgid "Sync interval must be at least 60 seconds."
 msgstr ""
 
-#: inc/Core/ShopExplorer.php:272
+#: inc/Core/ShopExplorer.php:264
 msgid "Choose from most used brands"
 msgstr ""
 
-#: inc/Core/ShopExplorer.php:273
+#: inc/Core/ShopExplorer.php:265
 msgid "No brands found"
 msgstr ""
 
-#: inc/Enqueue.php:81
-msgid "Shop Explorer: React build files not found. Please run \"npm run build\" to compile the assets."
-msgstr ""
-
-#: inc/Enqueue.php:241
+#: inc/Enqueue.php:466
 msgid "Dashboard"
 msgstr ""
 
-#: inc/Enqueue.php:242
+#: inc/Enqueue.php:467
 msgid "Orders"
 msgstr ""
 
-#: inc/Enqueue.php:243
+#: inc/Enqueue.php:468
 msgid "Products"
 msgstr ""
 
-#: inc/Enqueue.php:244
+#: inc/Enqueue.php:469
 msgid "Vendors"
 msgstr ""
 
-#: inc/Enqueue.php:245
+#: inc/Enqueue.php:470
 msgid "Settings"
 msgstr ""
 
-#: inc/Enqueue.php:246
+#: inc/Enqueue.php:471
 msgid "Loading..."
 msgstr ""
 
-#: inc/Enqueue.php:247
+#: inc/Enqueue.php:472
 msgid "Error"
 msgstr ""
 
-#: inc/Enqueue.php:248
+#: inc/Enqueue.php:473
 msgid "Success"
 msgstr ""
 
-#: inc/Enqueue.php:249
+#: inc/Enqueue.php:474
 msgid "Save"
 msgstr ""
 
-#: inc/Enqueue.php:250
+#: inc/Enqueue.php:475
 msgid "Cancel"
 msgstr ""
 
-#: inc/Enqueue.php:251
+#: inc/Enqueue.php:476
 msgid "Delete"
 msgstr ""
 
-#: inc/Enqueue.php:252
+#: inc/Enqueue.php:477
 msgid "Edit"
 msgstr ""
 
-#: inc/Enqueue.php:253
+#: inc/Enqueue.php:478
 msgid "View"
 msgstr ""
 
@@ -970,42 +1117,6 @@ msgstr ""
 
 #: inc/Exceptions/ConfigurationException.php:65
 msgid "Configuration error occurred."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:49
-msgid "Google Sheets authentication failed."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:52
-msgid "Invalid Google Sheets credentials."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:55
-msgid "Google Sheet not found."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:58
-msgid "Permission denied to access Google Sheet."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:61
-msgid "Google Sheets API quota exceeded."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:64
-msgid "Google Sheets API error occurred."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:67
-msgid "Invalid Google Sheets range specified."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:70
-msgid "Failed to create Google Sheet."
-msgstr ""
-
-#: inc/Exceptions/GoogleSheetsException.php:73
-msgid "Google Sheets error occurred."
 msgstr ""
 
 #: inc/Exceptions/SyncException.php:48
@@ -1042,123 +1153,6 @@ msgstr ""
 
 #: inc/FrontendDashboard.php:292
 msgid "This page is required for the Shop Explorer plugin and cannot be deleted."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:46
-msgid "Order ID"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:51
-msgid "Order Status"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:56
-msgid "Total Price"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:61
-msgid "Product Names"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:66
-msgid "Product SKUs"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:71
-msgid "Total Items"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:76
-msgid "Customer Name"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:81
-msgid "Customer Email"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:86
-msgid "Order Date"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:91
-msgid "Payment Method"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:96
-msgid "Billing Address"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:101
-msgid "Shipping Address"
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:309
-#: inc/GoogleSheets/ProductSyncManager.php:258
-msgid "Google Sheets credentials not configured. Please configure your service account credentials."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:318
-#: inc/GoogleSheets/ProductSyncManager.php:268
-msgid "Failed to get access token. Please check your credentials."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:327
-msgid "No orders found to sync."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:343
-#, php-format
-msgid "Successfully synced %d orders to Google Sheets."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:349
-#: inc/GoogleSheets/ProductSyncManager.php:299
-msgid "Failed to write data to Google Sheets. Please check spreadsheet permissions."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:355
-msgid "Failed to sync orders: "
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:381
-#: inc/GoogleSheets/ProductSyncManager.php:380
-msgid "Google Sheets credentials not configured."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:389
-#: inc/GoogleSheets/ProductSyncManager.php:388
-msgid "Failed to get access token."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:412
-#, php-format
-msgid "Successfully synced order #%d to Google Sheets."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:417
-msgid "Failed to write data to Google Sheets."
-msgstr ""
-
-#: inc/GoogleSheets/OrderSyncManager.php:423
-msgid "Failed to sync order: "
-msgstr ""
-
-#: inc/GoogleSheets/ProductSyncManager.php:277
-msgid "No products found to sync."
-msgstr ""
-
-#: inc/GoogleSheets/ProductSyncManager.php:293
-#, php-format
-msgid "Successfully synced %d products to Google Sheets."
-msgstr ""
-
-#: inc/GoogleSheets/ProductSyncManager.php:305
-msgid "Failed to sync products: "
-msgstr ""
-
-#: inc/GoogleSheets/ProductSyncManager.php:411
-#, php-format
-msgid "Successfully synced product #%d to Google Sheets."
 msgstr ""
 
 #: inc/Models/OrderDataModel.php:132
@@ -1276,8 +1270,17 @@ msgstr ""
 msgid "Max retries cannot be negative"
 msgstr ""
 
-#: inc/Sync/BackgroundSyncProcessor.php:422
-msgid "Every 5 Minutes"
+#: inc/Modules/OrderSyncManager.php:83 inc/Modules/OrderSyncManager.php:189
+#: inc/Modules/OrderSyncManager.php:205 inc/Modules/ProductSyncManager.php:98
+#: inc/Modules/ProductSyncManager.php:241
+#: inc/Modules/ProductSyncManager.php:257
+msgid "External sync functionality is no longer available."
+msgstr ""
+
+#: inc/Modules/OrderSyncManager.php:160 inc/Modules/OrderSyncManager.php:174
+#: inc/Modules/ProductSyncManager.php:212
+#: inc/Modules/ProductSyncManager.php:226
+msgid "External sync field settings are no longer available."
 msgstr ""
 
 #: inc/Sync/BackgroundSyncProcessor.php:427
@@ -1312,15 +1315,15 @@ msgstr ""
 msgid "Forgot your password?"
 msgstr ""
 
-#: shop-explorer.php:150
+#: shop-explorer.php:209
 #, php-format
-msgid "Shop Explorer: Composer dependencies are not installed. Please run %s in the plugin directory to install required libraries for Google Sheets integration."
+msgid "Shop Explorer: Composer dependencies are not installed. Please run %s in the plugin directory to install required libraries."
 msgstr ""
 
-#: shop-explorer.php:174
+#: shop-explorer.php:233
 msgid "could not be activated because WooCommerce is not installed or activated. Please install and activate WooCommerce first."
 msgstr ""
 
-#: shop-explorer.php:188
+#: shop-explorer.php:247
 msgid "has been deactivated because WooCommerce is not active. Please install and activate WooCommerce to use Shop Explorer."
 msgstr ""

@@ -181,6 +181,24 @@ class SHOPEX_ShopExplorer {
 
 		// Load additional modules based on configuration
 		$this->load_conditional_modules();
+
+		// Ensure all DB tables exist (handles upgrades for existing installs)
+		$this->maybe_upgrade_database();
+	}
+
+	/**
+	 * Create any missing database tables for existing installs
+	 */
+	private function maybe_upgrade_database() {
+		$installed_ver = get_option( 'shopex_db_version', '0' );
+		if ( version_compare( $installed_ver, SHOPEX_VERSION, '<' ) ) {
+			if ( ! class_exists( 'SHOPEXPLORER\\Database\\WooAnalyticsTables' ) ) {
+				require_once SHOPEX_PATH . 'inc/Database/WooAnalyticsTables.php';
+			}
+			$tables = new \SHOPEXPLORER\Database\WooAnalyticsTables();
+			$tables->create_tables();
+			update_option( 'shopex_db_version', SHOPEX_VERSION );
+		}
 	}
 
 	/**

@@ -359,8 +359,13 @@ class SHOPEX_AjaxHandler {
 			]);
 		}
 
+		// Accept optional date range params from the frontend
+		$date_range = isset( $_POST['date_range'] ) ? sanitize_text_field( wp_unslash( $_POST['date_range'] ) ) : '';
+		$date_from  = isset( $_POST['date_from'] )  ? sanitize_text_field( wp_unslash( $_POST['date_from'] ) )  : '';
+		$date_to    = isset( $_POST['date_to'] )    ? sanitize_text_field( wp_unslash( $_POST['date_to'] ) )    : '';
+
 		$wpnts_db_instance = new \SHOPEXPLORER\Database\DatabaseManager();
-		$analytics_data = $wpnts_db_instance->get_woo_analytics_data();
+		$analytics_data = $wpnts_db_instance->get_woo_analytics_data( $date_range, $date_from, $date_to );
 
 		wp_send_json_success([
 			'analytics_data' => $analytics_data,

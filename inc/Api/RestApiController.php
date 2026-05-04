@@ -57,6 +57,11 @@ class SHOPEX_RestApiController {
 		$customers_controller = new SHOPEX_CustomersController();
 		$customers_controller->register_routes();
 
+		// Load and register AI controller
+		require_once SHOPEX_PATH . 'inc/Api/AIController.php';
+		$ai_controller = new SHOPEX_AIController();
+		$ai_controller->register_routes();
+
 		// Settings endpoints
 		register_rest_route( self::NAMESPACE, '/settings', [
 			'methods' => 'GET',
@@ -1146,11 +1151,16 @@ class SHOPEX_RestApiController {
 				'sync_success_notifications' => $this->settings_manager->get_setting( 'sync_success_notifications', false ),
 				'sync_error_notifications' => $this->settings_manager->get_setting( 'sync_error_notifications', true ),
 				// WooCommerce Analytics Settings
-				'wooanalytics' => isset( $woo_settings['wooanalytics'] ) ? $woo_settings['wooanalytics'] : false,
-				'incomplete_orders_tracking' => isset( $woo_settings['incomplete_orders_tracking'] ) ? $woo_settings['incomplete_orders_tracking'] : false,
-				'cart_interactions_tracking' => isset( $woo_settings['cart_interactions_tracking'] ) ? $woo_settings['cart_interactions_tracking'] : false,
-				'abandonment_delay_minutes' => isset( $woo_settings['abandonment_delay_minutes'] ) ? $woo_settings['abandonment_delay_minutes'] : 5,
+				'wooanalytics'                   => isset( $woo_settings['wooanalytics'] ) ? $woo_settings['wooanalytics'] : false,
+				'incomplete_orders_tracking'     => isset( $woo_settings['incomplete_orders_tracking'] ) ? $woo_settings['incomplete_orders_tracking'] : false,
+				'cart_interactions_tracking'     => isset( $woo_settings['cart_interactions_tracking'] ) ? $woo_settings['cart_interactions_tracking'] : false,
+				'abandonment_delay_minutes'      => isset( $woo_settings['abandonment_delay_minutes'] ) ? $woo_settings['abandonment_delay_minutes'] : 5,
 				'cleanup_incomplete_orders_days' => isset( $woo_settings['cleanup_incomplete_orders_days'] ) ? $woo_settings['cleanup_incomplete_orders_days'] : 30,
+				// Analytics date range & AI revenue analysis
+				'analytics_date_range' => isset( $woo_settings['analytics_date_range'] ) ? $woo_settings['analytics_date_range'] : 'today',
+				'analytics_date_from'  => isset( $woo_settings['analytics_date_from'] )  ? $woo_settings['analytics_date_from']  : '',
+				'analytics_date_to'    => isset( $woo_settings['analytics_date_to'] )    ? $woo_settings['analytics_date_to']    : '',
+				'ai_revenue_analysis'  => isset( $woo_settings['ai_revenue_analysis'] )  ? $woo_settings['ai_revenue_analysis']  : false,
 				// Bulk Edit Optimization Settings
 				'bulk_edit_optimize_mode' => $this->settings_manager->get_setting( 'bulk_edit_optimize_mode' ),
 				'bulk_edit_batch_size' => $this->settings_manager->get_setting( 'bulk_edit_batch_size' ),
@@ -1223,7 +1233,11 @@ class SHOPEX_RestApiController {
 				'incomplete_orders_tracking',
 				'cart_interactions_tracking',
 				'abandonment_delay_minutes',
-				'cleanup_incomplete_orders_days'
+				'cleanup_incomplete_orders_days',
+				'analytics_date_range',
+				'analytics_date_from',
+				'analytics_date_to',
+				'ai_revenue_analysis',
 			];
 
 			$woo_settings_changed = false;

@@ -42,7 +42,41 @@ class WooAnalyticsTables {
 	public function create_tables() {
 		$this->create_incomplete_orders_table();
 		$this->create_cart_interactions_table();
+		$this->create_cart_sessions_table();
 		$this->update_table_schema();
+	}
+
+	/**
+	 * Create cart sessions table (used by CartAbandonmentTracker cron jobs)
+	 */
+	private function create_cart_sessions_table() {
+		$table_name      = $this->wpdb->prefix . 'wpnts_cart_sessions';
+		$charset_collate = $this->wpdb->get_charset_collate();
+
+		$sql = "CREATE TABLE IF NOT EXISTS {$table_name} (
+			id int(11) NOT NULL AUTO_INCREMENT,
+			session_key varchar(255) NOT NULL,
+			user_id bigint(20) DEFAULT 0,
+			user_email varchar(191) DEFAULT '',
+			user_name varchar(255) DEFAULT '',
+			cart_contents longtext,
+			last_activity datetime DEFAULT CURRENT_TIMESTAMP,
+			ip_address varchar(45) DEFAULT '',
+			user_agent text,
+			page_url varchar(500) DEFAULT '',
+			activity_data text,
+			status varchar(50) DEFAULT 'active',
+			created_at datetime DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (id),
+			UNIQUE KEY session_key (session_key),
+			KEY user_id (user_id),
+			KEY user_email (user_email),
+			KEY last_activity (last_activity),
+			KEY status (status)
+		) {$charset_collate};";
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql );
 	}
 
 	/**

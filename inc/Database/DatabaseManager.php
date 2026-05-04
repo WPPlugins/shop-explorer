@@ -478,6 +478,7 @@ class DatabaseManager {
 		
 		// Create table if it doesn't exist
 		$this->create_cart_interactions_table();
+		$this->create_cart_sessions_table();
 		
 		$result = $wpdb->insert(
 			$table_name,
@@ -531,6 +532,43 @@ class DatabaseManager {
 		
 		require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
 		dbDelta( $sql );
+	}
+
+
+	/**
+	 * Create cart sessions table
+	 */
+	private function create_cart_sessions_table() {
+		global $wpdb;
+		
+		$table_name = $wpdb->prefix . 'wpnts_cart_sessions';
+		
+		$charset_collate = $wpdb->get_charset_collate();
+		
+		$sql = "CREATE TABLE IF NOT EXISTS $table_name (
+			id int(11) NOT NULL AUTO_INCREMENT,
+			session_key varchar(255) NOT NULL,
+			user_id bigint(20) DEFAULT 0,
+			user_email varchar(191) DEFAULT '',
+			user_name varchar(255) DEFAULT '',
+			cart_contents longtext,
+			last_activity datetime DEFAULT CURRENT_TIMESTAMP,
+			ip_address varchar(45) DEFAULT '',
+			user_agent text,
+			page_url varchar(500) DEFAULT '',
+			activity_data text,
+			status varchar(50) DEFAULT 'active',
+			created_at datetime DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (id),
+			UNIQUE KEY session_key (session_key),
+			KEY user_id (user_id),
+			KEY user_email (user_email),
+			KEY last_activity (last_activity),
+			KEY status (status)
+		) $charset_collate;";
+		
+		require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+		dbDelta($sql);
 	}
 
 	/**
@@ -1437,9 +1475,12 @@ class DatabaseManager {
 	/**
 	 * Get WooCommerce analytics data
 	 *
+	 * @param string $date_range  Preset: 'today','week','fifteen_days','month','year','all' or 'custom'
+	 * @param string $date_from   Custom start date Y-m-d (used when $date_range = 'custom')
+	 * @param string $date_to     Custom end date Y-m-d
 	 * @return array
 	 */
-	public function get_woo_analytics_data() {
+	public function get_woo_analytics_data( $date_range = '', $date_from = '', $date_to = '' ) {
 		// Check if WooCommerce is active
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return [
@@ -1448,21 +1489,67 @@ class DatabaseManager {
 			];
 		}
 
+		// Resolve date range — fall back to saved setting, then default to 'all'
+		if ( empty( $date_range ) ) {
+			$woo_settings = get_option( 'wpnts_schedules_interval_woocommerce_settings', [] );
+			if ( is_string( $woo_settings ) ) {
+				$woo_settings = json_decode( $woo_settings, true );
+			}
+			$date_range = isset( $woo_settings['analytics_date_range'] ) ? $woo_settings['analytics_date_range'] : 'today';
+			$date_from  = isset( $woo_settings['analytics_date_from'] ) ? $woo_settings['analytics_date_from'] : '';
+			$date_to    = isset( $woo_settings['analytics_date_to'] )   ? $woo_settings['analytics_date_to']   : '';
+		}
+
+		// Calculate actual start/end dates from the range preset
+		$today = date( 'Y-m-d' );
+		switch ( $date_range ) {
+			case 'today':
+				$resolved_from = $today;
+				$resolved_to   = $today;
+				break;
+			case 'week':
+				$resolved_from = date( 'Y-m-d', strtotime( '-7 days' ) );
+				$resolved_to   = $today;
+				break;
+			case 'fifteen_days':
+				$resolved_from = date( 'Y-m-d', strtotime( '-15 days' ) );
+				$resolved_to   = $today;
+				break;
+			case 'month':
+				$resolved_from = date( 'Y-m-d', strtotime( '-30 days' ) );
+				$resolved_to   = $today;
+				break;
+			case 'year':
+				$resolved_from = date( 'Y-m-01', strtotime( '-11 months' ) );
+				$resolved_to   = $today;
+				break;
+			case 'custom':
+				$resolved_from = ! empty( $date_from ) ? sanitize_text_field( $date_from ) : date( 'Y-m-d', strtotime( '-30 days' ) );
+				$resolved_to   = ! empty( $date_to )   ? sanitize_text_field( $date_to )   : $today;
+				break;
+			case 'all':
+			default:
+				$resolved_from = '2000-01-01'; // effectively all time
+				$resolved_to   = $today;
+				break;
+		}
+
 		try {
 			$analytics_data = [
-				'has_data' => true,
-				'last_updated' => current_time( 'mysql' ),
-				'order_analytics' => $this->get_order_analytics(),
-				'revenue_analytics' => $this->get_revenue_analytics(),
-				'customer_analytics' => $this->get_customer_analytics(),
-				'top_products' => $this->get_top_products(),
-				'order_trends' => $this->get_order_trends()
+				'has_data'          => true,
+				'last_updated'      => current_time( 'mysql' ),
+				'date_range'        => $date_range,
+				'date_from'         => $resolved_from,
+				'date_to'           => $resolved_to,
+				'order_analytics'   => $this->get_order_analytics( $resolved_from, $resolved_to ),
+				'revenue_analytics' => $this->get_revenue_analytics( $resolved_from, $resolved_to ),
+				'customer_analytics'=> $this->get_customer_analytics( $resolved_from, $resolved_to ),
+				'top_products'      => $this->get_top_products( $resolved_from, $resolved_to ),
+				'order_trends'      => $this->get_order_trends( $resolved_from, $resolved_to ),
 			];
 
-			// Check if we have any meaningful data
 			$has_meaningful_data = (
-				$analytics_data['order_analytics']['today']['total'] > 0 ||
-				$analytics_data['order_analytics']['week']['total'] > 0 ||
+				$analytics_data['order_analytics']['total'] > 0 ||
 				count( $analytics_data['top_products'] ) > 0
 			);
 
@@ -1470,10 +1557,10 @@ class DatabaseManager {
 
 			return $analytics_data;
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			error_log( 'WooAnalytics Error: ' . $e->getMessage() );
 			return [
-				'error' => 'Failed to load analytics data: ' . $e->getMessage(),
+				'error'    => 'Failed to load analytics data: ' . $e->getMessage(),
 				'has_data' => false
 			];
 		}
@@ -1481,51 +1568,32 @@ class DatabaseManager {
 
 	/**
 	 * Get order analytics data
-	 *
-	 * @return array
 	 */
-	private function get_order_analytics() {
-		$cache_key = 'order_analytics_' . date( 'Y-m-d-H' );
+	private function get_order_analytics( $from, $to ) {
+		$cache_key = 'order_analytics_' . md5( $from . $to );
 		$cached = $this->get_cache( $cache_key );
-		if ( $cached !== false ) {
-			return $cached;
-		}
+		if ( $cached !== false ) return $cached;
 
-		$today = date( 'Y-m-d' );
-		$week_start = date( 'Y-m-d', strtotime( '-7 days' ) );
-		$fifteen_days_start = date( 'Y-m-d', strtotime( '-15 days' ) );
-
-		$analytics = [
-			'today' => $this->get_orders_by_date_range( $today, $today ),
-			'week' => $this->get_orders_by_date_range( $week_start, $today ),
-			'fifteen_days' => $this->get_orders_by_date_range( $fifteen_days_start, $today )
-		];
-
+		$analytics = $this->get_orders_by_date_range( $from, $to );
 		$this->set_cache( $cache_key, $analytics );
 		return $analytics;
 	}
 
 	/**
 	 * Get revenue analytics data
-	 *
-	 * @return array
 	 */
-	private function get_revenue_analytics() {
-		$cache_key = 'revenue_analytics_' . date( 'Y-m-d-H' );
+	private function get_revenue_analytics( $from, $to ) {
+		$cache_key = 'revenue_analytics_' . md5( $from . $to );
 		$cached = $this->get_cache( $cache_key );
-		if ( $cached !== false ) {
-			return $cached;
-		}
-
-		$today = date( 'Y-m-d' );
-		$week_start = date( 'Y-m-d', strtotime( '-7 days' ) );
-		$fifteen_days_start = date( 'Y-m-d', strtotime( '-15 days' ) );
+		if ( $cached !== false ) return $cached;
 
 		$analytics = [
 			'currency' => get_woocommerce_currency_symbol(),
-			'today' => $this->get_revenue_by_date_range( $today, $today ),
-			'week' => $this->get_revenue_by_date_range( $week_start, $today ),
-			'fifteen_days' => $this->get_revenue_by_date_range( $fifteen_days_start, $today )
+			'total'    => $this->get_revenue_by_date_range( $from, $to ),
+			// Keep legacy keys for backward compat
+			'today'         => $this->get_revenue_by_date_range( date('Y-m-d'), date('Y-m-d') ),
+			'week'          => $this->get_revenue_by_date_range( date('Y-m-d', strtotime('-7 days')), date('Y-m-d') ),
+			'fifteen_days'  => $this->get_revenue_by_date_range( date('Y-m-d', strtotime('-15 days')), date('Y-m-d') ),
 		];
 
 		$this->set_cache( $cache_key, $analytics );
@@ -1534,27 +1602,23 @@ class DatabaseManager {
 
 	/**
 	 * Get customer analytics data
-	 *
-	 * @return array
 	 */
-	private function get_customer_analytics() {
-		$cache_key = 'customer_analytics_' . date( 'Y-m-d-H' );
+	private function get_customer_analytics( $from, $to ) {
+		$cache_key = 'customer_analytics_' . md5( $from . $to );
 		$cached = $this->get_cache( $cache_key );
-		if ( $cached !== false ) {
-			return $cached;
-		}
+		if ( $cached !== false ) return $cached;
 
 		$today = date( 'Y-m-d' );
-		$week_start = date( 'Y-m-d', strtotime( '-7 days' ) );
-		$fifteen_days_start = date( 'Y-m-d', strtotime( '-15 days' ) );
-
 		$analytics = [
-			'new_customers_today' => $this->get_new_customers_count( $today, $today ),
-			'new_customers_week' => $this->get_new_customers_count( $week_start, $today ),
-			'new_customers_fifteen_days' => $this->get_new_customers_count( $fifteen_days_start, $today ),
-			'returning_customers_today' => $this->get_returning_customers_count( $today, $today ),
-			'returning_customers_week' => $this->get_returning_customers_count( $week_start, $today ),
-			'returning_customers_fifteen_days' => $this->get_returning_customers_count( $fifteen_days_start, $today )
+			'new_customers'                  => $this->get_new_customers_count( $from, $to ),
+			'returning_customers'            => $this->get_returning_customers_count( $from, $to ),
+			// Legacy keys
+			'new_customers_today'            => $this->get_new_customers_count( $today, $today ),
+			'new_customers_week'             => $this->get_new_customers_count( date('Y-m-d', strtotime('-7 days')), $today ),
+			'new_customers_fifteen_days'     => $this->get_new_customers_count( date('Y-m-d', strtotime('-15 days')), $today ),
+			'returning_customers_today'      => $this->get_returning_customers_count( $today, $today ),
+			'returning_customers_week'       => $this->get_returning_customers_count( date('Y-m-d', strtotime('-7 days')), $today ),
+			'returning_customers_fifteen_days' => $this->get_returning_customers_count( date('Y-m-d', strtotime('-15 days')), $today ),
 		];
 
 		$this->set_cache( $cache_key, $analytics );
@@ -1563,24 +1627,18 @@ class DatabaseManager {
 
 	/**
 	 * Get top products data
-	 *
-	 * @return array
 	 */
-	private function get_top_products() {
-		$cache_key = 'top_products_' . date( 'Y-m-d' );
+	private function get_top_products( $from = null, $to = null ) {
+		$from = $from ?? date( 'Y-m-d', strtotime( '-30 days' ) );
+		$to   = $to   ?? date( 'Y-m-d' );
+
+		$cache_key = 'top_products_' . md5( $from . $to );
 		$cached = $this->get_cache( $cache_key );
-		if ( $cached !== false ) {
-			return $cached;
-		}
+		if ( $cached !== false ) return $cached;
 
-		$thirty_days_start = date( 'Y-m-d', strtotime( '-30 days' ) );
-		$today = date( 'Y-m-d' );
-
-		if ( $this->is_hpos_enabled() ) {
-			$products = $this->get_top_products_hpos( $thirty_days_start, $today );
-		} else {
-			$products = $this->get_top_products_legacy( $thirty_days_start, $today );
-		}
+		$products = $this->is_hpos_enabled()
+			? $this->get_top_products_hpos( $from, $to )
+			: $this->get_top_products_legacy( $from, $to );
 
 		$this->set_cache( $cache_key, $products );
 		return $products;
@@ -1588,37 +1646,43 @@ class DatabaseManager {
 
 	/**
 	 * Get order trends data
-	 *
-	 * @return array
 	 */
-	private function get_order_trends() {
-		$cache_key = 'order_trends_' . date( 'Y-m-d' );
+	private function get_order_trends( $from = null, $to = null ) {
+		$from = $from ?? date( 'Y-m-d', strtotime( '-14 days' ) );
+		$to   = $to   ?? date( 'Y-m-d' );
+
+		$cache_key = 'order_trends_' . md5( $from . $to );
 		$cached = $this->get_cache( $cache_key );
-		if ( $cached !== false ) {
-			return $cached;
-		}
+		if ( $cached !== false ) return $cached;
+
+		// Build a day-by-day array between $from and $to (cap at 365 days)
+		$start_ts = strtotime( $from );
+		$end_ts   = strtotime( $to );
+		$diff_days = (int) round( ( $end_ts - $start_ts ) / 86400 );
+		$diff_days = min( $diff_days, 365 );
 
 		$trends = [];
-		for ( $i = 14; $i >= 0; $i-- ) {
-			$date = date( 'Y-m-d', strtotime( "-{$i} days" ) );
+		for ( $i = $diff_days; $i >= 0; $i-- ) {
+			$date     = date( 'Y-m-d', strtotime( "-{$i} days", $end_ts ) );
 			$day_data = $this->get_orders_by_date_range( $date, $date );
-			$revenue = $this->get_revenue_by_date_range( $date, $date );
+			$revenue  = $this->get_revenue_by_date_range( $date, $date );
 
 			$trends[] = [
-				'date' => $date,
-				'total_orders' => $day_data['total'],
-				'completed' => $day_data['completed'],
-				'processing' => $day_data['processing'],
-				'pending' => $day_data['pending'],
-				'cancelled' => $day_data['cancelled'],
-				'refunded' => $day_data['refunded'],
-				'total_revenue' => $revenue
+				'date'          => $date,
+				'total_orders'  => $day_data['total'],
+				'completed'     => $day_data['completed'],
+				'processing'    => $day_data['processing'],
+				'pending'       => $day_data['pending'],
+				'cancelled'     => $day_data['cancelled'],
+				'refunded'      => $day_data['refunded'],
+				'total_revenue' => $revenue,
 			];
 		}
 
 		$this->set_cache( $cache_key, $trends );
 		return $trends;
 	}
+	
 
 	/**
 	 * Get orders by date range
