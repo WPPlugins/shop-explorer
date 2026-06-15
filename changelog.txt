@@ -1,0 +1,37 @@
+=== Shop Explorer - AI-Powered Shop Manager for WooCommerce ===
+Full changelog history. The most recent versions are listed in readme.txt.
+
+= 1.2.1 - 21 Apr 2026 =
+* Improved: Performance optimizations and maintenance updates
+
+= 1.2.0 - 14 Feb 2026 =
+* New: Advanced order filtering - sort by order date, total price, or item count, ascending or descending
+* New: Advanced product filtering - sort by date created, product name, price, stock quantity, or SKU, ascending or descending
+* Improved: Bulk editor page now supports draggable horizontal scroll for easier navigation during large editing sessions
+
+= 1.1.0 - 03 Jan 2026 =
+* New: Advanced revenue analytics dashboard with interactive Recharts visualization
+* New: Smart date filtering - today, yesterday, last 7/15/30 days, or a custom range
+* New: Real-time tracking for revenue, orders, and average order value
+* New: Enhanced bulk operations with an intelligent threshold safety system
+* New: Customer management system with activity tracking and CLV calculation
+* New: Export functionality for all data types in CSV format
+* Improved: Performance optimization for large datasets (10,000+ products and orders)
+* Improved: Enhanced error handling and validation across all bulk operations
+* Improved: Improved loading states and user feedback during long-running operations
+* Improved: Streamlined navigation and user flow across all sections
+* Fixed: Date filter synchronization issues in the analytics panel
+* Fixed: Bulk operation validation edge cases for variable products
+* Fixed: Improved API error handling with clearer user-facing messages
+* Fixed: Responsive layout issues on mobile and tablet screens
+* Fixed: Currency formatting in the analytics dashboard
+
+= 1.0.1 =
+* New: Fixed bulk editor page styling issues
+* New: Minor UI improvements and polish
+
+= 1.0.0 =
+* New: Initial stable release
+* New: Core WooCommerce management interface
+* New: Basic bulk operations for products and orders
+* New: Order and product management foundation

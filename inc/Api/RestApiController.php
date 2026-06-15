@@ -46,6 +46,41 @@ class SHOPEX_RestApiController {
 	 */
 	public function __construct() {
 		$this->settings_manager = new SHOPEX_SettingsManager();
+		$this->register_cache_invalidation_hooks();
+	}
+
+	/**
+	 * Register hooks to invalidate dashboard stats cache when data changes
+	 */
+	private function register_cache_invalidation_hooks() {
+		// Invalidate on order changes
+		add_action( 'woocommerce_new_order', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'woocommerce_order_status_changed', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'woocommerce_update_order', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'woocommerce_order_refunded', [ $this, 'invalidate_dashboard_cache' ] );
+
+		// Invalidate on product changes
+		add_action( 'save_post_product', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'transition_post_status', [ $this, 'maybe_invalidate_cache_on_status_change' ], 10, 3 );
+		add_action( 'delete_post', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'trashed_post', [ $this, 'invalidate_dashboard_cache' ] );
+		add_action( 'untrashed_post', [ $this, 'invalidate_dashboard_cache' ] );
+	}
+
+	/**
+	 * Invalidate the dashboard stats transient cache
+	 */
+	public function invalidate_dashboard_cache() {
+		delete_transient( 'shopex_dashboard_stats' );
+	}
+
+	/**
+	 * Invalidate cache only for product and shop_order post type status changes
+	 */
+	public function maybe_invalidate_cache_on_status_change( $new_status, $old_status, $post ) {
+		if ( $post && in_array( $post->post_type, [ 'product', 'shop_order' ], true ) ) {
+			delete_transient( 'shopex_dashboard_stats' );
+		}
 	}
 
 	/**
@@ -1940,34 +1975,61 @@ class SHOPEX_RestApiController {
 			if ( isset( $product_data['images'] ) && is_array( $product_data['images'] ) ) {
 				$image_ids = [];
 				foreach ( $product_data['images'] as $image ) {
-					if ( isset( $image['id'] ) && is_numeric( $image['id'] ) ) {
+					if ( isset( $image['id'] ) && is_numeric( $image['id'] ) && (int) $image['id'] > 0 ) {
 						$image_ids[] = (int) $image['id'];
+					} elseif ( ! empty( $image['src'] ) && filter_var( $image['src'], FILTER_VALIDATE_URL ) ) {
+						// Import image from URL into media library
+						if ( ! function_exists( 'media_sideload_image' ) ) {
+							require_once ABSPATH . 'wp-admin/includes/media.php';
+							require_once ABSPATH . 'wp-admin/includes/file.php';
+							require_once ABSPATH . 'wp-admin/includes/image.php';
+						}
+						$attachment_id = media_sideload_image( esc_url_raw( $image['src'] ), $product_id, $image['alt'] ?? '', 'id' );
+						if ( ! is_wp_error( $attachment_id ) ) {
+							$image_ids[] = $attachment_id;
+						}
 					}
 				}
 				$product->set_image_id( isset( $image_ids[0] ) ? $image_ids[0] : '' );
 				$product->set_gallery_image_ids( array_slice( $image_ids, 1 ) );
 			}
 
-			// Handle categories - always set even if empty array
-			if ( isset( $product_data['categories'] ) ) {
+			// Handle image ALT text
+			if ( isset( $product_data['image_alt'] ) ) {
+				$image_id = $product->get_image_id();
+				if ( $image_id ) {
+					update_post_meta( $image_id, '_wp_attachment_image_alt', sanitize_text_field( $product_data['image_alt'] ) );
+				}
+			}
+
+			// Handle categories - support both categories [{id}] and category_ids [id] formats
+			if ( isset( $product_data['category_ids'] ) && is_array( $product_data['category_ids'] ) ) {
+				$product->set_category_ids( array_map( 'intval', $product_data['category_ids'] ) );
+			} elseif ( isset( $product_data['categories'] ) ) {
 				if ( is_array( $product_data['categories'] ) ) {
 					$category_ids = [];
 					foreach ( $product_data['categories'] as $category ) {
 						if ( isset( $category['id'] ) ) {
 							$category_ids[] = (int) $category['id'];
+						} elseif ( is_numeric( $category ) ) {
+							$category_ids[] = (int) $category;
 						}
 					}
 					$product->set_category_ids( $category_ids );
 				}
 			}
 
-			// Handle tags - always set even if empty array
-			if ( isset( $product_data['tags'] ) ) {
+			// Handle tags - support both tags [{id}] and tag_ids [id] formats
+			if ( isset( $product_data['tag_ids'] ) && is_array( $product_data['tag_ids'] ) ) {
+				$product->set_tag_ids( array_map( 'intval', $product_data['tag_ids'] ) );
+			} elseif ( isset( $product_data['tags'] ) ) {
 				if ( is_array( $product_data['tags'] ) ) {
 					$tag_ids = [];
 					foreach ( $product_data['tags'] as $tag ) {
 						if ( isset( $tag['id'] ) ) {
 							$tag_ids[] = (int) $tag['id'];
+						} elseif ( is_numeric( $tag ) ) {
+							$tag_ids[] = (int) $tag;
 						}
 					}
 					$product->set_tag_ids( $tag_ids );
@@ -2196,6 +2258,33 @@ class SHOPEX_RestApiController {
 			if ( isset( $product_data['stock_status'] ) ) {
 				update_post_meta( $product_id, '_stock_status', sanitize_text_field( $product_data['stock_status'] ) );
 				// error_log( 'Forcing stock_status to: ' . $product_data['stock_status'] );
+			}
+
+			// Force tax_status if provided - WooCommerce may not persist it reliably via save()
+			if ( isset( $product_data['tax_status'] ) ) {
+				update_post_meta( $product_id, '_tax_status', sanitize_text_field( $product_data['tax_status'] ) );
+			}
+
+			// Force tax_class if provided
+			if ( isset( $product_data['tax_class'] ) ) {
+				update_post_meta( $product_id, '_tax_class', sanitize_text_field( $product_data['tax_class'] ) );
+			}
+
+			// Force shipping_class_id if shipping_class was provided
+			if ( isset( $product_data['shipping_class'] ) ) {
+				$sc = sanitize_text_field( $product_data['shipping_class'] );
+				if ( ! empty( $sc ) ) {
+					$sc_term = get_term_by( 'slug', $sc, 'product_shipping_class' );
+					if ( $sc_term ) {
+						update_post_meta( $product_id, '_shipping_class_id', (int) $sc_term->term_id );
+					} elseif ( is_numeric( $sc ) ) {
+						update_post_meta( $product_id, '_shipping_class_id', (int) $sc );
+					} else {
+						update_post_meta( $product_id, '_shipping_class_id', 0 );
+					}
+				} else {
+					update_post_meta( $product_id, '_shipping_class_id', 0 );
+				}
 			}
 			
 			// For variable products, save prices as meta (they don't use regular WC price fields)
@@ -2750,6 +2839,24 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_dashboard_stats( $request ) {
 		try {
+			// Check full dashboard stats cache first
+			$cached = get_transient( 'shopex_dashboard_stats' );
+			if ( false !== $cached && isset( $cached['orders'], $cached['products'], $cached['revenue'] ) ) {
+				$stats = [
+					'orders' => array_merge( $cached['orders'], [
+						'revenue' => $cached['revenue']['total'],
+						'growth'  => $cached['revenue']['growth'],
+					] ),
+					'products' => $cached['products'],
+					'vendors'  => isset( $cached['vendors'] ) ? $cached['vendors'] : [],
+				];
+
+				return new \WP_REST_Response( [
+					'success' => true,
+					'stats'   => $stats,
+				], 200 );
+			}
+
 			// Get order statistics
 			$order_stats = $this->get_order_statistics();
 
@@ -2764,6 +2871,14 @@ class SHOPEX_RestApiController {
 			if ( get_option( 'shopex_multivendor_enabled', false ) ) {
 				$vendor_stats = $this->get_vendor_statistics();
 			}
+
+			// Save combined cache (5 min TTL)
+			set_transient( 'shopex_dashboard_stats', [
+				'orders'   => $order_stats,
+				'products' => $product_stats,
+				'revenue'  => $revenue_stats,
+				'vendors'  => $vendor_stats,
+			], 5 * MINUTE_IN_SECONDS );
 
 			$stats = [
 				'orders' => array_merge( $order_stats, [
@@ -3033,22 +3148,40 @@ class SHOPEX_RestApiController {
 	 * @return array
 	 */
 	private function get_order_statistics() {
-		// Use WooCommerce functions for HPOS compatibility
-		$statuses = [ 'pending', 'processing', 'on-hold', 'completed', 'cancelled', 'refunded', 'failed' ];
+		// Check transient cache first (5 min TTL)
+		$cached = get_transient( 'shopex_dashboard_stats' );
+		if ( false !== $cached && isset( $cached['orders'] ) ) {
+			return $cached['orders'];
+		}
+
+		global $wpdb;
+
+		// Single efficient SQL query for all order status counts
+		$results = $wpdb->get_results(
+			"SELECT post_status, COUNT(*) AS cnt
+			FROM {$wpdb->posts}
+			WHERE post_type = 'shop_order'
+			AND post_status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled','wc-refunded','wc-failed')
+			GROUP BY post_status",
+			ARRAY_A
+		);
 
 		$stats = [
-			'total' => 0,
-			'pending' => 0,
+			'total'      => 0,
+			'pending'    => 0,
 			'processing' => 0,
-			'completed' => 0,
+			'completed'  => 0,
 		];
 
-		foreach ( $statuses as $status ) {
-			$count = wc_orders_count( $status );
-			$stats['total'] += $count;
+		if ( $results ) {
+			foreach ( $results as $row ) {
+				$status = str_replace( 'wc-', '', $row['post_status'] );
+				$count  = (int) $row['cnt'];
+				$stats['total'] += $count;
 
-			if ( isset( $stats[ $status ] ) ) {
-				$stats[ $status ] = $count;
+				if ( isset( $stats[ $status ] ) ) {
+					$stats[ $status ] = $count;
+				}
 			}
 		}
 
@@ -3061,34 +3194,47 @@ class SHOPEX_RestApiController {
 	 * @return array
 	 */
 	private function get_product_statistics() {
-		// Use WooCommerce functions for better compatibility
-		$products = wc_get_products( [
-			'status' => 'publish',
-			'limit' => -1,
-			'return' => 'objects',
-		] );
+		// Check transient cache first (5 min TTL)
+		$cached = get_transient( 'shopex_dashboard_stats' );
+		if ( false !== $cached && isset( $cached['products'] ) ) {
+			return $cached['products'];
+		}
+
+		global $wpdb;
+
+		$low_stock_threshold = (int) get_option( 'woocommerce_notify_low_stock_amount', 2 );
+
+		// Single optimized SQL query for all product stock statistics
+		$result = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT
+					COUNT(DISTINCT p.ID) AS total,
+					COUNT(DISTINCT CASE WHEN pm_status.meta_value = 'instock' THEN p.ID END) AS in_stock,
+					COUNT(DISTINCT CASE WHEN pm_status.meta_value = 'outofstock' THEN p.ID END) AS out_of_stock,
+					COUNT(DISTINCT CASE
+						WHEN pm_manage.meta_value = 'yes'
+						AND CAST(pm_qty.meta_value AS SIGNED) <= %d
+						AND pm_qty.meta_value IS NOT NULL
+						THEN p.ID
+					END) AS low_stock
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} pm_status ON (p.ID = pm_status.post_id AND pm_status.meta_key = '_stock_status')
+				LEFT JOIN {$wpdb->postmeta} pm_manage ON (p.ID = pm_manage.post_id AND pm_manage.meta_key = '_manage_stock')
+				LEFT JOIN {$wpdb->postmeta} pm_qty ON (p.ID = pm_qty.post_id AND pm_qty.meta_key = '_stock')
+				WHERE p.post_type = 'product'
+				AND p.post_status = 'publish'
+				AND p.post_parent = 0",
+				$low_stock_threshold
+			),
+			ARRAY_A
+		);
 
 		$stats = [
-			'total' => count( $products ),
-			'in_stock' => 0,
-			'out_of_stock' => 0,
-			'low_stock' => 0,
+			'total'        => $result ? (int) $result['total'] : 0,
+			'in_stock'     => $result ? (int) $result['in_stock'] : 0,
+			'out_of_stock' => $result ? (int) $result['out_of_stock'] : 0,
+			'low_stock'    => $result ? (int) $result['low_stock'] : 0,
 		];
-
-		foreach ( $products as $product ) {
-			$stock_status = $product->get_stock_status();
-
-			if ( $stock_status === 'instock' ) {
-				$stats['in_stock']++;
-			} elseif ( $stock_status === 'outofstock' ) {
-				$stats['out_of_stock']++;
-			}
-
-			// Check for low stock
-			if ( $product->get_manage_stock() && $product->get_stock_quantity() <= get_option( 'woocommerce_notify_low_stock_amount', 2 ) ) {
-				$stats['low_stock']++;
-			}
-		}
 
 		return $stats;
 	}
@@ -3099,35 +3245,51 @@ class SHOPEX_RestApiController {
 	 * @return array
 	 */
 	private function get_revenue_statistics() {
-		// Get this month's orders
+		// Check transient cache first (5 min TTL)
+		$cached = get_transient( 'shopex_dashboard_stats' );
+		if ( false !== $cached && isset( $cached['revenue'] ) ) {
+			return $cached['revenue'];
+		}
+
+		global $wpdb;
+
+		// Current month revenue - single SQL SUM query (much faster than loading all orders)
 		$current_month_start = gmdate( 'Y-m-01' );
-		$current_month_end = gmdate( 'Y-m-t' );
+		$current_month_end   = gmdate( 'Y-m-t 23:59:59' );
 
-		$current_orders = wc_get_orders( [
-			'status' => [ 'completed', 'processing' ],
-			'date_created' => $current_month_start . '...' . $current_month_end,
-			'limit' => -1,
-		] );
+		$current_revenue = (float) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
+				FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+				WHERE pm.meta_key = '_order_total'
+				AND p.post_type = 'shop_order'
+				AND p.post_status IN ('wc-completed', 'wc-processing')
+				AND p.post_date >= %s
+				AND p.post_date <= %s",
+				$current_month_start,
+				$current_month_end
+			)
+		);
 
-		$current_revenue = 0;
-		foreach ( $current_orders as $order ) {
-			$current_revenue += $order->get_total();
-		}
-
-		// Get last month's orders for growth calculation
+		// Last month revenue - single SQL SUM query
 		$last_month_start = gmdate( 'Y-m-01', strtotime( '-1 month' ) );
-		$last_month_end = gmdate( 'Y-m-t', strtotime( '-1 month' ) );
+		$last_month_end   = gmdate( 'Y-m-t 23:59:59', strtotime( '-1 month' ) );
 
-		$last_orders = wc_get_orders( [
-			'status' => [ 'completed', 'processing' ],
-			'date_created' => $last_month_start . '...' . $last_month_end,
-			'limit' => -1,
-		] );
-
-		$last_revenue = 0;
-		foreach ( $last_orders as $order ) {
-			$last_revenue += $order->get_total();
-		}
+		$last_revenue = (float) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
+				FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+				WHERE pm.meta_key = '_order_total'
+				AND p.post_type = 'shop_order'
+				AND p.post_status IN ('wc-completed', 'wc-processing')
+				AND p.post_date >= %s
+				AND p.post_date <= %s",
+				$last_month_start,
+				$last_month_end
+			)
+		);
 
 		$growth = 0;
 		if ( $last_revenue > 0 ) {
@@ -3135,7 +3297,7 @@ class SHOPEX_RestApiController {
 		}
 
 		return [
-			'total' => $current_revenue,
+			'total'  => $current_revenue,
 			'growth' => round( $growth, 1 ),
 		];
 	}
@@ -7002,6 +7164,85 @@ class SHOPEX_RestApiController {
 				$product->set_gallery_image_ids( $gallery_ids );
 			}
 		}
+
+		// Image ALT text - update ALT on the featured image
+		if ( isset( $product_data['image_alt'] ) ) {
+			$image_id = $product->get_image_id();
+			if ( $image_id ) {
+				update_post_meta( $image_id, '_wp_attachment_image_alt', sanitize_text_field( $product_data['image_alt'] ) );
+			}
+		}
+
+		// Upsell IDs
+		if ( isset( $product_data['upsell_ids'] ) && is_array( $product_data['upsell_ids'] ) ) {
+			$upsell_ids = array_map( function( $item ) {
+				return is_array( $item ) && isset( $item['id'] ) ? (int) $item['id'] : (int) $item;
+			}, $product_data['upsell_ids'] );
+			$product->set_upsell_ids( array_filter( $upsell_ids ) );
+		}
+
+		// Cross-sell IDs
+		if ( isset( $product_data['cross_sell_ids'] ) && is_array( $product_data['cross_sell_ids'] ) ) {
+			$cross_sell_ids = array_map( function( $item ) {
+				return is_array( $item ) && isset( $item['id'] ) ? (int) $item['id'] : (int) $item;
+			}, $product_data['cross_sell_ids'] );
+			$product->set_cross_sell_ids( array_filter( $cross_sell_ids ) );
+		}
+
+		// Attributes
+		if ( isset( $product_data['attributes'] ) && is_array( $product_data['attributes'] ) ) {
+			$attributes = [];
+			foreach ( $product_data['attributes'] as $attribute_data ) {
+				if ( ! is_array( $attribute_data ) ) {
+					continue;
+				}
+				$attribute = new \WC_Product_Attribute();
+				$attribute_id = isset( $attribute_data['id'] ) ? (int) $attribute_data['id'] : 0;
+
+				if ( $attribute_id > 0 ) {
+					$attribute->set_id( $attribute_id );
+					$attribute_name = wc_attribute_taxonomy_name_by_id( $attribute_id );
+					$attribute->set_name( $attribute_name );
+
+					$term_ids = [];
+					if ( isset( $attribute_data['options'] ) && is_array( $attribute_data['options'] ) ) {
+						foreach ( $attribute_data['options'] as $option_value ) {
+							$term = get_term_by( 'name', $option_value, $attribute_name );
+							if ( ! $term ) {
+								$new_term = wp_insert_term( $option_value, $attribute_name );
+								if ( ! is_wp_error( $new_term ) ) {
+									$term_ids[] = (int) $new_term['term_id'];
+								}
+							} else {
+								$term_ids[] = (int) $term->term_id;
+							}
+						}
+					}
+					$attribute->set_options( $term_ids );
+				} else {
+					$attribute->set_id( 0 );
+					$attribute->set_name( isset( $attribute_data['name'] ) ? sanitize_text_field( $attribute_data['name'] ) : '' );
+					$attribute->set_options( isset( $attribute_data['options'] ) ? array_map( 'sanitize_text_field', $attribute_data['options'] ) : [] );
+				}
+
+				$attribute->set_visible( isset( $attribute_data['visible'] ) ? (bool) $attribute_data['visible'] : true );
+				$attribute->set_variation( isset( $attribute_data['variation'] ) ? (bool) $attribute_data['variation'] : false );
+				$attribute->set_position( isset( $attribute_data['position'] ) ? (int) $attribute_data['position'] : 0 );
+				$attributes[] = $attribute;
+			}
+			$product->set_attributes( $attributes );
+		}
+
+		// Custom fields (meta data)
+		if ( isset( $product_data['custom_fields'] ) && is_array( $product_data['custom_fields'] ) ) {
+			$product_id = $product->get_id();
+			foreach ( $product_data['custom_fields'] as $field ) {
+				if ( isset( $field['key'] ) && isset( $field['value'] ) ) {
+					$meta_key = '_custom_' . sanitize_key( $field['key'] );
+					update_post_meta( $product_id, $meta_key, sanitize_text_field( $field['value'] ) );
+				}
+			}
+		}
 	}
 
 	/**
@@ -9916,10 +10157,25 @@ class SHOPEX_RestApiController {
 							}
 						}
 
+						// Format categories with id field
+						$raw_cats = wp_get_post_terms( $product->get_id(), 'product_cat' );
+						$formatted_cats = [];
+						foreach ( $raw_cats as $cat ) {
+							$formatted_cats[] = [ 'id' => $cat->term_id, 'name' => $cat->name, 'slug' => $cat->slug ];
+						}
+						
+						// Format tags with id field
+						$raw_tags = wp_get_post_terms( $product->get_id(), 'product_tag' );
+						$formatted_tags = [];
+						foreach ( $raw_tags as $tag ) {
+							$formatted_tags[] = [ 'id' => $tag->term_id, 'name' => $tag->name, 'slug' => $tag->slug ];
+						}
+						
 						$products[] = [
 							'id' => $product->get_id(),
 							'name' => $product->get_name(),
 							'slug' => $product->get_slug(),
+							'permalink' => get_permalink( $product->get_id() ),
 							'status' => $product->get_status(),
 							'type' => $product->get_type(),
 							'sku' => $product->get_sku(),
@@ -9937,8 +10193,8 @@ class SHOPEX_RestApiController {
 							],
 							'short_description' => $product->get_short_description(),
 							'description' => $product->get_description(),
-							'categories' => wp_get_post_terms( $product->get_id(), 'product_cat' ),
-							'tags' => wp_get_post_terms( $product->get_id(), 'product_tag' ),
+							'categories' => $formatted_cats,
+							'tags' => $formatted_tags,
 							'images' => $images,
 							'featured' => $product->get_featured(),
 							'virtual' => $product->get_virtual(),
@@ -9946,6 +10202,10 @@ class SHOPEX_RestApiController {
 							'tax_status' => $product->get_tax_status(),
 							'tax_class' => $product->get_tax_class(),
 							'shipping_class' => $product->get_shipping_class(),
+							'upsell_ids' => $product->get_upsell_ids(),
+							'cross_sell_ids' => $product->get_cross_sell_ids(),
+							'attributes' => $this->format_product_attributes( $product ),
+							'custom_fields' => $this->get_product_custom_fields( $product->get_id() ),
 						];
 
 						$processed_count++;
