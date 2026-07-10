@@ -14,17 +14,5 @@
             "email": "61382787+shop-explorer@users.noreply.github.com"
         }
     ],
-    "require": {
-        "php": ">=7.4",
-        "google/apiclient": "^2.15"
-    },
-    "require-dev": {
-        "phpunit/phpunit": "^9.0"
-    },
-    "config": {
-        "optimize-autoloader": true,
-        "sort-packages": true
-    },
-    "minimum-stability": "stable",
-    "prefer-stable": true
+    "require": {}
 }

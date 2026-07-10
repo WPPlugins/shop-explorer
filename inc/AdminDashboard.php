@@ -205,14 +205,6 @@ class SHOPEX_AdminDashboard {
 			'productFieldMappings' => $this->settings_manager->get_setting( 'product_field_mappings' ),
 		];
 
-		// Get Google Sheets status
-		$sheets_auth = $this->get_sheets_auth();
-		$google_sheets_status = [
-			'available' => class_exists( 'Google_Client' ) && $sheets_auth !== null,
-			'connected' => $sheets_auth ? $sheets_auth->is_authenticated() : false,
-			'authUrl' => $sheets_auth ? $sheets_auth->get_auth_url() : null,
-		];
-
 		// Get current user data (same format as Enqueue.php)
 		$current_user = wp_get_current_user();
 		$user_data = [
@@ -247,7 +239,6 @@ class SHOPEX_AdminDashboard {
 			'adminUrl' => admin_url(),
 			'currentUser' => $user_data,
 			'settings' => $current_settings,
-			'googleSheets' => $google_sheets_status,
 			'logoutUrl' => wp_logout_url(),
 			'isPro' => $is_pro_active,
 			'notice_settings' => $this->get_notice_settings(),

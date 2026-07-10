@@ -158,8 +158,7 @@ class InstalledVersions
             return implode(' || ', $ranges);
         }
 
-        				return false; 
-
+        throw new \OutOfBoundsException('Package "' . $packageName . '" is not installed');
     }
 
     /**
@@ -180,8 +179,7 @@ class InstalledVersions
             return $installed['versions'][$packageName]['version'];
         }
 
-        				return false; 
-
+        throw new \OutOfBoundsException('Package "' . $packageName . '" is not installed');
     }
 
     /**
@@ -202,8 +200,7 @@ class InstalledVersions
             return $installed['versions'][$packageName]['pretty_version'];
         }
 
-        				return false; 
-
+        throw new \OutOfBoundsException('Package "' . $packageName . '" is not installed');
     }
 
     /**
@@ -224,8 +221,7 @@ class InstalledVersions
             return $installed['versions'][$packageName]['reference'];
         }
 
-        				return false; 
-
+        throw new \OutOfBoundsException('Package "' . $packageName . '" is not installed');
     }
 
     /**
@@ -242,8 +238,7 @@ class InstalledVersions
             return isset($installed['versions'][$packageName]['install_path']) ? $installed['versions'][$packageName]['install_path'] : null;
         }
 
-        				return false; 
-
+        throw new \OutOfBoundsException('Package "' . $packageName . '" is not installed');
     }
 
     /**

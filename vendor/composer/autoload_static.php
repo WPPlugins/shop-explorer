@@ -9,12 +9,12 @@ class ComposerStaticInit86a0abeb5de15b649f26e92b5596b858
     public static $prefixLengthsPsr4 = array (
         'S' => 
         array (
-            'SHOPEXPLORER\\Inc\\' => 17,
+            'SHOPEXPLORER\\' => 13,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'SHOPEXPLORER\\Inc\\' => 
+        'SHOPEXPLORER\\' => 
         array (
             0 => __DIR__ . '/../..' . '/inc',
         ),

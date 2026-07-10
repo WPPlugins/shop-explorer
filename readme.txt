@@ -4,7 +4,7 @@ Tags: woocommerce bulk edit, bulk edit products, woocommerce ai, woocommerce ana
 Requires at least: 6.7
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,30 @@ The threshold system lets you configure the maximum number of records a single o
 
 AI provider APIs used: api.openai.com (OpenAI), api.deepseek.com (DeepSeek), generativelanguage.googleapis.com (Google Gemini), api.anthropic.com (Anthropic Claude), api.x.ai (X.AI Grok), and openrouter.ai (OpenRouter). Full terms of service and privacy policy links for each provider are listed in the plugin's Privacy section.
 
+== External Services ==
+
+This plugin connects to external services only when the relevant integration is enabled or feature is used by the site administrator.
+
+= Freemius Checkout =
+Loads the Freemius checkout script when a user opens the Pro upgrade modal in the WordPress admin. The script is served from checkout.freemius.com. No personal data or form submission data is sent.
+Terms: https://freemius.com/terms/ | Privacy: https://freemius.com/privacy/
+
+= WPAzleen Settings API =
+Loads display configuration for the Pro upgrade modal in the plugin admin area. No personal data or form submission data is sent.
+Privacy: https://wpazleen.com/privacy-policy
+
+= AI provider =
+The only external connection is the AI provider API you choose to use. 
+AI provider endpoints:
+- https://api.openai.com/v1/ (OpenAI)
+- https://api.deepseek.com/v1/ (DeepSeek)
+- https://generativelanguage.googleapis.com/ (Google Gemini)
+- https://api.anthropic.com/ (Anthropic Claude)
+- https://api.x.ai/ (X.AI Grok)
+- https://openrouter.ai/api/ (OpenRouter)
+
+Full terms of service and privacy policy links for each provider are in the plugin's Privacy section.
+
 === Compatibility ===
 
 * All WooCommerce product types: Simple, Variable, Grouped, External/Affiliate
@@ -148,12 +172,40 @@ AI provider APIs used: api.openai.com (OpenAI), api.deepseek.com (DeepSeek), gen
 * Built following WordPress coding standards and WooCommerce best practices
 * Zero frontend footprint - no impact on site speed or customer experience
 
+== Competitor Analysis ==
+ 
+Search the WordPress plugin directory for a WooCommerce bulk edit or store management plugin and a handful of names come up again and again, so it is worth being clear about where Shop Explorer actually fits among them.
+ 
+BrikPanel: WooCommerce Dashboard, Abandoned Cart Recovery, Google Sheets Sync, Inventory Management & Bulk Editor is the closest match. It is also a free, all-in-one admin replacement with its own bulk editor, real-time analytics dashboard, order management, and inventory tools, so anyone comparing the two is comparing like for like. Where BrikPanel pulls ahead is breadth outside the core workflow: abandoned cart recovery, a live visitor widget, and native Google Sheets sync. Shop Explorer pulls ahead on AI: an AI content generator that writes product names, descriptions, and pricing from a single prompt, AI-written revenue analysis with specific recommendations, and an Ask Anything chat assistant that answers questions about your store data directly, none of which BrikPanel's free version includes.
+ 
+Smart Manager – Advanced WooCommerce Bulk Edit & Inventory Management is a mature, spreadsheet-style editor that can bulk edit almost any WordPress post type and custom field, not just WooCommerce products, and it has a large Pro add-on library for advanced workflows like scheduled edits and undo history. That depth is real, but most of it, including CSV export and most bulk actions, sits behind the Pro tier. Shop Explorer's free version bulk edits full WooCommerce catalogs, orders, and customers with CSV export included, and adds the AI dashboard and chat assistant Smart Manager does not offer at any tier.
+ 
+Beyond those two, most of the other names that show up nearby are solving a narrower problem, not a weaker version of the same one. Bulk Edit Products for WooCommerce – WP Sheet Editor, Bulk Edit Categories and Tags, and Bulk Edit Coupons for WooCommerce are three separate spreadsheet-style editors from the same developer, each scoped to one data type (products, taxonomy terms, or coupons), with the free tier limited to a handful of fields per plugin. Bulky – Bulk Edit Products for WooCommerce is a straightforward bulk field editor for products, orders, and coupons with no order management panel, customer database, or analytics dashboard attached. Product Import Export for WooCommerce – Import Export Product CSV Suite is built for moving product data in and out of WooCommerce through CSV files, migrations, and catalog transfers, including AI-generated descriptions during import, rather than for editing an existing live catalog in place.
+ 
+So of everything that turns up in a "WooCommerce bulk edit" or "WooCommerce management" search, only BrikPanel and Smart Manager are actually built for the same job as Shop Explorer: managing products, orders, customers, and store performance from one dashboard. Between those two and the more focused spreadsheet and import/export tools, Shop Explorer's combination of full bulk editing, order and customer management, a real-time analytics dashboard, and built-in AI tools, all in the free version, is what sets it apart.
+
 === Connect & Support ===
 
 * Facebook: [facebook.com/wpazleens](https://www.facebook.com/wpazleens)
 * YouTube Tutorials: [youtube.com/@wpazleen](https://www.youtube.com/channel/UCqR5SPvn6N2ZBq7AyYKfEnA)
 * X / Twitter: [x.com/wpazleen](https://x.com/wpazleen)
 * Love Shop Explorer? [Leave a Review](https://wordpress.org/plugins/shop-explorer/#reviews)
+
+== Source Code ==
+
+The source files for all compiled/minified JavaScript and CSS in this plugin are publicly available at:
+
+https://github.com/wpazleen/shop-explorer
+
+Build instructions:
+
+1. Clone the repository.
+2. Run `npm install` in the root to install dependencies.
+3. Run `npm run build` to compile the JavaScript and CSS assets.
+4. The compiled files are output to `/build`.
+
+The React admin app source is located in `src/` and is built with `npm run build` from the `react/` directory.
+
 
 == Installation ==
 
@@ -185,13 +237,41 @@ AI provider APIs used: api.openai.com (OpenAI), api.deepseek.com (DeepSeek), gen
 
 == Frequently Asked Questions ==
 
-= How is Shop Explorer different from other WooCommerce bulk edit plugins? =
+= What does Shop Explorer do? =
 
-Shop Explorer is the only free WooCommerce plugin that combines bulk editing, order management, customer management, and a real-time analytics dashboard in a single screen. Most bulk edit plugins do bulk editing only. Shop Explorer does all four things together, so you manage products, process orders, check customer lifetime value, and see live revenue charts without switching tools.
+Shop Explorer is a WooCommerce store management plugin that combines bulk product editing, order management, customer management, and AI-powered revenue analytics in a single WordPress admin dashboard. It replaces the need to run separate plugins for each of those tasks.
+
+= How do I bulk edit WooCommerce products with Shop Explorer? =
+
+Open Shop Explorer > Products, filter or search for the products you want to change, select them, and choose a bulk action such as updating price, stock, category, or status. A threshold system and validation engine check the change before it writes to your database, and a progress bar shows live results.
+
+= How does the AI revenue analysis work? =
+
+The AI revenue analysis reads your live WooCommerce sales data and turns it into plain-language insights about trends, growth, and conversion opportunities, using the AI provider you connect (OpenAI, Google Gemini, Anthropic Claude, DeepSeek, X.AI, or OpenRouter). It gives specific suggestions based on your actual numbers rather than generic advice.
+
+= How do I install and set up Shop Explorer? =
+
+Install it from Plugins > Add New like any WordPress plugin, activate it, and the dashboard loads automatically using your existing WooCommerce data. No import or migration step is required. To use AI features, add your own API key under Settings > AI Provider after installation.
+
+= Do I need to configure anything before I can bulk edit products? =
+
+No. Shop Explorer reads your existing WooCommerce catalog on activation, so you can start filtering and bulk editing products immediately. Batch sizes and threshold limits have sensible defaults but can be adjusted under Settings if you manage a very large catalog.
 
 = Is Shop Explorer compatible with my WooCommerce setup? =
 
 Yes. Shop Explorer works with any standard WooCommerce installation and supports all product types, including Simple, Variable, Grouped, and External. All data is read and written using WooCommerce's native functions and hooks, so it stays compatible with other WooCommerce extensions.
+
+= Is Shop Explorer compatible with WordPress Multisite? =
+
+Yes. Shop Explorer is built to work on WordPress Multisite installations the same way it works on a single site.
+
+= Does Shop Explorer work with my theme or page builder? =
+
+Yes, with any of them. Shop Explorer runs entirely inside the WordPress admin as a React application and has zero frontend footprint, so it does not touch your theme, page builder, or storefront templates in any way.
+
+= What PHP and WordPress versions does Shop Explorer require? =
+
+Shop Explorer requires WordPress 6.7 or higher, WooCommerce 7.0 or higher, and PHP 7.4 or higher. PHP 8.x is recommended for the best performance on large catalogs.
 
 = How accurate is the analytics and revenue data? =
 
@@ -209,6 +289,10 @@ No. Shop Explorer runs entirely inside the WordPress admin and has zero frontend
 
 Yes. Variation-specific pricing, stock levels, and attributes can all be updated in bulk through the product editor and bulk operations panel.
 
+= Is Shop Explorer free? =
+
+Yes. Bulk product editing, order management, customer management, the analytics dashboard, and all current AI tools are free. You only pay your chosen AI provider directly for API usage, based on your own volume. A Pro version with scheduled exports and multivendor support is in development, but the current free feature set stays free.
+
 = Do the AI features cost extra? =
 
 The AI features are part of the plugin, but you bring your own API key from your chosen provider (OpenAI, Google Gemini, Anthropic Claude, DeepSeek, X.AI, or OpenRouter), so usage is billed by that provider based on your store's volume.
@@ -217,13 +301,54 @@ The AI features are part of the plugin, but you bring your own API key from your
 
 Products, orders, and customers can all be exported to CSV. Order exports support custom field selection so you get the columns your reporting or accounting workflow needs.
 
-= Is there a Pro version? =
+= Is Shop Explorer a good free alternative to Bulky - Bulk Edit Products for WooCommerce? =
 
-Yes, a Pro version with scheduled exports, multivendor support, advanced customer analytics, and undo/rollback history is in active development. Follow [@wpazleen](https://x.com/wpazleen) on X and [wpazleen](https://www.facebook.com/wpazleens) on Facebook for release, feature updates.
+Bulky handles bulk product, order, and coupon field editing well and is a solid free choice if bulk editing is all you need. Shop Explorer covers the same bulk product and order editing, then adds customer management, a real-time analytics dashboard, and built-in AI tools, all in the free version.
+
+= How is Shop Explorer different from Bulk Edit Products for WooCommerce (WP Sheet Editor)? =
+
+WP Sheet Editor's Bulk Edit Products gives you a spreadsheet-style editor for products, which is useful if you prefer editing in a grid, though the free version only edits simple products and a handful of fields. Shop Explorer's free version bulk edits all product types including variations, and adds order management, customer management, and AI analytics that WP Sheet Editor's product plugin does not include.
+
+= Is Shop Explorer different from Product Import Export for WooCommerce? =
+
+Product Import Export for WooCommerce focuses on moving product data in and out of your store via CSV, including AI-generated descriptions during import, and is a strong choice for migrations and catalog transfers. Shop Explorer is built for day-to-day store management rather than one-off imports: bulk editing existing products in place, managing orders and customers, and running live AI revenue analysis.
+
+= Does Shop Explorer replace Bulk Edit Categories and Tags or Bulk Edit Coupons for WooCommerce? =
+
+Those two plugins from WP Sheet Editor are focused, single-purpose tools for taxonomy terms and coupons in a spreadsheet view. Shop Explorer does not currently offer a dedicated spreadsheet editor for categories, tags, or coupons; it focuses on products, orders, customers, and analytics. If category/tag or coupon spreadsheet editing is your main need, those plugins are purpose-built for it.
+
+= How is Shop Explorer different from BrikPanel? =
+
+BrikPanel is a strong free, all-in-one WooCommerce admin with its own bulk editor, analytics dashboard, cart recovery, and Google Sheets sync. Shop Explorer covers the same core ground (bulk editing, orders, customers, analytics) and differentiates with built-in AI: an AI content generator, AI-written revenue insights, and a live Ask Anything chat assistant that answers questions about your store data.
+
+= How is Shop Explorer different from Smart Manager for WooCommerce? =
+
+Smart Manager is a mature, spreadsheet-style bulk editor that goes deep on editing almost any WordPress post type and custom field, with a large Pro feature set for advanced users. Shop Explorer trades some of that field-level depth for a purpose-built store dashboard: bulk editing, orders, customers, live analytics, and AI tools presented as one connected workflow rather than a generic spreadsheet grid.
+
+= Does Shop Explorer collect any personal data? =
+
+Shop Explorer itself does not send your store data anywhere except to the AI provider you choose, and only when you actively use an AI feature. Chat history and AI-generated content are stored locally in your WordPress database, not on a third-party server.
+
+= Is Shop Explorer GDPR compliant? =
+
+Yes. Shop Explorer includes built-in data export, anonymization, and retention controls for AI chat data, and does not store any customer data outside your own WordPress database.
+
+= My AI features aren't responding, what should I check? =
+
+First confirm you've added a valid API key under Settings > AI Provider and that the key has available quota with your provider. If the key is valid, check that your server can make outbound HTTPS requests to the provider's API endpoint, since some hosts block outbound connections by default.
 
 = Where can I get support? =
 
 Free support is available in the [WordPress.org support forum](https://wordpress.org/support/plugin/shop-explorer/). Priority support is available at [wpazleen.com/support](https://wpazleen.com/support/).
+
+= How do I report a bug? =
+
+Report bugs through the [WordPress.org support forum](https://wordpress.org/support/plugin/shop-explorer/) with details on what you were doing and any error messages you saw. For urgent issues, priority support is available at [wpazleen.com/support](https://wpazleen.com/support/).
+
+= Is there a Pro version? =
+
+Yes, a **Pro** version is available and includes features such as **scheduled exports**, **advanced product analytics**, and **undo/rollback history**.
+Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing page and [WPAzleen](https://www.facebook.com/wpazleens) on Facebook for the latest features, updates, and announcements.
 
 == Screenshots ==
 
@@ -237,6 +362,9 @@ Free support is available in the [WordPress.org support forum](https://wordpress
 8. Settings and Configuration - flexible options for batch sizes, thresholds, export formats, and notifications
 
 == Changelog ==
+
+= 1.4.1 - 23 June 2026 =
+* Fix: Resolved compatibility conflict with Google for WooCommerce  
 
 = 1.4.0 - 06 June 2026 =
 * New: Added new product fields to the Common and Individual editors

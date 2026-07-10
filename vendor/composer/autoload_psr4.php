@@ -6,5 +6,5 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'SHOPEXPLORER\\' => "inc/",
+    'SHOPEXPLORER\\' => array($baseDir . '/inc'),
 );
