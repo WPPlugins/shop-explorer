@@ -341,21 +341,21 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset($_POST['nonce']) || ! wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'wp_rest') ) {
 			wp_send_json_error([
-				'message' => __('Invalid nonce.', 'notifier-to-slack'),
+				'message' => __('Invalid nonce.', 'shop-explorer'),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __('Insufficient permissions.', 'notifier-to-slack'),
+				'message' => __('Insufficient permissions.', 'shop-explorer'),
 			]);
 		}
 
 		// Check if WooCommerce is active
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			wp_send_json_error([
-				'message' => __('WooCommerce is not active.', 'notifier-to-slack'),
+				'message' => __('WooCommerce is not active.', 'shop-explorer'),
 			]);
 		}
 
@@ -379,7 +379,7 @@ class SHOPEX_AjaxHandler {
 
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wpnts_checkout_tracking' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
@@ -436,7 +436,7 @@ class SHOPEX_AjaxHandler {
 
 		if ( empty( $session_key ) || ( ! $has_contact && ! $has_products && ! $has_interactions && ! $has_logged_user ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient data provided.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient data provided.', 'shop-explorer' ),
 			]);
 		}
 
@@ -483,11 +483,11 @@ class SHOPEX_AjaxHandler {
 		if ( $result ) {
 			wp_send_json_success([
 				'id' => $result,
-				'message' => __( 'Incomplete order saved successfully.', 'notifier-to-slack' ),
+				'message' => __( 'Incomplete order saved successfully.', 'shop-explorer' ),
 			]);
 		} else {
 			wp_send_json_error([
-				'message' => __( 'Failed to save incomplete order.', 'notifier-to-slack' ),
+				'message' => __( 'Failed to save incomplete order.', 'shop-explorer' ),
 			]);
 		}
 	}
@@ -499,14 +499,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -525,7 +525,7 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wpnts_checkout_tracking' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
@@ -534,14 +534,14 @@ class SHOPEX_AjaxHandler {
 
 		if ( empty( $session_key ) || empty( $interaction_data ) ) {
 			wp_send_json_error([
-				'message' => __( 'Missing required data.', 'notifier-to-slack' ),
+				'message' => __( 'Missing required data.', 'shop-explorer' ),
 			]);
 		}
 
 		$interaction = json_decode( $interaction_data, true );
 		if ( ! $interaction ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid interaction data.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid interaction data.', 'shop-explorer' ),
 			]);
 		}
 
@@ -567,11 +567,11 @@ class SHOPEX_AjaxHandler {
 
 		if ( $result ) {
 			wp_send_json_success([
-				'message' => __( 'Cart interaction tracked successfully.', 'notifier-to-slack' ),
+				'message' => __( 'Cart interaction tracked successfully.', 'shop-explorer' ),
 			]);
 		} else {
 			wp_send_json_error([
-				'message' => __( 'Failed to track cart interaction.', 'notifier-to-slack' ),
+				'message' => __( 'Failed to track cart interaction.', 'shop-explorer' ),
 			]);
 		}
 	}
@@ -583,14 +583,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -607,14 +607,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -624,26 +624,24 @@ class SHOPEX_AjaxHandler {
 		$interactions_table = $wpdb->prefix . 'wpnts_cart_interactions';
 		$incomplete_table = $wpdb->prefix . 'wpnts_incomplete_orders';
 		
-		$recent_interactions = $wpdb->get_results(
-			"SELECT * FROM $interactions_table 
-			 ORDER BY created_at DESC 
-			 LIMIT 20"
-		);
-		
-		$recent_incomplete = $wpdb->get_results(
-			"SELECT * FROM $incomplete_table 
-			 ORDER BY created_at DESC 
-			 LIMIT 10"
-		);
+		$recent_interactions = $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM `' . esc_sql( $interactions_table ) . '` ORDER BY created_at DESC LIMIT %d',
+			20
+		) );
 
-		wp_send_json_success([
-			'interactions' => $recent_interactions,
+		$recent_incomplete = $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM `' . esc_sql( $incomplete_table ) . '` ORDER BY created_at DESC LIMIT %d',
+			10
+		) );
+
+		wp_send_json_success( [
+			'interactions'     => $recent_interactions,
 			'incomplete_orders' => $recent_incomplete,
-			'tables_exist' => [
-				'interactions' => $wpdb->get_var("SHOW TABLES LIKE '$interactions_table'") === $interactions_table,
-				'incomplete' => $wpdb->get_var("SHOW TABLES LIKE '$incomplete_table'") === $incomplete_table,
-			]
-		]);
+			'tables_exist'     => [
+				'interactions' => $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $interactions_table ) ) === $interactions_table,
+				'incomplete'   => $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $incomplete_table ) ) === $incomplete_table,
+			],
+		] );
 	}
 
 	/**
@@ -653,14 +651,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -680,14 +678,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -706,14 +704,14 @@ class SHOPEX_AjaxHandler {
 		// Check nonce for security
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp_rest' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid nonce.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid nonce.', 'shop-explorer' ),
 			]);
 		}
 
 		// Check user capabilities
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error([
-				'message' => __( 'Insufficient permissions.', 'notifier-to-slack' ),
+				'message' => __( 'Insufficient permissions.', 'shop-explorer' ),
 			]);
 		}
 
@@ -721,7 +719,7 @@ class SHOPEX_AjaxHandler {
 
 		if ( ! $order_id ) {
 			wp_send_json_error([
-				'message' => __( 'Invalid order ID.', 'notifier-to-slack' ),
+				'message' => __( 'Invalid order ID.', 'shop-explorer' ),
 			]);
 		}
 
@@ -730,11 +728,11 @@ class SHOPEX_AjaxHandler {
 
 		if ( $result ) {
 			wp_send_json_success([
-				'message' => __( 'Order marked as contacted.', 'notifier-to-slack' ),
+				'message' => __( 'Order marked as contacted.', 'shop-explorer' ),
 			]);
 		} else {
 			wp_send_json_error([
-				'message' => __( 'Failed to update order status.', 'notifier-to-slack' ),
+				'message' => __( 'Failed to update order status.', 'shop-explorer' ),
 			]);
 		}
 	}

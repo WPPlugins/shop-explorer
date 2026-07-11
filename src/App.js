@@ -12,6 +12,7 @@ import AttributeTerms from './pages/AttributeTerms';
 import Settings from './pages/Settings';
 import Customers from './pages/Customers';
 import CustomerEditor from './pages/CustomerEditor';
+import WooAnalytics from './components/Woocommerce/WooAnalytics';
 import Layout from './components/Layout';
 import './styles/app.scss';
 import './styles/layout.scss';
@@ -233,6 +234,10 @@ const App = () => {
                     <Route 
                         path="/settings" 
                         element={!isFrontend ? <Settings /> : <RedirectToDashboard />} 
+                    />
+                    <Route 
+                        path="/woo-analytics" 
+                        element={<WooAnalytics onVisitTab={(tab) => window.location.hash = `#/settings?tab=${tab}`} />} 
                     />
                 </Routes>
             </Layout>

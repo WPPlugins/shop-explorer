@@ -71,7 +71,13 @@ class SHOPEX_RestApiController {
 	 * Invalidate the dashboard stats transient cache
 	 */
 	public function invalidate_dashboard_cache() {
+		global $wpdb;
 		delete_transient( 'shopex_dashboard_stats' );
+		delete_transient( 'shopex_low_stock_count' );
+		delete_transient( 'shopex_low_stock_count_v2' );
+		// Wipe all date-range-keyed extended stats transients
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_shopex_ext_stats_%'" );
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_shopex_ext_stats_%'" );
 	}
 
 	/**
@@ -191,6 +197,12 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_orders_permission' ],
 		]);
 
+		register_rest_route( self::NAMESPACE, '/orders/(?P<id>\d+)/quick-status', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'quick_update_order_status' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
 		register_rest_route( self::NAMESPACE, '/orders/(?P<id>\d+)', [
 			'methods' => 'DELETE',
 			'callback' => [ $this, 'delete_order' ],
@@ -287,11 +299,59 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_products_permission' ],
 		]);
 
+		register_rest_route( self::NAMESPACE, '/products/(?P<id>\d+)/duplicate', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'duplicate_product' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/(?P<id>\d+)/quick-update', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'quick_update_product_field' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/(?P<id>\d+)/variation-stock', [
+			'methods' => 'PUT',
+			'callback' => [ $this, 'update_variation_stock' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/products/(?P<id>\d+)/variation-prices', [
+			'methods' => 'PUT',
+			'callback' => [ $this, 'update_variation_prices' ],
+			'permission_callback' => [ $this, 'check_products_permission' ],
+		]);
+
 		// Dashboard endpoints
 		register_rest_route( self::NAMESPACE, '/dashboard/stats', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_dashboard_stats' ],
 			'permission_callback' => [ $this, 'check_authentication' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/extended-stats', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_extended_dashboard_stats' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/top-countries', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_top_countries' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/order-rates', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_order_rates' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/low-stock', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_dashboard_low_stock' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
 		]);
 
 		register_rest_route( self::NAMESPACE, '/dashboard/activity', [
@@ -1536,6 +1596,31 @@ class SHOPEX_RestApiController {
 	 * @param \WP_REST_Request $request Request object
 	 * @return \WP_REST_Response
 	 */
+	public function quick_update_order_status( $request ) {
+		$order_id = $request->get_param( 'id' );
+		$status = $request->get_param( 'status' );
+		
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'not_found', 'Order not found.', [ 'status' => 404 ] );
+		}
+		
+		$status = str_replace( 'wc-', '', $status );
+		$valid_statuses = wc_get_order_statuses();
+		
+		if ( ! isset( $valid_statuses[ 'wc-' . $status ] ) ) {
+			return new \WP_Error( 'invalid_status', 'Invalid order status.', [ 'status' => 400 ] );
+		}
+		
+		$order->update_status( $status, '', true );
+		
+		return new \WP_REST_Response( [
+			'success'          => true,
+			'new_status'       => $status,
+			'new_status_label' => $valid_statuses[ 'wc-' . $status ],
+		], 200 );
+	}
+
 	public function update_order( $request ) {
 		try {
 			$order_id = $request->get_param( 'id' );
@@ -1735,6 +1820,165 @@ class SHOPEX_RestApiController {
 	 * @param \WP_REST_Request $request Request object
 	 * @return \WP_REST_Response
 	 */
+	public function duplicate_product( $request ) {
+		$product_id = $request->get_param( 'id' );
+		$product = wc_get_product( $product_id );
+		
+		if ( ! $product ) {
+			return new \WP_Error( 'not_found', 'Product not found.', [ 'status' => 404 ] );
+		}
+		
+		$new_product = clone $product;
+		$new_product->set_id( 0 );
+		$new_product->set_name( $product->get_name() . ' (Copy)' );
+		$new_product->set_status( 'draft' );
+		$new_product->set_date_created( null );
+		$new_product->set_date_modified( null );
+		$new_product->set_sku( '' );
+		$new_id = $new_product->save();
+		
+		return new \WP_REST_Response( [
+			'success'          => true,
+			'new_product_id'   => $new_id,
+			'new_product_name' => $new_product->get_name(),
+		], 200 );
+	}
+
+	public function quick_update_product_field( $request ) {
+		$product_id = $request->get_param( 'id' );
+		$field      = $request->get_param( 'field' );
+		$value      = $request->get_param( 'value' );
+		
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return new \WP_Error( 'not_found', 'Product not found.', [ 'status' => 404 ] );
+		}
+		
+		if ( $field === 'sku' ) {
+			$existing_id = wc_get_product_id_by_sku( $value );
+			if ( $existing_id && $existing_id !== (int) $product_id ) {
+				return new \WP_Error( 'duplicate_sku', 'SKU already in use by another product', [ 'status' => 422 ] );
+			}
+			$product->set_sku( $value );
+		} elseif ( $field === 'name' ) {
+			if ( empty( trim( $value ) ) ) {
+				return new \WP_Error( 'invalid_name', 'Name cannot be blank', [ 'status' => 422 ] );
+			}
+			$product->set_name( $value );
+		} elseif ( $field === 'status' ) {
+			if ( ! in_array( $value, [ 'publish', 'draft', 'private' ] ) ) {
+				return new \WP_Error( 'invalid_status', 'Invalid status', [ 'status' => 400 ] );
+			}
+			$product->set_status( $value );
+		} elseif ( $field === 'regular_price' ) {
+			if ( ! is_numeric( $value ) || floatval( $value ) < 0 ) {
+				return new \WP_Error( 'invalid_price', 'Price cannot be negative', [ 'status' => 422 ] );
+			}
+			$product->set_regular_price( $value );
+		} elseif ( $field === 'sale_price' ) {
+			if ( $value !== '' && ( ! is_numeric( $value ) || floatval( $value ) < 0 ) ) {
+				return new \WP_Error( 'invalid_price', 'Price cannot be negative', [ 'status' => 422 ] );
+			}
+			$product->set_sale_price( $value );
+		} elseif ( $field === 'stock_quantity' ) {
+			$qty = intval( $value );
+			$product->set_manage_stock( true );
+			$product->set_stock_quantity( $qty );
+			$product->set_stock_status( $qty > 0 ? 'instock' : 'outofstock' );
+		} elseif ( $field === 'stock_status' ) {
+			$allowed = [ 'instock', 'outofstock', 'onbackorder' ];
+			if ( ! in_array( $value, $allowed ) ) {
+				return new \WP_Error( 'invalid_stock_status', 'Invalid stock status', [ 'status' => 400 ] );
+			}
+			// When forcing outofstock, disable manage_stock so WC doesn't override the status from qty
+			if ( $value === 'outofstock' ) {
+				$product->set_manage_stock( false );
+			} elseif ( $value === 'instock' ) {
+				// Re-enable manage_stock only if product had a stock quantity
+				$qty = $product->get_stock_quantity();
+				if ( $qty !== null && $qty > 0 ) {
+					$product->set_manage_stock( true );
+				}
+			}
+			$product->set_stock_status( $value );
+		} else {
+			return new \WP_Error( 'invalid_field', 'Unsupported field', [ 'status' => 400 ] );
+		}
+		
+		$product->save();
+		
+		return new \WP_REST_Response( [
+			'success'   => true,
+			'field'     => $field,
+			'new_value' => $value,
+		], 200 );
+	}
+
+	public function update_variation_stock( $request ) {
+		$product_id = $request->get_param( 'id' );
+		$variations = $request->get_param( 'variations' );
+		
+		if ( ! is_array( $variations ) ) {
+			return new \WP_Error( 'invalid_data', 'Invalid variations array', [ 'status' => 400 ] );
+		}
+		
+		$updated_count = 0;
+		foreach ( $variations as $var_data ) {
+			if ( ! isset( $var_data['variation_id'], $var_data['stock_status'] ) ) continue;
+			
+			$variation = wc_get_product( $var_data['variation_id'] );
+			if ( ! $variation || $variation->get_parent_id() !== (int) $product_id ) continue;
+			
+			if ( $var_data['stock_status'] === 'outofstock' ) {
+				$variation->set_manage_stock( false );
+				$variation->set_stock_status( 'outofstock' );
+			} else {
+				$variation->set_manage_stock( true );
+				$variation->set_stock_quantity( (int) $var_data['stock_quantity'] );
+				$variation->set_stock_status( 'instock' );
+			}
+			$variation->save();
+			$updated_count++;
+		}
+		
+		return new \WP_REST_Response( [ 'success' => true, 'updated' => $updated_count ], 200 );
+	}
+
+	public function update_variation_prices( $request ) {
+		$product_id = $request->get_param( 'id' );
+		$variations = $request->get_param( 'variations' );
+		
+		if ( ! is_array( $variations ) ) {
+			return new \WP_Error( 'invalid_data', 'Invalid variations array', [ 'status' => 400 ] );
+		}
+		
+		$updated_count = 0;
+		foreach ( $variations as $var_data ) {
+			if ( ! isset( $var_data['variation_id'], $var_data['regular_price'] ) ) continue;
+			
+			if ( floatval( $var_data['regular_price'] ) < 0 ) {
+				return new \WP_Error( 'invalid_price', 'Price cannot be negative', [ 'status' => 422 ] );
+			}
+			
+			$variation = wc_get_product( $var_data['variation_id'] );
+			if ( ! $variation || $variation->get_parent_id() !== (int) $product_id ) continue;
+			
+			$variation->set_regular_price( $var_data['regular_price'] );
+			
+			if ( isset( $var_data['sale_price'] ) ) {
+				if ( $var_data['sale_price'] !== '' && floatval( $var_data['sale_price'] ) < 0 ) {
+					return new \WP_Error( 'invalid_price', 'Price cannot be negative', [ 'status' => 422 ] );
+				}
+				$variation->set_sale_price( $var_data['sale_price'] );
+			}
+			
+			$variation->save();
+			$updated_count++;
+		}
+		
+		return new \WP_REST_Response( [ 'success' => true, 'updated' => $updated_count ], 200 );
+	}
+
 	public function update_product( $request ) {
 		try {
 			$product_id = $request->get_param( 'id' );
@@ -2837,6 +3081,269 @@ class SHOPEX_RestApiController {
 	 * @param \WP_REST_Request $request Request object
 	 * @return \WP_REST_Response
 	 */
+	public function get_extended_dashboard_stats( $request ) {
+		$from = $request->get_param( 'from' );
+		$to   = $request->get_param( 'to' );
+		
+		if ( empty( $from ) || empty( $to ) ) {
+			$to = current_time( 'Y-m-d' );
+			$from = gmdate( 'Y-m-d', strtotime( '-30 days', current_time( 'timestamp' ) ) );
+		}
+		
+		$cache_key = 'shopex_ext_stats_v3_' . md5( $from . $to );
+		$cached = get_transient( $cache_key );
+		if ( false !== $cached ) {
+			global $wpdb;
+			$cached['low_stock_count'] = (int) $wpdb->get_var(
+				"SELECT COUNT(DISTINCT p.ID)
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
+				WHERE p.post_type IN ('product', 'product_variation')
+				AND p.post_status IN ('publish', 'inherit')
+				AND pm_stock.meta_value != ''
+				AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4"
+			);
+			return new \WP_REST_Response( [ 'success' => true, 'stats' => $cached ], 200 );
+		}
+		
+		global $wpdb;
+		
+		$total_revenue = 0;
+		$total_orders = 0;
+		$rates = [
+			'successful' => 0,
+			'failed'     => 0,
+			'cancelled'  => 0,
+			'refunded'   => 0,
+			'total'      => 0,
+		];
+		$countries = [];
+
+		// Determine if we're using HPOS
+		$hpos_enabled = false;
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) ) {
+			$hpos_enabled = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		}
+
+		$start_date = $from . ' 00:00:00';
+		$end_date   = $to . ' 23:59:59';
+
+		$stats_table = $wpdb->prefix . 'wc_order_stats';
+		$has_stats_table = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $stats_table)) === $stats_table;
+
+		if ( $has_stats_table ) {
+			$stats_query = $wpdb->prepare(
+				"SELECT 
+					status,
+					COUNT(order_id) as count,
+					SUM(total_sales) as revenue
+				FROM `" . esc_sql( $stats_table ) . "`
+				WHERE date_created >= %s AND date_created <= %s
+				GROUP BY status",
+				$start_date,
+				$end_date
+			);
+			
+			$results = $wpdb->get_results($stats_query);
+			if ( $results ) {
+				foreach ( $results as $row ) {
+					$status = str_replace('wc-', '', $row->status);
+					$count = (int) $row->count;
+					$revenue = (float) $row->revenue;
+					
+					$total_orders += $count;
+					if ( in_array( $status, [ 'processing', 'completed' ] ) ) {
+						$total_revenue += $revenue;
+						$rates['successful'] += $count;
+					} elseif ( $status === 'failed' ) {
+						$rates['failed'] += $count;
+					} elseif ( $status === 'cancelled' ) {
+						$rates['cancelled'] += $count;
+					} elseif ( $status === 'refunded' ) {
+						$rates['refunded'] += $count;
+					}
+				}
+			}
+			$rates['total'] = $total_orders;
+
+			// Fetch countries
+			if ( $hpos_enabled ) {
+				$address_table = $wpdb->prefix . 'wc_order_addresses';
+				$has_address_table = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $address_table)) === $address_table;
+				if ( $has_address_table ) {
+					$country_query = $wpdb->prepare(
+						"SELECT a.country, COUNT(a.order_id) as count
+						FROM `" . esc_sql( $address_table ) . "` a
+						INNER JOIN `" . esc_sql( $stats_table ) . "` s ON a.order_id = s.order_id
+						WHERE s.date_created >= %s AND s.date_created <= %s
+						AND a.address_type = 'billing'
+						AND a.country != ''
+						GROUP BY a.country",
+						$start_date,
+						$end_date
+					);
+					$country_results = $wpdb->get_results($country_query);
+					if ( $country_results ) {
+						foreach ( $country_results as $row ) {
+							$countries[ $row->country ] = (int) $row->count;
+						}
+					}
+				}
+			} else {
+				$country_query = $wpdb->prepare(
+					"SELECT pm.meta_value as country, COUNT(pm.post_id) as count
+					FROM {$wpdb->postmeta} pm
+					INNER JOIN `" . esc_sql( $stats_table ) . "` s ON pm.post_id = s.order_id
+					WHERE s.date_created >= %s AND s.date_created <= %s
+					AND pm.meta_key = '_billing_country'
+					AND pm.meta_value != ''
+					GROUP BY pm.meta_value",
+					$start_date,
+					$end_date
+				);
+				$country_results = $wpdb->get_results($country_query);
+				if ( $country_results ) {
+					foreach ( $country_results as $row ) {
+						$countries[ $row->country ] = (int) $row->count;
+					}
+				}
+			}
+		} else {
+			// Fallback to slow method
+			$args = [
+				'type'         => 'shop_order',
+				'limit'        => -1,
+				'return'       => 'objects',
+				'date_created' => $from . '...' . $to,
+			];
+			$orders = wc_get_orders( $args );
+			$total_orders = count( $orders );
+			$rates['total'] = $total_orders;
+
+			foreach ( $orders as $order ) {
+				$status = $order->get_status();
+				if ( in_array( $status, [ 'processing', 'completed' ] ) ) {
+					$total_revenue += $order->get_total();
+					$rates['successful']++;
+				} elseif ( $status === 'failed' ) {
+					$rates['failed']++;
+				} elseif ( $status === 'cancelled' ) {
+					$rates['cancelled']++;
+				} elseif ( $status === 'refunded' ) {
+					$rates['refunded']++;
+				}
+				
+				$country_code = $order->get_billing_country();
+				if ( $country_code ) {
+					if ( ! isset( $countries[ $country_code ] ) ) {
+						$countries[ $country_code ] = 0;
+					}
+					$countries[ $country_code ]++;
+				}
+			}
+		}
+		
+		$avg_order_value = $total_orders > 0 ? $total_revenue / $total_orders : 0;
+		
+		arsort( $countries );
+		$countries_slice = array_slice( $countries, 0, 10 );
+		$top_countries = [];
+		$wc_countries = WC()->countries->get_countries();
+		foreach ( $countries_slice as $code => $count ) {
+			$top_countries[] = [
+				'country_code' => $code,
+				'country_name' => isset( $wc_countries[ $code ] ) ? $wc_countries[ $code ] : $code,
+				'order_count'  => $count,
+			];
+		}
+		
+		// Low stock count: products/variations with stock < 5 (has a numeric _stock value set)
+		// This is not date-scoped — always compute fresh (use a separate short-lived transient)
+		$low_stock_count = (int) $wpdb->get_var(
+			"SELECT COUNT(DISTINCT p.ID)
+			FROM {$wpdb->posts} p
+			INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
+			WHERE p.post_type IN ('product', 'product_variation')
+			AND p.post_status IN ('publish', 'inherit')
+			AND pm_stock.meta_value != ''
+			AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4"
+		);
+		
+		$stats = [
+			'total_revenue'   => $total_revenue,
+			'total_orders'    => $total_orders,
+			'avg_order_value' => $avg_order_value,
+			'low_stock_count' => $low_stock_count,
+			'order_rates'     => $rates,
+			'top_countries'   => $top_countries,
+			'period'          => [ 'from' => $from, 'to' => $to ],
+		];
+		
+		set_transient( $cache_key, $stats, 5 * MINUTE_IN_SECONDS );
+		
+		return new \WP_REST_Response( [ 'success' => true, 'stats' => $stats ], 200 );
+	}
+
+	public function get_top_countries( $request ) {
+		$response = $this->get_extended_dashboard_stats( $request );
+		$data = $response->get_data();
+		return new \WP_REST_Response( [ 'success' => true, 'countries' => $data['stats']['top_countries'] ], 200 );
+	}
+
+	public function get_order_rates( $request ) {
+		$response = $this->get_extended_dashboard_stats( $request );
+		$data = $response->get_data();
+		return new \WP_REST_Response( [ 'success' => true, 'rates' => $data['stats']['order_rates'] ], 200 );
+	}
+
+	public function get_dashboard_low_stock( $request ) {
+		global $wpdb;
+
+		// Fetch up to 10 products/variations with stock < 5 (has a numeric _stock value)
+		$query = "
+			SELECT 
+				p.ID as product_id,
+				CASE
+					WHEN p.post_type = 'product_variation' THEN
+						CONCAT(
+							(SELECT pp.post_title FROM {$wpdb->posts} pp WHERE pp.ID = p.post_parent LIMIT 1),
+							' - ',
+							p.post_title
+						)
+					ELSE p.post_title
+				END as name,
+				pm_stock.meta_value as stock_quantity,
+				pm_sku.meta_value as sku,
+				p.post_type as type
+			FROM {$wpdb->posts} p
+			INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
+			LEFT JOIN {$wpdb->postmeta} pm_sku ON (p.ID = pm_sku.post_id AND pm_sku.meta_key = '_sku')
+			WHERE p.post_type IN ('product', 'product_variation')
+			AND p.post_status IN ('publish', 'inherit')
+			AND pm_stock.meta_value != ''
+			AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4
+			ORDER BY CAST(pm_stock.meta_value AS SIGNED) ASC
+			LIMIT 10
+		";
+
+		$results = $wpdb->get_results( $query );
+
+		$low_stock = [];
+		if ( $results ) {
+			foreach ( $results as $row ) {
+				$low_stock[] = [
+					'product_id'     => (int) $row->product_id,
+					'name'           => $row->name,
+					'stock_quantity' => (int) $row->stock_quantity,
+					'sku'            => $row->sku ?: '',
+					'type'           => str_replace( 'product_', '', $row->type ),
+				];
+			}
+		}
+
+		return new \WP_REST_Response( [ 'success' => true, 'items' => $low_stock ], 200 );
+	}
+
 	public function get_dashboard_stats( $request ) {
 		try {
 			// Check full dashboard stats cache first
@@ -3155,16 +3662,29 @@ class SHOPEX_RestApiController {
 		}
 
 		global $wpdb;
+		$hpos_enabled = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
 
-		// Single efficient SQL query for all order status counts
-		$results = $wpdb->get_results(
-			"SELECT post_status, COUNT(*) AS cnt
-			FROM {$wpdb->posts}
-			WHERE post_type = 'shop_order'
-			AND post_status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled','wc-refunded','wc-failed')
-			GROUP BY post_status",
-			ARRAY_A
-		);
+		if ( $hpos_enabled ) {
+			$orders_table = $wpdb->prefix . 'wc_orders';
+			$results = $wpdb->get_results(
+				"SELECT status as post_status, COUNT(*) AS cnt
+				FROM `" . esc_sql( $orders_table ) . "`
+				WHERE type = 'shop_order'
+				AND status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled','wc-refunded','wc-failed')
+				GROUP BY status",
+				ARRAY_A
+			);
+		} else {
+			// Single efficient SQL query for all order status counts
+			$results = $wpdb->get_results(
+				"SELECT post_status, COUNT(*) AS cnt
+				FROM {$wpdb->posts}
+				WHERE post_type = 'shop_order'
+				AND post_status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled','wc-refunded','wc-failed')
+				GROUP BY post_status",
+				ARRAY_A
+			);
+		}
 
 		$stats = [
 			'total'      => 0,
@@ -3252,44 +3772,73 @@ class SHOPEX_RestApiController {
 		}
 
 		global $wpdb;
+		$hpos_enabled = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
 
 		// Current month revenue - single SQL SUM query (much faster than loading all orders)
 		$current_month_start = gmdate( 'Y-m-01' );
 		$current_month_end   = gmdate( 'Y-m-t 23:59:59' );
-
-		$current_revenue = (float) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
-				FROM {$wpdb->postmeta} pm
-				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-				WHERE pm.meta_key = '_order_total'
-				AND p.post_type = 'shop_order'
-				AND p.post_status IN ('wc-completed', 'wc-processing')
-				AND p.post_date >= %s
-				AND p.post_date <= %s",
-				$current_month_start,
-				$current_month_end
-			)
-		);
-
-		// Last month revenue - single SQL SUM query
 		$last_month_start = gmdate( 'Y-m-01', strtotime( '-1 month' ) );
 		$last_month_end   = gmdate( 'Y-m-t 23:59:59', strtotime( '-1 month' ) );
 
-		$last_revenue = (float) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
-				FROM {$wpdb->postmeta} pm
-				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-				WHERE pm.meta_key = '_order_total'
-				AND p.post_type = 'shop_order'
-				AND p.post_status IN ('wc-completed', 'wc-processing')
-				AND p.post_date >= %s
-				AND p.post_date <= %s",
-				$last_month_start,
-				$last_month_end
-			)
-		);
+		if ( $hpos_enabled ) {
+			$orders_table = $wpdb->prefix . 'wc_orders';
+			
+			$current_revenue = (float) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(total_amount), 0)
+					FROM `" . esc_sql( $orders_table ) . "`
+					WHERE type = 'shop_order'
+					AND status IN ('wc-completed', 'wc-processing')
+					AND date_created_gmt >= %s
+					AND date_created_gmt <= %s",
+					$current_month_start,
+					$current_month_end
+				)
+			);
+
+			$last_revenue = (float) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(total_amount), 0)
+					FROM `" . esc_sql( $orders_table ) . "`
+					WHERE type = 'shop_order'
+					AND status IN ('wc-completed', 'wc-processing')
+					AND date_created_gmt >= %s
+					AND date_created_gmt <= %s",
+					$last_month_start,
+					$last_month_end
+				)
+			);
+		} else {
+			$current_revenue = (float) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
+					FROM {$wpdb->postmeta} pm
+					INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+					WHERE pm.meta_key = '_order_total'
+					AND p.post_type = 'shop_order'
+					AND p.post_status IN ('wc-completed', 'wc-processing')
+					AND p.post_date >= %s
+					AND p.post_date <= %s",
+					$current_month_start,
+					$current_month_end
+				)
+			);
+
+			$last_revenue = (float) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0)
+					FROM {$wpdb->postmeta} pm
+					INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+					WHERE pm.meta_key = '_order_total'
+					AND p.post_type = 'shop_order'
+					AND p.post_status IN ('wc-completed', 'wc-processing')
+					AND p.post_date >= %s
+					AND p.post_date <= %s",
+					$last_month_start,
+					$last_month_end
+				)
+			);
+		}
 
 		$growth = 0;
 		if ( $last_revenue > 0 ) {
@@ -3336,6 +3885,10 @@ class SHOPEX_RestApiController {
 	 */
 	public function check_products_permission( $request ) {
 		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' ) );
+	}
+
+	public function check_manage_woocommerce_permission( $request ) {
+		return is_user_logged_in() && current_user_can( 'manage_woocommerce' );
 	}
 
 	/**
@@ -4079,11 +4632,18 @@ class SHOPEX_RestApiController {
 			$filename = 'orders_export_' . gmdate('Y-m-d_H-i-s') . '.csv';
 			$filepath = $upload_dir['path'] . '/' . $filename;
 
-			$file = fopen($filepath, 'w');
-			foreach ( $csv_data as $row ) {
-				\fputcsv($file, $row);
+			global $wp_filesystem;
+			if ( empty( $wp_filesystem ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				WP_Filesystem();
 			}
-			fclose($file);
+			$csv_content = '';
+			foreach ( $csv_data as $row ) {
+				$csv_content .= implode( ',', array_map( function( $field ) {
+					return '"' . str_replace( '"', '""', $field ) . '"';
+				}, $row ) ) . "\n";
+			}
+			$wp_filesystem->put_contents( $filepath, $csv_content, FS_CHMOD_FILE );
 
 			$download_url = $upload_dir['url'] . '/' . $filename;
 
@@ -4160,11 +4720,18 @@ class SHOPEX_RestApiController {
 			$filename = 'products_export_' . gmdate('Y-m-d_H-i-s') . '.csv';
 			$filepath = $upload_dir['path'] . '/' . $filename;
 
-			$file = fopen($filepath, 'w');
-			foreach ( $csv_data as $row ) {
-				\fputcsv($file, $row);
+			global $wp_filesystem;
+			if ( empty( $wp_filesystem ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				WP_Filesystem();
 			}
-			fclose($file);
+			$csv_content = '';
+			foreach ( $csv_data as $row ) {
+				$csv_content .= implode( ',', array_map( function( $field ) {
+					return '"' . str_replace( '"', '""', (string) $field ) . '"';
+				}, $row ) ) . "\n";
+			}
+			$wp_filesystem->put_contents( $filepath, $csv_content, FS_CHMOD_FILE );
 
 			$download_url = $upload_dir['url'] . '/' . $filename;
 
@@ -4655,7 +5222,7 @@ class SHOPEX_RestApiController {
 
 			foreach ( $statuses as $status => $label ) {
 				$formatted_statuses[] = [
-					'status' => str_replace( 'wc-', '', $status ),
+					'value' => str_replace( 'wc-', '', $status ),
 					'label' => $label,
 				];
 			}
@@ -6279,7 +6846,7 @@ class SHOPEX_RestApiController {
 					'value' => $field_value,
 					'type' => is_array( $field_config ) && isset( $field_config['type'] ) ? $field_config['type'] : 'text',
 					'editable' => is_array( $field_config ) && isset( $field_config['editable'] ) ? (bool) $field_config['editable'] : false,
-					'id' => time() . rand( 1000, 9999 ), // Generate a unique ID
+					'id' => time() . wp_rand( 1000, 9999 ), // Generate a unique ID
 				];
 			}
 		}
@@ -6976,7 +7543,9 @@ class SHOPEX_RestApiController {
 			], 200 );
 
 		} catch ( \Exception $e ) {
-			error_log( 'Variation update error: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Variation update error: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed to update variation: ', 'shop-explorer' ) . $e->getMessage(),
@@ -9721,36 +10290,69 @@ class SHOPEX_RestApiController {
 				$to = gmdate( 'Y-m-d' );
 			}
 
-			// Get orders within date range
-			$args = [
-				'status' => [ 'wc-completed', 'wc-processing' ],
-				'date_created' => $from . '...' . $to,
-				'limit' => -1,
-				'return' => 'objects',
-			];
-
-			$orders = wc_get_orders( $args );
-			$revenue_data = [];
-
-			// Group orders by date
+			// Fast SQL lookup for revenue data
+			global $wpdb;
+			$stats_table = $wpdb->prefix . 'wc_order_stats';
+			$start_date = $from . ' 00:00:00';
+			$end_date   = $to . ' 23:59:59';
+			
+			// Fallback if wc_order_stats doesn't exist
+			$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $stats_table ) ) === $stats_table;
+			
 			$daily_data = [];
-			foreach ( $orders as $order ) {
-				$date = $order->get_date_created()->date( 'Y-m-d' );
-				if ( ! isset( $daily_data[ $date ] ) ) {
-					$daily_data[ $date ] = [
-						'revenue' => 0,
-						'orders' => 0,
-					];
+			
+			if ( $table_exists ) {
+				$query = $wpdb->prepare(
+					"SELECT 
+						DATE(date_created) as date,
+						SUM(total_sales) as revenue,
+						COUNT(order_id) as orders
+					FROM `" . esc_sql( $stats_table ) . "`
+					WHERE date_created >= %s AND date_created <= %s
+					AND status IN ('wc-completed', 'wc-processing')
+					GROUP BY DATE(date_created)
+					ORDER BY date ASC",
+					$start_date,
+					$end_date
+				);
+				
+				$results = $wpdb->get_results($query);
+				if ( $results ) {
+					foreach ( $results as $row ) {
+						$daily_data[ $row->date ] = [
+							'revenue' => (float) $row->revenue,
+							'orders'  => (int) $row->orders,
+						];
+					}
 				}
-				$daily_data[ $date ]['revenue'] += (float) $order->get_total();
-				$daily_data[ $date ]['orders']++;
+			} else {
+				// Fallback to slow method if stats table doesn't exist
+				$args = [
+					'status' => [ 'wc-completed', 'wc-processing' ],
+					'date_created' => $from . '...' . $to,
+					'limit' => -1,
+					'return' => 'objects',
+				];
+				$orders = wc_get_orders( $args );
+				foreach ( $orders as $order ) {
+					$date = $order->get_date_created()->date( 'Y-m-d' );
+					if ( ! isset( $daily_data[ $date ] ) ) {
+						$daily_data[ $date ] = [
+							'revenue' => 0,
+							'orders' => 0,
+						];
+					}
+					$daily_data[ $date ]['revenue'] += (float) $order->get_total();
+					$daily_data[ $date ]['orders']++;
+				}
 			}
 
 			// Fill in missing dates with zero values
+			$revenue_data = [];
 			$current_date = strtotime( $from );
-			$end_date = strtotime( $to );
+			$end_date_ts = strtotime( $to );
 
-			while ( $current_date <= $end_date ) {
+			while ( $current_date <= $end_date_ts ) {
 				$date_str = gmdate( 'Y-m-d', $current_date );
 				$revenue_data[] = [
 					'date' => $date_str,
@@ -9788,13 +10390,13 @@ class SHOPEX_RestApiController {
 				], 500 );
 			}
 
-			$from = $request->get_param( 'from' );
-			$to = $request->get_param( 'to' );
-			$limit = $request->get_param( 'limit' );
+			$from  = $request->get_param( 'from' );
+			$to    = $request->get_param( 'to' );
+			$limit = (int) $request->get_param( 'limit' ) ?: 10;
 
 			// Default to last 30 days if no dates provided
 			if ( ! $from && ! $to ) {
-				$to = gmdate( 'Y-m-d' );
+				$to   = gmdate( 'Y-m-d' );
 				$from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
 			} elseif ( ! $from ) {
 				$from = gmdate( 'Y-m-d', strtotime( '-30 days', strtotime( $to ) ) );
@@ -9802,55 +10404,96 @@ class SHOPEX_RestApiController {
 				$to = gmdate( 'Y-m-d' );
 			}
 
-			// Get orders within date range
-			$args = [
-				'status' => [ 'wc-completed', 'wc-processing' ],
-				'date_created' => $from . '...' . $to,
-				'limit' => -1,
-				'return' => 'objects',
-			];
+			// Fast SQL lookup for top products
+			global $wpdb;
+			$start_date = $from . ' 00:00:00';
+			$end_date   = $to . ' 23:59:59';
 
-			$orders = wc_get_orders( $args );
+			$order_product_lookup = $wpdb->prefix . 'wc_order_product_lookup';
+			$order_stats           = $wpdb->prefix . 'wc_order_stats';
+			$product_meta_lookup   = $wpdb->prefix . 'wc_product_meta_lookup';
+
+			$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $order_product_lookup ) ) === $order_product_lookup;
+
 			$product_data = [];
 
-			// Collect product sales data
-			foreach ( $orders as $order ) {
-				foreach ( $order->get_items() as $item ) {
-					$product_id = $item->get_product_id();
-					$product = $item->get_product();
-					
-					if ( ! $product ) {
-						continue;
-					}
+			if ( $table_exists ) {
+				$query = $wpdb->prepare(
+					"SELECT
+						l.product_id as id,
+						p.post_title as name,
+						SUM(l.product_qty) as sales,
+						SUM(l.product_net_revenue) as revenue,
+						pm.stock_quantity as stock
+					FROM `" . esc_sql( $order_product_lookup ) . "` l
+					INNER JOIN `" . esc_sql( $order_stats ) . "` s ON l.order_id = s.order_id
+					INNER JOIN {$wpdb->posts} p ON l.product_id = p.ID
+					LEFT JOIN `" . esc_sql( $product_meta_lookup ) . "` pm ON l.product_id = pm.product_id
+					WHERE s.date_created >= %s AND s.date_created <= %s
+					AND s.status IN ('wc-completed', 'wc-processing')
+					GROUP BY l.product_id, p.post_title, pm.stock_quantity
+					ORDER BY sales DESC
+					LIMIT %d",
+					$start_date,
+					$end_date,
+					$limit
+				);
 
-					if ( ! isset( $product_data[ $product_id ] ) ) {
-						$product_data[ $product_id ] = [
-							'id' => $product_id,
-							'name' => $product->get_name(),
-							'sales' => 0,
-							'revenue' => 0,
-							'stock' => $product->get_stock_quantity() ?: 0,
+				$results = $wpdb->get_results( $query );
+				if ( $results ) {
+					foreach ( $results as $row ) {
+						$product_data[] = [
+							'id'      => (int) $row->id,
+							'name'    => $row->name,
+							'sales'   => (int) $row->sales,
+							'revenue' => (float) $row->revenue,
+							'stock'   => (int) $row->stock,
 						];
 					}
-
-					$quantity = $item->get_quantity();
-					$total = $item->get_total();
-
-					$product_data[ $product_id ]['sales'] += $quantity;
-					$product_data[ $product_id ]['revenue'] += (float) $total;
 				}
+			} else {
+				// Fallback to slow method
+				$args = [
+					'status'       => [ 'wc-completed', 'wc-processing' ],
+					'date_created' => $from . '...' . $to,
+					'limit'        => -1,
+					'return'       => 'objects',
+				];
+				$orders    = wc_get_orders( $args );
+				$temp_data = [];
+				foreach ( $orders as $order ) {
+					foreach ( $order->get_items() as $item ) {
+						$product_id = $item->get_product_id();
+						$product    = $item->get_product();
+						if ( ! $product ) {
+							continue;
+						}
+
+						if ( ! isset( $temp_data[ $product_id ] ) ) {
+							$temp_data[ $product_id ] = [
+								'id'      => $product_id,
+								'name'    => $product->get_name(),
+								'sales'   => 0,
+								'revenue' => 0,
+								'stock'   => $product->get_stock_quantity() ?: 0,
+							];
+						}
+						$temp_data[ $product_id ]['sales']   += $item->get_quantity();
+						$temp_data[ $product_id ]['revenue'] += (float) $item->get_total();
+					}
+				}
+				usort(
+					$temp_data,
+					function ( $a, $b ) {
+						return $b['sales'] <=> $a['sales'];
+					}
+				);
+				$product_data = array_slice( $temp_data, 0, $limit );
 			}
-
-			// Sort by revenue and limit results
-			uasort( $product_data, function( $a, $b ) {
-				return $b['revenue'] <=> $a['revenue'];
-			});
-
-			$top_products = array_slice( array_values( $product_data ), 0, $limit );
 
 			return new \WP_REST_Response( [
 				'success' => true,
-				'data' => $top_products,
+				'data'    => $product_data,
 			], 200 );
 
 		} catch ( \Exception $e ) {

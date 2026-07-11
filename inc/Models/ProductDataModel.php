@@ -280,6 +280,7 @@ class SHOPEX_ProductDataModel {
 		global $wpdb;
 
 		$query = $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $wpdb->postmeta is a WordPress core property
 			"SELECT post_id FROM {$wpdb->postmeta} 
 			 WHERE meta_key = '_sku' 
 			 AND meta_value = %s 
@@ -288,7 +289,7 @@ class SHOPEX_ProductDataModel {
 			$this->product_id
 		);
 
-		return (bool) $wpdb->get_var( $query );
+		return (bool) $wpdb->get_var( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() above
 	}
 
 	/**

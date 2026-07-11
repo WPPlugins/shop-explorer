@@ -225,6 +225,10 @@ class SHOPEX_AdminDashboard {
 		$shopex_db_instance = new \SHOPEXPLORER\Database\DatabaseManager();
 		$is_pro_active = $shopex_db_instance->is_pro_active();
 
+		// Get WooCommerce store country and resolve to lat/lng
+		$store_country_code = WC()->countries ? WC()->countries->get_base_country() : '';
+		$store_location = \SHOPEXPLORER\Inc\SHOPEX_Enqueue::get_country_coordinates( $store_country_code );
+
 		// Localize script for React - create both shopExplorerData and shopLocalizer for compatibility
 		$localization_data = [
 			'apiUrl' => home_url( '/wp-json/shop-explorer/v1' ),
@@ -242,6 +246,11 @@ class SHOPEX_AdminDashboard {
 			'logoutUrl' => wp_logout_url(),
 			'isPro' => $is_pro_active,
 			'notice_settings' => $this->get_notice_settings(),
+			'storeLocation' => $store_location,
+			'storeCountry' => $store_country_code,
+			'currency' => get_woocommerce_currency(),
+			'currencySymbol' => html_entity_decode( get_woocommerce_currency_symbol() ),
+			'currencyPosition' => get_option( 'woocommerce_currency_pos', 'left' ),
 			'mediaLibrary' => [
 				'enabled' => true,
 				'uploadUrl' => admin_url( 'async-upload.php' ),

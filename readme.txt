@@ -1,10 +1,10 @@
-=== Shop Explorer - AI-Powered Shop Manager for WooCommerce ===
+=== Shop Explorer ===
 Contributors: wpazleen, sambyte
 Tags: woocommerce bulk edit, bulk edit products, woocommerce ai, woocommerce analytics, woocommerce order management
 Requires at least: 6.7
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Shop Explorer is a WooCommerce store management plugin that puts your products, 
 
 Most WooCommerce stores end up running several plugins at once: one for bulk editing order, bulk editing product, another for analytics, and something else for customer data, each with its own interface. Shop Explorer brings all of that together. From one dashboard you can bulk edit thousands of products, process orders, browse your customer base, and let AI draft product descriptions, set prices and stock, or write customer notes.
 
-[youtube https://youtu.be/ZgxCFfkcf0E]
+[youtube https://youtu.be/igE-Gx9uuU0]
 
 **[Shop Explorer](https://wpazleen.com/shop-explorer/)** | **[Documentation](https://wpazleen.com/docs/)**
 
@@ -176,9 +176,9 @@ Full terms of service and privacy policy links for each provider are in the plug
  
 Search the WordPress plugin directory for a WooCommerce bulk edit or store management plugin and a handful of names come up again and again, so it is worth being clear about where Shop Explorer actually fits among them.
  
-BrikPanel: WooCommerce Dashboard, Abandoned Cart Recovery, Google Sheets Sync, Inventory Management & Bulk Editor is the closest match. It is also a free, all-in-one admin replacement with its own bulk editor, real-time analytics dashboard, order management, and inventory tools, so anyone comparing the two is comparing like for like. Where BrikPanel pulls ahead is breadth outside the core workflow: abandoned cart recovery, a live visitor widget, and native Google Sheets sync. Shop Explorer pulls ahead on AI: an AI content generator that writes product names, descriptions, and pricing from a single prompt, AI-written revenue analysis with specific recommendations, and an Ask Anything chat assistant that answers questions about your store data directly, none of which BrikPanel's free version includes.
+WooCommerce Dashboard, Abandoned Cart Recovery, Google Sheets Sync, Inventory Management & Bulk Editor is the closest match. It is also a free, all-in-one admin replacement with its own bulk editor, real-time analytics dashboard, order management, and inventory tools, so anyone comparing the two is comparing like for like. Where BrikPanel pulls ahead is breadth outside the core workflow: abandoned cart recovery, a live visitor widget, and native Google Sheets sync. Shop Explorer pulls ahead on AI: an AI content generator that writes product names, descriptions, and pricing from a single prompt, AI-written revenue analysis with specific recommendations, and an Ask Anything chat assistant that answers questions about your store data directly, none of which BrikPanel's free version includes.
  
-Smart Manager – Advanced WooCommerce Bulk Edit & Inventory Management is a mature, spreadsheet-style editor that can bulk edit almost any WordPress post type and custom field, not just WooCommerce products, and it has a large Pro add-on library for advanced workflows like scheduled edits and undo history. That depth is real, but most of it, including CSV export and most bulk actions, sits behind the Pro tier. Shop Explorer's free version bulk edits full WooCommerce catalogs, orders, and customers with CSV export included, and adds the AI dashboard and chat assistant Smart Manager does not offer at any tier.
+Advanced WooCommerce Bulk Edit & Inventory Management is a mature, spreadsheet-style editor that can bulk edit almost any WordPress post type and custom field, not just WooCommerce products, and it has a large Pro add-on library for advanced workflows like scheduled edits and undo history. That depth is real, but most of it, including CSV export and most bulk actions, sits behind the Pro tier. Shop Explorer's free version bulk edits full WooCommerce catalogs, orders, and customers with CSV export included, and adds the AI dashboard and chat assistant Smart Manager does not offer at any tier.
  
 Beyond those two, most of the other names that show up nearby are solving a narrower problem, not a weaker version of the same one. Bulk Edit Products for WooCommerce – WP Sheet Editor, Bulk Edit Categories and Tags, and Bulk Edit Coupons for WooCommerce are three separate spreadsheet-style editors from the same developer, each scoped to one data type (products, taxonomy terms, or coupons), with the free tier limited to a handful of fields per plugin. Bulky – Bulk Edit Products for WooCommerce is a straightforward bulk field editor for products, orders, and coupons with no order management panel, customer database, or analytics dashboard attached. Product Import Export for WooCommerce – Import Export Product CSV Suite is built for moving product data in and out of WooCommerce through CSV files, migrations, and catalog transfers, including AI-generated descriptions during import, rather than for editing an existing live catalog in place.
  
@@ -362,6 +362,10 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 8. Settings and Configuration - flexible options for batch sizes, thresholds, export formats, and notifications
 
 == Changelog ==
+
+= 1.4.2 - 11 July 2026 =
+* Improved: Enhanced overall UI/UX across the plugin.
+* Improved: Refined the Dashboard, Orders, and Products pages for a better user experience.
 
 = 1.4.1 - 23 June 2026 =
 * Fix: Resolved compatibility conflict with Google for WooCommerce  

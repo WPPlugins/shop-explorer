@@ -116,7 +116,9 @@ class SHOPEX_ProductSyncManager {
 				$this->database_manager->store_product( $product );
 			}
 		} catch ( \Exception $e ) {
-			error_log( 'Product sync error on create: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Product sync error on create: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -137,7 +139,9 @@ class SHOPEX_ProductSyncManager {
 				$this->database_manager->update_product( $product );
 			}
 		} catch ( \Exception $e ) {
-			error_log( 'Product sync error on update: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Product sync error on update: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -155,7 +159,9 @@ class SHOPEX_ProductSyncManager {
 			// Mark product as deleted in database
 			$this->database_manager->mark_product_deleted( $product_id );
 		} catch ( \Exception $e ) {
-			error_log( 'Product sync error on delete: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Product sync error on delete: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -176,7 +182,9 @@ class SHOPEX_ProductSyncManager {
 			// Update stock in database
 			$this->database_manager->update_product_stock( $product_id, $stock_quantity );
 		} catch ( \Exception $e ) {
-			error_log( 'Product stock sync error: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Product stock sync error: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 

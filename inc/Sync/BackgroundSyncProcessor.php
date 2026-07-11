@@ -287,7 +287,7 @@ class SHOPEX_BackgroundSyncProcessor {
 
 		// Get failed operations that can be retried
 		$query = $wpdb->prepare(
-			"SELECT * FROM {$queue_table} 
+			'SELECT * FROM `' . esc_sql( $queue_table ) . "` 
 			 WHERE status = 'failed' 
 			 AND retry_count < max_retries 
 			 ORDER BY priority DESC, created_at ASC 
@@ -295,7 +295,7 @@ class SHOPEX_BackgroundSyncProcessor {
 			$max_retries
 		);
 
-		$failed_operations = $wpdb->get_results( $query, ARRAY_A );
+		$failed_operations = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() above
 		$retried_count = 0;
 
 		foreach ( $failed_operations as $operation ) {
@@ -486,7 +486,7 @@ class SHOPEX_BackgroundSyncProcessor {
 			wp_json_encode( $results )
 		);
 
-		error_log( $message );
+		error_log( $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 
 		// Store in option for admin viewing
 		$log_option = 'shopex_cron_log_' . $operation;
@@ -512,7 +512,7 @@ class SHOPEX_BackgroundSyncProcessor {
 			$error
 		);
 
-		error_log( $message );
+		error_log( $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 
 		// Store in option for admin viewing
 		$log_option = 'shopex_cron_error_' . $operation;

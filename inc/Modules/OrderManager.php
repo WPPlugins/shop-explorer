@@ -721,14 +721,15 @@ class SHOPEX_OrderManager {
 			];
 		}
 
-		// Convert to CSV string
+		// Convert to CSV string using in-memory stream (no disk write)
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		$output = fopen( 'php://temp', 'r+' );
 		foreach ( $csv_data as $row ) {
-			fputcsv( $output, $row );
+			fputcsv( $output, $row ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv
 		}
 		rewind( $output );
 		$csv_string = stream_get_contents( $output );
-		fclose( $output );
+		fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		return $csv_string;
 	}

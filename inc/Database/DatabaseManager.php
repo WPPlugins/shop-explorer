@@ -66,7 +66,7 @@ class DatabaseManager {
 		$table_name = $wpdb->prefix . 'wpnts_incomplete_orders';
 		
 		// Check if order already exists for this session
-		$existing_order = $wpdb->get_row( $wpdb->prepare(
+		$existing_order = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is plugin-controlled prefix, not user input
 			"SELECT id FROM {$table_name} WHERE session_key = %s AND status = 'incomplete'",
 			$data['session_key']
 		) );
@@ -162,14 +162,15 @@ class DatabaseManager {
 		}
 
 		$where_sql = implode( ' AND ', $where_clauses );
-		
-		$query = "SELECT * FROM {$table_name} WHERE {$where_sql} ORDER BY created_at DESC LIMIT 100";
-		
+
+		$safe_table = '`' . esc_sql( $table_name ) . '`';
+		$query = "SELECT * FROM {$safe_table} WHERE {$where_sql} ORDER BY created_at DESC LIMIT 100";
+
 		if ( ! empty( $where_values ) ) {
-			$query = $wpdb->prepare( $query, $where_values );
+			$query = $wpdb->prepare( $query, $where_values ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		}
 
-		$results = $wpdb->get_results( $query );
+		$results = $wpdb->get_results( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		
 		// Process results to decode JSON fields
 		foreach ( $results as &$result ) {
@@ -196,7 +197,7 @@ class DatabaseManager {
 			$table_name = $wpdb->prefix . 'wpnts_incomplete_orders';
 			
 			// Check if table exists
-			if ( $wpdb->get_var( "SHOW TABLES LIKE '$table_name'" ) !== $table_name ) {
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) !== $table_name ) {
 			
 				return false;
 			}
@@ -222,7 +223,7 @@ class DatabaseManager {
 			// Also check by user_id if available
 			if ( $user_id > 0 ) {
 				// Check if user_id column exists
-				$columns = $wpdb->get_results( "SHOW COLUMNS FROM $table_name LIKE 'user_id'" );
+				$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM `' . esc_sql( $table_name ) . '` LIKE %s', 'user_id' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 				if ( ! empty( $columns ) ) {
 					$where_clauses[] = "user_id = %d";
 					$where_values[] = $user_id;
@@ -237,7 +238,7 @@ class DatabaseManager {
 			$where_sql = '(' . implode( ' OR ', $where_clauses ) . ") AND status = 'incomplete'";
 			
 			// Check if order_id column exists before using it
-			$columns = $wpdb->get_results( "SHOW COLUMNS FROM $table_name LIKE 'order_id'" );
+			$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM `' . esc_sql( $table_name ) . '` LIKE %s', 'order_id' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			if ( ! empty( $columns ) ) {
 				$query = "UPDATE {$table_name} SET status = 'completed', order_id = %d WHERE {$where_sql}";
 				$where_values = array_merge( [ $order->get_id() ], $where_values );
@@ -281,14 +282,14 @@ class DatabaseManager {
 		];
 		
 		// Get total incomplete orders
-		$stats['total_incomplete'] = $wpdb->get_var(
-			"SELECT COUNT(*) FROM {$table_name} WHERE status = 'incomplete'"
-		);
-		
+		$stats['total_incomplete'] = (int) $wpdb->get_var( $wpdb->prepare(
+			'SELECT COUNT(*) FROM `' . esc_sql( $table_name ) . "` WHERE status = 'incomplete'"
+		) );
+
 		// Get total value of incomplete orders
-		$stats['total_value'] = $wpdb->get_var(
-			"SELECT SUM(total_amount) FROM {$table_name} WHERE status = 'incomplete'"
-		) ?: 0;
+		$stats['total_value'] = $wpdb->get_var( $wpdb->prepare(
+			'SELECT SUM(total_amount) FROM `' . esc_sql( $table_name ) . "` WHERE status = 'incomplete'"
+		) ) ?: 0;
 		
 		// Get today's incomplete orders
 		$stats['today_incomplete'] = $wpdb->get_var( $wpdb->prepare(
@@ -309,8 +310,8 @@ class DatabaseManager {
 		) );
 		
 		// Calculate recovery rate
-		$total_orders = $wpdb->get_var( "SELECT COUNT(*) FROM {$table_name}" );
-		$completed_orders = $wpdb->get_var( "SELECT COUNT(*) FROM {$table_name} WHERE status = 'completed'" );
+		$total_orders     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM `' . esc_sql( $table_name ) . '`' ) );
+		$completed_orders = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM `' . esc_sql( $table_name ) . "` WHERE status = 'completed'" ) );
 		
 		if ( $total_orders > 0 ) {
 			$stats['recovery_rate'] = round( ( $completed_orders / $total_orders ) * 100, 2 );
@@ -795,6 +796,7 @@ class DatabaseManager {
 		$sql_params[] = $args['limit'];
 		$sql_params[] = $args['offset'];
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built from whitelisted table properties and %s/%d placeholders only
 		$prepared_sql = $this->wpdb->prepare( $sql, $sql_params );
 		$results = $this->wpdb->get_results( $prepared_sql, ARRAY_A );
 
@@ -864,6 +866,7 @@ class DatabaseManager {
 		$sql_params[] = $args['limit'];
 		$sql_params[] = $args['offset'];
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built from whitelisted table properties and %s/%d placeholders only
 		$prepared_sql = $this->wpdb->prepare( $sql, $sql_params );
 		$results = $this->wpdb->get_results( $prepared_sql, ARRAY_A );
 
@@ -1000,6 +1003,7 @@ class DatabaseManager {
 		$sql_params[] = $args['limit'];
 		$sql_params[] = $args['offset'];
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built from whitelisted table properties and %s/%d placeholders only
 		$prepared_sql = $this->wpdb->prepare( $sql, $sql_params );
 		$results = $this->wpdb->get_results( $prepared_sql, ARRAY_A );
 
@@ -1049,6 +1053,7 @@ class DatabaseManager {
 
 		if ( ! empty( $where_conditions ) ) {
 			$where_clause = implode( ' AND ', $where_conditions );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where_clause contains only placeholders, no user input
 			$sql = $this->wpdb->prepare(
 				"SELECT COUNT(*) FROM {$this->wpdb->posts} WHERE {$where_clause}",
 				$sql_params
@@ -1202,10 +1207,12 @@ class DatabaseManager {
 		$conditions = [];
 
 		if ( isset( $date_query['after'] ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $column is a hardcoded whitelisted column alias, never user input
 			$conditions[] = $this->wpdb->prepare( "$column >= %s", $date_query['after'] );
 		}
 
 		if ( isset( $date_query['before'] ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $column is a hardcoded whitelisted column alias, never user input
 			$conditions[] = $this->wpdb->prepare( "$column <= %s", $date_query['before'] );
 		}
 
@@ -1330,6 +1337,7 @@ class DatabaseManager {
 
 		if ( ! empty( $where_conditions ) ) {
 			$where_clause = implode( ' AND ', $where_conditions );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where_clause contains only placeholders, no user input
 			$sql = $this->wpdb->prepare(
 				"SELECT COUNT(*) FROM {$this->wpdb->prefix}wc_orders WHERE {$where_clause}",
 				$sql_params
@@ -1366,8 +1374,9 @@ class DatabaseManager {
 		}
 
 		$sql = "SELECT COUNT(*) FROM {$this->wpdb->posts} WHERE " . implode( ' AND ', $where_conditions );
-		
+
 		if ( ! empty( $sql_params ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built from whitelisted table property and %s/%d placeholders only
 			$sql = $this->wpdb->prepare( $sql, $sql_params );
 		}
 
@@ -1558,7 +1567,9 @@ class DatabaseManager {
 			return $analytics_data;
 
 		} catch ( \Exception $e ) {
-			error_log( 'WooAnalytics Error: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'WooAnalytics Error: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 			return [
 				'error'    => 'Failed to load analytics data: ' . $e->getMessage(),
 				'has_data' => false
@@ -1574,7 +1585,18 @@ class DatabaseManager {
 		$cached = $this->get_cache( $cache_key );
 		if ( $cached !== false ) return $cached;
 
-		$analytics = $this->get_orders_by_date_range( $from, $to );
+		$today = date( 'Y-m-d' );
+
+		// Flat range-scoped totals (used for chart/trends and legacy access)
+		$range_data = $this->get_orders_by_date_range( $from, $to );
+
+		// Always include fixed-period sub-objects so the frontend cards always populate
+		$analytics = array_merge( $range_data, [
+			'today'         => $this->get_orders_by_date_range( $today, $today ),
+			'week'          => $this->get_orders_by_date_range( date( 'Y-m-d', strtotime( '-7 days' ) ), $today ),
+			'fifteen_days'  => $this->get_orders_by_date_range( date( 'Y-m-d', strtotime( '-15 days' ) ), $today ),
+		] );
+
 		$this->set_cache( $cache_key, $analytics );
 		return $analytics;
 	}
@@ -1711,7 +1733,7 @@ class DatabaseManager {
 
 		$results = $this->wpdb->get_results( $this->wpdb->prepare(
 			"SELECT status, COUNT(*) as count 
-			 FROM {$orders_table} 
+			 FROM `" . esc_sql( $orders_table ) . "` 
 			 WHERE type = 'shop_order' 
 			 AND DATE(date_created_gmt) BETWEEN %s AND %s 
 			 GROUP BY status",
@@ -1812,7 +1834,7 @@ class DatabaseManager {
 
 		$result = $this->wpdb->get_var( $this->wpdb->prepare(
 			"SELECT SUM(total_amount) 
-			 FROM {$orders_table} 
+			 FROM `" . esc_sql( $orders_table ) . "` 
 			 WHERE type = 'shop_order' 
 			 AND status IN ('wc-completed', 'wc-processing') 
 			 AND DATE(date_created_gmt) BETWEEN %s AND %s",
@@ -1882,14 +1904,15 @@ class DatabaseManager {
 	private function get_returning_customers_count( $start_date, $end_date ) {
 		if ( $this->is_hpos_enabled() ) {
 			$orders_table = $this->wpdb->prefix . 'wc_orders';
+			$safe_orders  = '`' . esc_sql( $orders_table ) . '`';
 			$result = $this->wpdb->get_var( $this->wpdb->prepare(
 				"SELECT COUNT(DISTINCT o1.customer_id) 
-				 FROM {$orders_table} o1
+				 FROM {$safe_orders} o1
 				 WHERE o1.type = 'shop_order' 
 				 AND o1.customer_id > 0
 				 AND DATE(o1.date_created_gmt) BETWEEN %s AND %s
 				 AND EXISTS (
-					 SELECT 1 FROM {$orders_table} o2 
+					 SELECT 1 FROM {$safe_orders} o2 
 					 WHERE o2.customer_id = o1.customer_id 
 					 AND o2.type = 'shop_order'
 					 AND o2.date_created_gmt < o1.date_created_gmt
@@ -1930,9 +1953,13 @@ class DatabaseManager {
 	 * @return array
 	 */
 	private function get_top_products_hpos( $start_date, $end_date ) {
-		$orders_table = $this->wpdb->prefix . 'wc_orders';
-		$order_items_table = $this->wpdb->prefix . 'woocommerce_order_items';
+		$orders_table         = $this->wpdb->prefix . 'wc_orders';
+		$order_items_table    = $this->wpdb->prefix . 'woocommerce_order_items';
 		$order_itemmeta_table = $this->wpdb->prefix . 'woocommerce_order_itemmeta';
+
+		$safe_orders      = '`' . esc_sql( $orders_table ) . '`';
+		$safe_items       = '`' . esc_sql( $order_items_table ) . '`';
+		$safe_itemmeta    = '`' . esc_sql( $order_itemmeta_table ) . '`';
 
 		$results = $this->wpdb->get_results( $this->wpdb->prepare(
 			"SELECT 
@@ -1942,11 +1969,11 @@ class DatabaseManager {
 				COUNT(DISTINCT oi.order_id) as order_count,
 				SUM(oim_total.meta_value) as total_revenue,
 				AVG(oim_total.meta_value / oim_qty.meta_value) as avg_price
-			 FROM {$orders_table} o
-			 INNER JOIN {$order_items_table} oi ON o.id = oi.order_id
-			 INNER JOIN {$order_itemmeta_table} oim_product ON oi.order_item_id = oim_product.order_item_id
-			 INNER JOIN {$order_itemmeta_table} oim_qty ON oi.order_item_id = oim_qty.order_item_id
-			 INNER JOIN {$order_itemmeta_table} oim_total ON oi.order_item_id = oim_total.order_item_id
+			 FROM {$safe_orders} o
+			 INNER JOIN {$safe_items} oi ON o.id = oi.order_id
+			 INNER JOIN {$safe_itemmeta} oim_product ON oi.order_item_id = oim_product.order_item_id
+			 INNER JOIN {$safe_itemmeta} oim_qty ON oi.order_item_id = oim_qty.order_item_id
+			 INNER JOIN {$safe_itemmeta} oim_total ON oi.order_item_id = oim_total.order_item_id
 			 WHERE o.type = 'shop_order'
 			 AND o.status IN ('wc-completed', 'wc-processing')
 			 AND DATE(o.date_created_gmt) BETWEEN %s AND %s
@@ -1972,8 +1999,11 @@ class DatabaseManager {
 	 * @return array
 	 */
 	private function get_top_products_legacy( $start_date, $end_date ) {
-		$order_items_table = $this->wpdb->prefix . 'woocommerce_order_items';
+		$order_items_table    = $this->wpdb->prefix . 'woocommerce_order_items';
 		$order_itemmeta_table = $this->wpdb->prefix . 'woocommerce_order_itemmeta';
+
+		$safe_items    = '`' . esc_sql( $order_items_table ) . '`';
+		$safe_itemmeta = '`' . esc_sql( $order_itemmeta_table ) . '`';
 
 		$results = $this->wpdb->get_results( $this->wpdb->prepare(
 			"SELECT 
@@ -1984,10 +2014,10 @@ class DatabaseManager {
 				SUM(oim_total.meta_value) as total_revenue,
 				AVG(oim_total.meta_value / oim_qty.meta_value) as avg_price
 			 FROM {$this->wpdb->posts} p
-			 INNER JOIN {$order_items_table} oi ON p.ID = oi.order_id
-			 INNER JOIN {$order_itemmeta_table} oim_product ON oi.order_item_id = oim_product.order_item_id
-			 INNER JOIN {$order_itemmeta_table} oim_qty ON oi.order_item_id = oim_qty.order_item_id
-			 INNER JOIN {$order_itemmeta_table} oim_total ON oi.order_item_id = oim_total.order_item_id
+			 INNER JOIN {$safe_items} oi ON p.ID = oi.order_id
+			 INNER JOIN {$safe_itemmeta} oim_product ON oi.order_item_id = oim_product.order_item_id
+			 INNER JOIN {$safe_itemmeta} oim_qty ON oi.order_item_id = oim_qty.order_item_id
+			 INNER JOIN {$safe_itemmeta} oim_total ON oi.order_item_id = oim_total.order_item_id
 			 WHERE p.post_type = 'shop_order'
 			 AND p.post_status IN ('wc-completed', 'wc-processing')
 			 AND DATE(p.post_date) BETWEEN %s AND %s

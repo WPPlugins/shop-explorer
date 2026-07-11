@@ -571,10 +571,10 @@ class SHOPEX_CartAbandonmentTracker {
 		$this->create_cart_sessions_table();
 		
 		// Check if session exists
-		$existing = $wpdb->get_row($wpdb->prepare(
-			"SELECT id FROM $table_name WHERE session_key = %s",
+		$existing = $wpdb->get_row( $wpdb->prepare(
+			'SELECT id FROM `' . esc_sql( $table_name ) . '` WHERE session_key = %s',
 			$session_data['session_key']
-		));
+		) );
 		
 		if ($existing) {
 			// Update existing session
@@ -640,7 +640,7 @@ class SHOPEX_CartAbandonmentTracker {
 		$table_name = $wpdb->prefix . 'wpnts_cart_sessions';
 
 		// Guard: silently skip if the table doesn't exist yet (created on first cart activity)
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$table_name}'" ) !== $table_name ) {
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) !== $table_name ) {
 			return;
 		}
 		
@@ -855,8 +855,8 @@ class SHOPEX_CartAbandonmentTracker {
 			return;
 		}
 		
-		$session_key = isset($_POST['session_key']) ? sanitize_text_field(wp_unslash($_POST['session_key'])) : '';
-		$activity_data = isset($_POST['activity']) ? wp_unslash($_POST['activity']) : []; // Sanitize later 
+		$session_key   = isset( $_POST['session_key'] ) ? sanitize_text_field( wp_unslash( $_POST['session_key'] ) ) : '';
+		$activity_data = isset( $_POST['activity'] ) ? wp_unslash( sanitize_text_field( $_POST['activity'] ) ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized on next lines after JSON decode
 		
 		// If activity_data is a JSON string, decode it
 		if (is_string($activity_data)) {
@@ -1051,52 +1051,52 @@ class SHOPEX_CartAbandonmentTracker {
 		// 1. Clean up cart sessions — only if the table exists
 		$cart_sessions_table = $wpdb->prefix . 'wpnts_cart_sessions';
 		$deleted_sessions    = 0;
-		if ( $wpdb->get_var( "SHOW TABLES LIKE '{$cart_sessions_table}'" ) === $cart_sessions_table ) {
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $cart_sessions_table ) ) === $cart_sessions_table ) {
 			$deleted_sessions = $wpdb->query( $wpdb->prepare(
-				"DELETE FROM {$cart_sessions_table} WHERE created_at < %s",
+				'DELETE FROM `' . esc_sql( $cart_sessions_table ) . '` WHERE created_at < %s',
 				$cutoff_date
 			) );
 		}
-		
+
 		// 2. Clean up incomplete orders
 		$incomplete_orders_table = $wpdb->prefix . 'wpnts_incomplete_orders';
-		$deleted_incomplete = $wpdb->query($wpdb->prepare(
-			"DELETE FROM $incomplete_orders_table WHERE created_at < %s",
+		$deleted_incomplete = $wpdb->query( $wpdb->prepare(
+			'DELETE FROM `' . esc_sql( $incomplete_orders_table ) . '` WHERE created_at < %s',
 			$cutoff_date
-		));
-		
+		) );
+
 		// 3. Clean up cart interactions
 		$cart_interactions_table = $wpdb->prefix . 'wpnts_cart_interactions';
-		$deleted_interactions = $wpdb->query($wpdb->prepare(
-			"DELETE FROM $cart_interactions_table WHERE created_at < %s",
+		$deleted_interactions = $wpdb->query( $wpdb->prepare(
+			'DELETE FROM `' . esc_sql( $cart_interactions_table ) . '` WHERE created_at < %s',
 			$cutoff_date
-		));
-		
+		) );
+
 		// 4. Clean up WooCommerce analytics data (if table exists)
 		$woo_analytics_table = $wpdb->prefix . 'wpnts_woo_analytics';
-		$deleted_analytics = 0;
-		if ($wpdb->get_var("SHOW TABLES LIKE '$woo_analytics_table'") == $woo_analytics_table) {
-			$deleted_analytics = $wpdb->query($wpdb->prepare(
-				"DELETE FROM $woo_analytics_table WHERE created_at < %s",
+		$deleted_analytics   = 0;
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $woo_analytics_table ) ) === $woo_analytics_table ) {
+			$deleted_analytics = $wpdb->query( $wpdb->prepare(
+				'DELETE FROM `' . esc_sql( $woo_analytics_table ) . '` WHERE created_at < %s',
 				$cutoff_date
-			));
+			) );
 		}
-		
+
 		// 5. Clean up any other WooCommerce tracking tables
 		$tracking_tables = [
 			$wpdb->prefix . 'wpnts_order_tracking',
 			$wpdb->prefix . 'wpnts_product_tracking',
-			$wpdb->prefix . 'wpnts_customer_tracking'
+			$wpdb->prefix . 'wpnts_customer_tracking',
 		];
-		
+
 		$total_tracking_deleted = 0;
-		foreach ($tracking_tables as $table) {
-			if ($wpdb->get_var("SHOW TABLES LIKE '$table'") == $table) {
-				$deleted = $wpdb->query($wpdb->prepare(
-					"DELETE FROM $table WHERE created_at < %s OR updated_at < %s",
+		foreach ( $tracking_tables as $table ) {
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+				$deleted = $wpdb->query( $wpdb->prepare(
+					'DELETE FROM `' . esc_sql( $table ) . '` WHERE created_at < %s OR updated_at < %s',
 					$cutoff_date,
 					$cutoff_date
-				));
+				) );
 				$total_tracking_deleted += $deleted;
 			}
 		}

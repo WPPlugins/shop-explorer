@@ -97,7 +97,9 @@ class SHOPEX_OrderSyncManager {
 				$this->database_manager->store_order( $order );
 			}
 		} catch ( \Exception $e ) {
-			error_log( 'Order sync error on create: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Order sync error on create: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -114,7 +116,9 @@ class SHOPEX_OrderSyncManager {
 				$this->database_manager->update_order( $order );
 			}
 		} catch ( \Exception $e ) {
-			error_log( 'Order sync error on update: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Order sync error on update: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -130,7 +134,9 @@ class SHOPEX_OrderSyncManager {
 			// Update order status in database
 			$this->database_manager->update_order_status( $order_id, $new_status );
 		} catch ( \Exception $e ) {
-			error_log( 'Order status sync error: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Order status sync error: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 
@@ -144,7 +150,9 @@ class SHOPEX_OrderSyncManager {
 			// Mark order as deleted in database
 			$this->database_manager->mark_order_deleted( $order_id );
 		} catch ( \Exception $e ) {
-			error_log( 'Order sync error on delete: ' . $e->getMessage() );
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'Order sync error on delete: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 		}
 	}
 

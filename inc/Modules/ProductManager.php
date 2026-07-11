@@ -836,6 +836,7 @@ class SHOPEX_ProductManager {
 		global $wpdb;
 
 		$query = $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $wpdb->postmeta is a WordPress core property
 			"SELECT post_id FROM {$wpdb->postmeta} 
 			 WHERE meta_key = '_sku' 
 			 AND meta_value = %s 
@@ -844,7 +845,7 @@ class SHOPEX_ProductManager {
 			$exclude_product_id
 		);
 
-		return (bool) $wpdb->get_var( $query );
+		return (bool) $wpdb->get_var( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() above
 	}
 
 	/**
@@ -908,15 +909,15 @@ class SHOPEX_ProductManager {
 		$table_name = $wpdb->prefix . 'shopex_stock_changes';
 
 		$query = $wpdb->prepare(
-			"SELECT * FROM {$table_name} 
+			'SELECT * FROM `' . esc_sql( $table_name ) . '` 
 			 WHERE product_id = %d 
 			 ORDER BY created_at DESC 
-			 LIMIT %d",
+			 LIMIT %d',
 			$product_id,
 			$limit
 		);
 
-		return $wpdb->get_results( $query, ARRAY_A );
+		return $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() above
 	}
 
 	/**

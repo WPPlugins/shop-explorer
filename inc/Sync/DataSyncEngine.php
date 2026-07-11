@@ -302,7 +302,7 @@ class SHOPEX_DataSyncEngine {
 		global $wpdb;
 
 		$query = $wpdb->prepare(
-			"SELECT * FROM {$this->queue_table} 
+			'SELECT * FROM `' . esc_sql( $this->queue_table ) . "` 
 			 WHERE status IN ('pending', 'retrying') 
 			 AND (scheduled_at IS NULL OR scheduled_at <= %s)
 			 ORDER BY priority DESC, created_at ASC 
@@ -311,7 +311,7 @@ class SHOPEX_DataSyncEngine {
 			$limit
 		);
 
-		$results = $wpdb->get_results( $query, ARRAY_A );
+		$results = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() above
 		$sync_operations = [];
 
 		foreach ( $results as $row ) {
@@ -504,25 +504,25 @@ class SHOPEX_DataSyncEngine {
 		if ( ! empty( $where_clauses ) ) {
 			$where_clause = implode( ' AND ', $where_clauses );
 			$query = $wpdb->prepare(
-				"SELECT 
+				'SELECT 
 					status,
 					COUNT(*) as count,
 					entity_type
-					FROM {$this->queue_table} 
+					FROM `' . esc_sql( $this->queue_table ) . "` 
 					WHERE {$where_clause}
 					GROUP BY status, entity_type",
 				$where_values
 			);
 		} else {
-			$query = "SELECT 
+			$query = 'SELECT 
 				status,
 				COUNT(*) as count,
 				entity_type
-				FROM {$this->queue_table} 
-				GROUP BY status, entity_type";
+				FROM `' . esc_sql( $this->queue_table ) . '` 
+				GROUP BY status, entity_type';
 		}
 
-		$results = $wpdb->get_results( $query, ARRAY_A );
+		$results = $wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- query is built with prepare() or contains only whitelisted table name
 
 		$statistics = [
 			'total' => 0,
@@ -552,7 +552,7 @@ class SHOPEX_DataSyncEngine {
 
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$this->queue_table} 
+				'DELETE FROM `' . esc_sql( $this->queue_table ) . "` 
 				 WHERE status = 'completed' 
 				 AND completed_at < %s",
 				$date_threshold
