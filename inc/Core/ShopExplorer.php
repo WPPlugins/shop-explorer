@@ -107,6 +107,7 @@ class SHOPEX_ShopExplorer {
 			'inc/Exceptions/ConfigurationException.php',
 			'inc/Exceptions/SyncException.php',
 			'inc/Api/RestApiController.php',
+			'inc/Api/OrderNotifier.php',
 			'inc/Admin/SettingsManager.php',
 		];
 
@@ -116,6 +117,7 @@ class SHOPEX_ShopExplorer {
 			'inc/Modules/ProductManager.php',
 			'inc/Modules/OrderSyncManager.php',
 			'inc/Modules/ProductSyncManager.php',
+			'inc/Modules/ExpensesManager.php',
 			'inc/Database/DatabaseManager.php',
 			'inc/Models/OrderDataModel.php',
 			'inc/Models/ProductDataModel.php',
@@ -235,6 +237,18 @@ class SHOPEX_ShopExplorer {
 		$api_controller = new SHOPEX_RestApiController();
 		$api_controller->register_routes();
 		$this->modules['rest_api'] = $api_controller;
+
+		if ( class_exists( '\ShopExplorer\Api\OrderNotifier' ) ) {
+			$order_notifier = new \ShopExplorer\Api\OrderNotifier();
+			$order_notifier->register_routes();
+			$this->modules['order_notifier'] = $order_notifier;
+		}
+
+		if ( class_exists( '\ShopExplorer\Modules\ExpensesManager' ) ) {
+			$expenses_manager = new \ShopExplorer\Modules\ExpensesManager();
+			$expenses_manager->register_routes();
+			$this->modules['expenses_manager'] = $expenses_manager;
+		}
 	}
 
 	/**

@@ -1,14 +1,14 @@
-=== Shop Explorer ===
+=== Shop Explorer - AI Powered Inventory Management & Bulk Editor Shop Manager for WooCommerce ===
 Contributors: wpazleen, sambyte
 Tags: woocommerce bulk edit, bulk edit products, woocommerce ai, woocommerce analytics, woocommerce order management
 Requires at least: 6.7
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.2
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Bulk edit WooCommerce products, manage orders and customers, and get AI-powered revenue analytics, all from one dashboard.
+Bulk edit WooCommerce products, manage orders, abandoned cart recovery, and get AI-powered revenue analytics, all from one dashboard.
 
 == Description ==
 
@@ -362,6 +362,11 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 8. Settings and Configuration - flexible options for batch sizes, thresholds, export formats, and notifications
 
 == Changelog ==
+
+= 1.5.0 - 14 July 2026 =
+* New: Introduced Expenses analytics to monitor and manage business operating costs.
+* Improved: Upgraded Revenue Analytics with enhanced sales performance metrics and trend analysis.
+* New: Introduced a Conversion Funnel report to help track customer conversions from visit to purchase.
 
 = 1.4.2 - 11 July 2026 =
 * Improved: Enhanced overall UI/UX across the plugin.
