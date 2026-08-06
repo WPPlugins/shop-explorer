@@ -380,6 +380,137 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_authentication' ],
 		]);
 
+		// Shop Manager Role endpoints (legacy)
+		register_rest_route( self::NAMESPACE, '/roles/shop-manager', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_shop_manager_info' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/roles/shop-manager/reset', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'reset_shop_manager_role' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		// Shop Explorer Roles endpoints
+		register_rest_route( self::NAMESPACE, '/roles', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_all_roles' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/roles', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'create_custom_role' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/roles/(?P<slug>[a-z0-9_-]+)', [
+			'methods' => 'PUT',
+			'callback' => [ $this, 'update_role_capabilities' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/roles/(?P<slug>[a-z0-9_-]+)', [
+			'methods' => 'DELETE',
+			'callback' => [ $this, 'delete_custom_role' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/users/(?P<id>\d+)/role', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_user_role' ],
+			'permission_callback' => [ $this, 'check_manage_users_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/users/(?P<id>\d+)/permissions', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_user_permissions' ],
+			'permission_callback' => '__return_true',
+		]);
+
+		// Customer Tagging endpoints
+		register_rest_route( self::NAMESPACE, '/customers/(?P<id>\d+)/tags', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_customer_tags' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/customers/(?P<id>\d+)/tags', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'add_customer_tag' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/customers/(?P<id>\d+)/tags/(?P<tag>[a-zA-Z0-9_-]+)', [
+			'methods' => 'DELETE',
+			'callback' => [ $this, 'remove_customer_tag' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/customers/tags/recalculate', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'bulk_recalculate_tags' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/settings/customer-tagging', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_tagging_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/settings/customer-tagging', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_tagging_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		// Customer Notes endpoints
+		register_rest_route( self::NAMESPACE, '/customers/(?P<id>\d+)/notes', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_customer_notes' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/customers/(?P<id>\d+)/notes', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'add_customer_note' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		// Invoice Generator endpoints
+		register_rest_route( self::NAMESPACE, '/invoices/generate', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'generate_invoice' ],
+			'permission_callback' => [ $this, 'check_orders_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/invoices/(?P<order_id>\d+)', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'download_invoice' ],
+			'permission_callback' => [ $this, 'check_invoice_download_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/invoices/settings', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_invoice_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/invoices/settings', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_invoice_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/invoices/templates', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_available_templates' ],
+			'permission_callback' => [ $this, 'check_authentication' ],
+		]);
+
 		// Bulk operations endpoints
 		register_rest_route( self::NAMESPACE, '/orders/bulk-update', [
 			'methods' => 'POST',
@@ -1237,6 +1368,12 @@ class SHOPEX_RestApiController {
 				$woo_settings = [];
 			}
 
+			// Get Invoice settings
+			$invoice_settings = get_option( 'shop_explorer_invoice_settings', [] );
+
+			// Get Customer Tagging settings
+			$tagging_settings = get_option( 'shop_explorer_tagging_settings', [] );
+
 			$settings = [
 				'database_mode_enabled' => $this->settings_manager->get_setting( 'database_mode_enabled' ),
 				'multivendor_enabled' => $this->settings_manager->get_setting( 'multivendor_enabled' ),
@@ -1266,6 +1403,21 @@ class SHOPEX_RestApiController {
 				'bulk_edit_optimize_mode' => $this->settings_manager->get_setting( 'bulk_edit_optimize_mode' ),
 				'bulk_edit_batch_size' => $this->settings_manager->get_setting( 'bulk_edit_batch_size' ),
 				'bulk_edit_threshold' => $this->settings_manager->get_setting( 'bulk_edit_threshold' ),
+				// Invoice Settings
+				'invoice_enabled' => isset( $invoice_settings['enabled'] ) ? $invoice_settings['enabled'] : false,
+				'invoice_trigger_statuses' => isset( $invoice_settings['trigger_statuses'] ) ? $invoice_settings['trigger_statuses'] : [ 'completed' ],
+				'invoice_customer_download' => isset( $invoice_settings['customer_download_enabled'] ) ? $invoice_settings['customer_download_enabled'] : true,
+				// Customer Tagging Settings
+				'tagging_vip_spend_threshold' => isset( $tagging_settings['vip_spend_threshold'] ) ? $tagging_settings['vip_spend_threshold'] : 500,
+				'tagging_vip_orders_threshold' => isset( $tagging_settings['vip_orders_threshold'] ) ? $tagging_settings['vip_orders_threshold'] : 10,
+				'tagging_loyal_orders_threshold' => isset( $tagging_settings['loyal_orders_threshold'] ) ? $tagging_settings['loyal_orders_threshold'] : 5,
+				'tagging_loyal_days_window' => isset( $tagging_settings['loyal_days_window'] ) ? $tagging_settings['loyal_days_window'] : 90,
+				'tagging_new_customer_days' => isset( $tagging_settings['new_customer_days'] ) ? $tagging_settings['new_customer_days'] : 30,
+				'tagging_big_spender_threshold' => isset( $tagging_settings['big_spender_threshold'] ) ? $tagging_settings['big_spender_threshold'] : 200,
+				'tagging_frequent_orders_count' => isset( $tagging_settings['frequent_orders_count'] ) ? $tagging_settings['frequent_orders_count'] : 3,
+				'tagging_frequent_days_window' => isset( $tagging_settings['frequent_days_window'] ) ? $tagging_settings['frequent_days_window'] : 90,
+				'tagging_at_risk_days' => isset( $tagging_settings['at_risk_days'] ) ? $tagging_settings['at_risk_days'] : 90,
+				'tagging_inactive_days' => isset( $tagging_settings['inactive_days'] ) ? $tagging_settings['inactive_days'] : 180,
 			];
 
 			return new \WP_REST_Response( [
@@ -1359,6 +1511,64 @@ class SHOPEX_RestApiController {
 
 			if ( $woo_settings_changed ) {
 				update_option( 'wpnts_schedules_interval_woocommerce_settings', wp_json_encode( $current_woo_settings ) );
+			}
+
+			// Handle Invoice settings separately
+			$invoice_settings_keys = [
+				'invoice_enabled',
+				'invoice_trigger_statuses',
+				'invoice_customer_download',
+			];
+
+			$invoice_settings_changed = false;
+			$current_invoice_settings = get_option( 'shop_explorer_invoice_settings', [] );
+
+			foreach ( $invoice_settings_keys as $key ) {
+				if ( isset( $settings[ $key ] ) ) {
+					// Map frontend keys to backend keys
+					if ( $key === 'invoice_enabled' ) {
+						$current_invoice_settings['enabled'] = $settings[ $key ];
+					} elseif ( $key === 'invoice_trigger_statuses' ) {
+						$current_invoice_settings['trigger_statuses'] = $settings[ $key ];
+					} elseif ( $key === 'invoice_customer_download' ) {
+						$current_invoice_settings['customer_download_enabled'] = $settings[ $key ];
+					}
+					$invoice_settings_changed = true;
+				}
+			}
+
+			if ( $invoice_settings_changed ) {
+				update_option( 'shop_explorer_invoice_settings', $current_invoice_settings );
+			}
+
+			// Handle Customer Tagging settings separately
+			$tagging_settings_keys = [
+				'tagging_vip_spend_threshold',
+				'tagging_vip_orders_threshold',
+				'tagging_loyal_orders_threshold',
+				'tagging_loyal_days_window',
+				'tagging_new_customer_days',
+				'tagging_big_spender_threshold',
+				'tagging_frequent_orders_count',
+				'tagging_frequent_days_window',
+				'tagging_at_risk_days',
+				'tagging_inactive_days',
+			];
+
+			$tagging_settings_changed = false;
+			$current_tagging_settings = get_option( 'shop_explorer_tagging_settings', [] );
+
+			foreach ( $tagging_settings_keys as $key ) {
+				if ( isset( $settings[ $key ] ) ) {
+					// Remove 'tagging_' prefix for storage
+					$storage_key = str_replace( 'tagging_', '', $key );
+					$current_tagging_settings[ $storage_key ] = $settings[ $key ];
+					$tagging_settings_changed = true;
+				}
+			}
+
+			if ( $tagging_settings_changed ) {
+				update_option( 'shop_explorer_tagging_settings', $current_tagging_settings );
 			}
 
 			// Validate the configuration
@@ -1482,6 +1692,7 @@ class SHOPEX_RestApiController {
 			$search = $request->get_param( 'search' );
 			$date_from = $request->get_param( 'dateFrom' );
 			$date_to = $request->get_param( 'dateTo' );
+			$customer_id = $request->get_param( 'customer_id' );
 
 			$args = [
 				'limit' => $per_page,
@@ -1496,6 +1707,11 @@ class SHOPEX_RestApiController {
 
 			if ( $search ) {
 				$args['s'] = $search;
+			}
+
+			// Filter by customer ID
+			if ( $customer_id ) {
+				$args['customer_id'] = (int) $customer_id;
 			}
 
 			// Add date range filter
@@ -4073,6 +4289,769 @@ class SHOPEX_RestApiController {
 	 */
 	public function check_manage_orders_permission( $request ) {
 		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) || current_user_can( 'manage_options' ) );
+	}
+
+	/**
+	 * Get Shop Manager role info
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_shop_manager_info( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		$role_info = $role_manager->get_role_info();
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $role_info,
+		] );
+	}
+
+	/**
+	 * Reset Shop Manager role to default capabilities
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function reset_shop_manager_role( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		$success = $role_manager->reset_role();
+
+		if ( ! $success ) {
+			return new \WP_Error(
+				'reset_failed',
+				__( 'Failed to reset Shop Manager role', 'shop-explorer' ),
+				[ 'status' => 500 ]
+			);
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Shop Manager role reset successfully', 'shop-explorer' ),
+		] );
+	}
+
+	/**
+	 * Get all Shop Explorer roles
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_all_roles( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		$roles = $role_manager->get_all_roles_info();
+
+		return rest_ensure_response( [
+			'success' => true,
+			'roles'   => $roles,
+		] );
+	}
+
+	/**
+	 * Create custom role
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function create_custom_role( $request ) {
+		$role_name = sanitize_text_field( $request->get_param( 'role_name' ) );
+		$role_slug = sanitize_key( $request->get_param( 'role_slug' ) );
+		$description = sanitize_textarea_field( $request->get_param( 'description' ) );
+		$access = sanitize_text_field( $request->get_param( 'access' ) );
+		$clone_from = sanitize_text_field( $request->get_param( 'clone_from' ) );
+
+		if ( ! $role_name || ! $role_slug ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'Role name and slug are required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		// Check if role already exists
+		if ( get_role( $role_slug ) ) {
+			return new \WP_Error(
+				'role_exists',
+				__( 'A role with this slug already exists', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		// Get capabilities - either from clone or default
+		$capabilities = [];
+		if ( $clone_from && get_role( $clone_from ) ) {
+			$clone_role = get_role( $clone_from );
+			$capabilities = $clone_role->capabilities;
+		} else {
+			// Default minimal capabilities
+			$capabilities = [
+				'read' => true,
+			];
+		}
+
+		// Create the role
+		$role = add_role( $role_slug, $role_name, $capabilities );
+
+		if ( null === $role ) {
+			return new \WP_Error(
+				'creation_failed',
+				__( 'Failed to create role', 'shop-explorer' ),
+				[ 'status' => 500 ]
+			);
+		}
+
+		// Store custom role metadata
+		$custom_roles = get_option( 'shop_explorer_custom_roles', [] );
+		$custom_roles[ $role_slug ] = [
+			'name'        => $role_name,
+			'description' => $description,
+			'access'      => $access,
+			'created_at'  => current_time( 'mysql' ),
+		];
+		update_option( 'shop_explorer_custom_roles', $custom_roles );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Custom role created successfully', 'shop-explorer' ),
+			'role'    => [
+				'slug' => $role_slug,
+				'name' => $role_name,
+			],
+		] );
+	}
+
+	/**
+	 * Update role capabilities
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function update_role_capabilities( $request ) {
+		$role_slug = sanitize_key( $request->get_param( 'slug' ) );
+		$capabilities = $request->get_param( 'capabilities' );
+
+		if ( ! $role_slug || ! is_array( $capabilities ) ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'Role slug and capabilities array are required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		// Get the role
+		$role = get_role( $role_slug );
+		if ( ! $role ) {
+			return new \WP_Error(
+				'role_not_found',
+				__( 'Role not found', 'shop-explorer' ),
+				[ 'status' => 404 ]
+			);
+		}
+
+		// Check if this is a fixed Shop Explorer role
+		$fixed_roles = [
+			'se_fulfillment_staff',
+			'se_product_manager',
+			'se_accountant',
+			'se_store_manager',
+			'se_store_owner',
+		];
+
+		if ( in_array( $role_slug, $fixed_roles, true ) ) {
+			return new \WP_Error(
+				'fixed_role',
+				__( 'Cannot modify capabilities of fixed Shop Explorer roles', 'shop-explorer' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		// Update each capability
+		foreach ( $capabilities as $cap => $grant ) {
+			if ( $grant ) {
+				$role->add_cap( $cap );
+			} else {
+				$role->remove_cap( $cap );
+			}
+		}
+
+		// Update custom role metadata timestamp
+		$custom_roles = get_option( 'shop_explorer_custom_roles', [] );
+		if ( isset( $custom_roles[ $role_slug ] ) ) {
+			$custom_roles[ $role_slug ]['updated_at'] = current_time( 'mysql' );
+			update_option( 'shop_explorer_custom_roles', $custom_roles );
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Role capabilities updated successfully', 'shop-explorer' ),
+		] );
+	}
+
+	/**
+	 * Delete custom role
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function delete_custom_role( $request ) {
+		$role_slug = sanitize_key( $request->get_param( 'slug' ) );
+
+		if ( ! $role_slug ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'Role slug is required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		// Check if this is a fixed Shop Explorer role
+		$fixed_roles = [
+			'se_fulfillment_staff',
+			'se_product_manager',
+			'se_accountant',
+			'se_store_manager',
+			'se_store_owner',
+		];
+
+		if ( in_array( $role_slug, $fixed_roles, true ) ) {
+			return new \WP_Error(
+				'fixed_role',
+				__( 'Cannot delete fixed Shop Explorer roles', 'shop-explorer' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		// Check if role exists
+		$role = get_role( $role_slug );
+		if ( ! $role ) {
+			return new \WP_Error(
+				'role_not_found',
+				__( 'Role not found', 'shop-explorer' ),
+				[ 'status' => 404 ]
+			);
+		}
+
+		// Don't allow deleting WordPress default roles
+		$default_roles = [ 'administrator', 'editor', 'author', 'contributor', 'subscriber', 'customer', 'shop_manager' ];
+		if ( in_array( $role_slug, $default_roles, true ) ) {
+			return new \WP_Error(
+				'default_role',
+				__( 'Cannot delete WordPress default roles', 'shop-explorer' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		// Get users with this role
+		$users = get_users( [ 'role' => $role_slug ] );
+		if ( ! empty( $users ) ) {
+			return new \WP_Error(
+				'role_in_use',
+				sprintf(
+					__( 'Cannot delete role. %d user(s) are currently assigned to this role. Please reassign them first.', 'shop-explorer' ),
+					count( $users )
+				),
+				[ 'status' => 400 ]
+			);
+		}
+
+		// Remove the role
+		remove_role( $role_slug );
+
+		// Remove from custom roles metadata
+		$custom_roles = get_option( 'shop_explorer_custom_roles', [] );
+		if ( isset( $custom_roles[ $role_slug ] ) ) {
+			unset( $custom_roles[ $role_slug ] );
+			update_option( 'shop_explorer_custom_roles', $custom_roles );
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Role deleted successfully', 'shop-explorer' ),
+		] );
+	}
+
+	/**
+	 * Update user role
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function update_user_role( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+		$new_role = sanitize_text_field( $request->get_param( 'role' ) );
+
+		if ( ! $user_id || ! $new_role ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'User ID and role are required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return new \WP_Error(
+				'user_not_found',
+				__( 'User not found', 'shop-explorer' ),
+				[ 'status' => 404 ]
+			);
+		}
+
+		// Remove all existing roles
+		foreach ( $user->roles as $role ) {
+			$user->remove_role( $role );
+		}
+
+		// Add new role
+		$user->add_role( $new_role );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'User role updated successfully', 'shop-explorer' ),
+			'user_id' => $user_id,
+			'role'    => $new_role,
+		] );
+	}
+
+	/**
+	 * Get user permissions
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_user_permissions( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return new \WP_Error(
+				'user_not_found',
+				__( 'User not found', 'shop-explorer' ),
+				[ 'status' => 404 ]
+			);
+		}
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+
+		return rest_ensure_response( [
+			'success'         => true,
+			'user_id'         => $user_id,
+			'roles'           => $user->roles,
+			'can_backend'     => $role_manager->user_can_access_backend( $user_id ),
+			'can_frontend'    => $role_manager->user_can_access_frontend( $user_id ),
+			'has_se_role'     => $role_manager->user_has_se_role( $user_id ),
+			'is_admin'        => in_array( 'administrator', $user->roles, true ),
+		] );
+	}
+
+	/**
+	 * Check manage users permission
+	 *
+	 * @return bool
+	 */
+	public function check_manage_users_permission() {
+		return current_user_can( 'edit_users' ) || current_user_can( 'manage_shop_explorer' );
+	}
+
+	/**
+	 * Get customer notes
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_customer_notes( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+
+		$notes = get_user_meta( $user_id, '_se_customer_notes', true );
+		$notes = is_array( $notes ) ? $notes : [];
+
+		// Sort by date descending
+		usort( $notes, function( $a, $b ) {
+			return strtotime( $b['date'] ) - strtotime( $a['date'] );
+		});
+
+		return rest_ensure_response( [
+			'success' => true,
+			'notes'   => $notes,
+		] );
+	}
+
+	/**
+	 * Add customer note
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function add_customer_note( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+		$content = sanitize_textarea_field( $request->get_param( 'content' ) );
+
+		if ( empty( $content ) ) {
+			return new \WP_Error(
+				'empty_content',
+				__( 'Note content cannot be empty', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		$notes = get_user_meta( $user_id, '_se_customer_notes', true );
+		$notes = is_array( $notes ) ? $notes : [];
+
+		$current_user = wp_get_current_user();
+		$new_note = [
+			'content' => $content,
+			'author'  => $current_user->display_name,
+			'date'    => current_time( 'mysql' ),
+		];
+
+		array_unshift( $notes, $new_note );
+		update_user_meta( $user_id, '_se_customer_notes', $notes );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Note added successfully', 'shop-explorer' ),
+			'note'    => $new_note,
+		] );
+	}
+
+	/**
+	 * Get customer tags
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_customer_tags( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		$auto_tags    = get_user_meta( $user_id, '_se_customer_tags_auto', true );
+		$manual_tags  = get_user_meta( $user_id, '_se_customer_tags_manual', true );
+		$auto_tags    = is_array( $auto_tags ) ? $auto_tags : [];
+		$manual_tags  = is_array( $manual_tags ) ? $manual_tags : [];
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'auto'   => $auto_tags,
+				'manual' => $manual_tags,
+				'all'    => \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::get_display_tags( $user_id ),
+			],
+		] );
+	}
+
+	/**
+	 * Add customer tag
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function add_customer_tag( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+		$tag     = sanitize_text_field( $request->get_param( 'tag' ) );
+
+		if ( empty( $tag ) ) {
+			return new \WP_Error(
+				'missing_tag',
+				__( 'Tag name is required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		\SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::add_manual_tag( $user_id, $tag );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Tag added successfully', 'shop-explorer' ),
+			'tags'    => \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::get_display_tags( $user_id ),
+		] );
+	}
+
+	/**
+	 * Remove customer tag
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function remove_customer_tag( $request ) {
+		$user_id = (int) $request->get_param( 'id' );
+		$tag     = sanitize_text_field( $request->get_param( 'tag' ) );
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		$success = \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::remove_manual_tag( $user_id, $tag );
+
+		if ( ! $success ) {
+			return new \WP_Error(
+				'tag_not_found',
+				__( 'Tag not found', 'shop-explorer' ),
+				[ 'status' => 404 ]
+			);
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'message' => __( 'Tag removed successfully', 'shop-explorer' ),
+			'tags'    => \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::get_display_tags( $user_id ),
+		] );
+	}
+
+	/**
+	 * Bulk recalculate customer tags
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function bulk_recalculate_tags( $request ) {
+		$user_ids = $request->get_param( 'user_ids' );
+		$user_ids = is_array( $user_ids ) ? $user_ids : [];
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		$result = \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::bulk_recalculate( $user_ids );
+
+		return rest_ensure_response( [
+			'success'   => true,
+			'processed' => $result['processed'],
+			'errors'    => $result['errors'],
+			'message'   => sprintf(
+				/* translators: %d: number of customers tagged */
+				__( '%d customers tagged successfully', 'shop-explorer' ),
+				$result['processed']
+			),
+		] );
+	}
+
+	/**
+	 * Get customer tagging settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_tagging_settings( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		$settings = \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::get_settings();
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'settings' => $settings,
+		] );
+	}
+
+	/**
+	 * Update customer tagging settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function update_tagging_settings( $request ) {
+		$settings = $request->get_json_params();
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+
+		$success = \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::update_settings( $settings );
+
+		if ( ! $success ) {
+			return new \WP_Error(
+				'update_failed',
+				__( 'Failed to update tagging settings', 'shop-explorer' ),
+				[ 'status' => 500 ]
+			);
+		}
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'message'  => __( 'Tagging settings updated successfully', 'shop-explorer' ),
+			'settings' => \SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::get_settings(),
+		] );
+	}
+
+	/**
+	 * Generate invoice
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function generate_invoice( $request ) {
+		$order_id = (int) $request->get_param( 'order_id' );
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+
+		try {
+			$file_path = $generator->generate_invoice( $order_id );
+			$upload_dir = wp_upload_dir();
+			$file_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $file_path );
+
+			return rest_ensure_response( [
+				'success'   => true,
+				'file_path' => $file_path,
+				'file_url'  => $file_url,
+				'message'   => __( 'Invoice generated successfully', 'shop-explorer' ),
+			] );
+		} catch ( \Exception $e ) {
+			return new \WP_Error( 'invoice_generation_failed', $e->getMessage(), [ 'status' => 500 ] );
+		}
+	}
+
+	/**
+	 * Download invoice
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function download_invoice( $request ) {
+		$order_id = (int) $request->get_param( 'order_id' );
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+
+		if ( ! $generator->invoice_exists( $order_id ) ) {
+			try {
+				$generator->generate_invoice( $order_id );
+			} catch ( \Exception $e ) {
+				return new \WP_Error( 'invoice_not_found', $e->getMessage(), [ 'status' => 404 ] );
+			}
+		}
+
+		$file_path = $generator->get_invoice_path( $order_id );
+
+		// Return file URL for download
+		$upload_dir = wp_upload_dir();
+		$file_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $file_path );
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'file_url' => $file_url,
+		] );
+	}
+
+	/**
+	 * Get invoice settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_invoice_settings( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+		$settings = $generator->get_settings();
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'settings' => $settings,
+		] );
+	}
+
+	/**
+	 * Update invoice settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function update_invoice_settings( $request ) {
+		$settings = $request->get_json_params();
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+		$success = $generator->update_settings( $settings );
+
+		if ( $success ) {
+			return rest_ensure_response( [
+				'success'  => true,
+				'settings' => $generator->get_settings(),
+				'message'  => __( 'Invoice settings saved successfully', 'shop-explorer' ),
+			] );
+		}
+
+		return new \WP_Error( 'update_failed', __( 'Failed to update invoice settings', 'shop-explorer' ), [ 'status' => 500 ] );
+	}
+
+	/**
+	 * Get available templates
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_available_templates( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+		$templates = $generator->get_available_templates();
+
+		return rest_ensure_response( [
+			'success'   => true,
+			'templates' => $templates,
+		] );
+	}
+
+	/**
+	 * Check invoice download permission
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return bool
+	 */
+	public function check_invoice_download_permission( $request ) {
+		$order_id = (int) $request->get_param( 'order_id' );
+
+		// Admin/shop manager can download any invoice
+		if ( current_user_can( 'edit_shop_orders' ) ) {
+			return true;
+		}
+
+		// Customer can download their own order invoice
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return false;
+		}
+
+		$current_user_id = get_current_user_id();
+		return $order->get_customer_id() === $current_user_id;
 	}
 
 	/**

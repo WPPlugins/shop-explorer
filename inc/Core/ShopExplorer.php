@@ -184,6 +184,24 @@ class SHOPEX_ShopExplorer {
 		// Load additional modules based on configuration
 		$this->load_conditional_modules();
 
+		// Initialize Shop Manager Role
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+		$this->modules['role_manager'] = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+
+		// Initialize Customer Tagger
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		}
+		\SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::init();
+
+		// Initialize Invoice Generator
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
+		$this->modules['invoice_generator'] = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+
 		// Ensure all DB tables exist (handles upgrades for existing installs)
 		$this->maybe_upgrade_database();
 	}

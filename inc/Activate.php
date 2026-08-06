@@ -40,11 +40,29 @@ class SHOPEX_Activate {
 		// Create frontend dashboard page
 		self::create_dashboard_page();
 
+		// Create Shop Manager role
+		self::create_shop_manager_role();
+
 		// Set activation redirect flag
 		add_option( 'shopex_activation_redirect', true );
 
 		// Flush rewrite rules
 		flush_rewrite_rules();
+	}
+
+	/**
+	 * Create Shop Manager role
+	 *
+	 * @since 1.5.0
+	 */
+	private static function create_shop_manager_role() {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		// Create all Shop Explorer roles
+		$role_manager->maybe_create_roles();
 	}
 
 	/**

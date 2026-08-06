@@ -32,18 +32,37 @@ if ( isset( $_POST['se_login_nonce'] ) && wp_verify_nonce( sanitize_text_field( 
 <html <?php language_attributes(); ?>>
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
-	<?php wp_head(); ?>
+	<?php 
+	// Suppress all PHP errors/warnings on frontend dashboard
+	@ini_set( 'display_errors', '0' );
+	@ini_set( 'display_startup_errors', '0' );
+	error_reporting( 0 );
+	
+	wp_head(); 
+	?>
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 </head>
 <body>
 	<?php
 	if ( is_page_template( 'templates/shop-explorer-dashboard.php' ) ) {
 		if ( is_user_logged_in() ) {
-			$se_user_obj       = wp_get_current_user();
-			$se_roles_to_check = [ 'administrator', 'shop_manager', 'editor' ];
+			$se_user_obj = wp_get_current_user();
 			$se_has_permission = false;
 
-			foreach ( $se_roles_to_check as $se_check_role ) {
+			// Load RoleManager to check permissions
+			if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+				require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+			}
+			$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+
+			// Check if user has Shop Explorer role with frontend access
+			if ( $role_manager->user_can_access_frontend( $se_user_obj->ID ) ) {
+				$se_has_permission = true;
+			}
+
+			// Also check legacy roles for backward compatibility
+			$se_legacy_roles = [ 'administrator', 'shop_manager', 'editor' ];
+			foreach ( $se_legacy_roles as $se_check_role ) {
 				if ( in_array( $se_check_role, $se_user_obj->roles, true ) ) {
 					$se_has_permission = true;
 					break;

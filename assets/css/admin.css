@@ -89,3 +89,42 @@
     width: 20px;
     height: 20px;
 }
+
+
+/* ========================================
+   INVOICE EDITOR LAYOUT
+   ======================================== */
+
+.invoice-editor-layout {
+    display: grid;
+    grid-template-columns: 30% 70%;
+    gap: 24px;
+    align-items: start;
+}
+
+.settings-column {
+    /* Settings panel on the left (30%) */
+}
+
+.preview-panel {
+    position: sticky;
+    top: 24px;
+    /* Preview panel on the right (70%) */
+}
+
+@media (max-width: 1200px) {
+    .invoice-editor-layout {
+        grid-template-columns: 40% 60%;
+    }
+}
+
+@media (max-width: 992px) {
+    .invoice-editor-layout {
+        grid-template-columns: 1fr;
+    }
+    
+    .preview-panel {
+        position: relative;
+        top: 0;
+    }
+}
