@@ -3,7 +3,7 @@
  * Plugin Name: Shop Explorer
  * Plugin URI:  https://wordpress.org/plugins/shop-explorer
  * Description: Unified WooCommerce management system for comprehensive e-commerce management including orders, products, and multivendor support.
- * Version: 1.6.0
+ * Version: 1.6.1
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author: wpazleen
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'SHOPEX_VERSION', '1.6.0' );
+define( 'SHOPEX_VERSION', '1.6.1' );
 define( 'SHOPEX_FILE', __FILE__ );
 define( 'SHOPEX_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHOPEX_URL', plugin_dir_url( __FILE__ ) );
@@ -43,7 +43,7 @@ if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed
 		global $shopex_fs;
 
 		if ( ! isset( $shopex_fs ) ) {
-			// Check if Pro version is active - if so, let Pro handle Freemius
+			// Check if Pro version is active - if so, let Pro handle Freemius- Its not lock any feature or anything. Its just handle SDK 
 			if ( is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
 				// Pro is active - Free steps aside, only load analytics
 				return null; // Pro will handle all Freemius functionality

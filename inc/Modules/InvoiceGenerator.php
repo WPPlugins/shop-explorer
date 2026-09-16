@@ -222,7 +222,7 @@ class SHOPEX_InvoiceGenerator {
 		
 		// Check if this is a pro template
 		if ( in_array( $template, $extra_templates, true ) ) {
-			// Check if PRO plugin is active
+			// Check if PRO plugin is active then load pro template from PRO plugin directory
 			$db_manager = new \SHOPEXPLORER\Database\DatabaseManager();
 			$is_pro = $db_manager->is_pro_active();
 			
@@ -237,11 +237,11 @@ class SHOPEX_InvoiceGenerator {
 				}
 			}
 			
-			// Pro not active or template not found - fallback to free template
+			// Pro not active then use free template
 			$template = 'minimal';
 		}
 		
-		// Load free template from free plugin directory
+		// Load free template from free plugin
 		$template_file = SHOPEX_PATH . 'inc/templates/invoice-' . $template . '.php';
 
 		if ( ! file_exists( $template_file ) ) {
@@ -665,54 +665,41 @@ class SHOPEX_InvoiceGenerator {
 	 * @return array Templates list
 	 */
 	public function get_available_templates(): array {
-		// Check if PRO version is active using the same method as the rest of the plugin
-		$db_manager = new \SHOPEXPLORER\Database\DatabaseManager();
-		$is_pro = $db_manager->is_pro_active();
-
 		return [
 			[
 				'id'          => 'minimal',
 				'name'        => __( 'Minimal', 'shop-explorer' ),
 				'description' => __( 'Clean white background with simple table layout', 'shop-explorer' ),
-				'is_pro'      => false,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/minimal-preview.png',
 			],
 			[
 				'id'          => 'modern',
 				'name'        => __( 'Modern', 'shop-explorer' ),
 				'description' => __( 'Gradient accents with rounded corners and modern typography', 'shop-explorer' ),
-				'is_pro'      => false,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/modern-preview.png',
 			],
 			[
 				'id'          => 'classic',
 				'name'        => __( 'Classic', 'shop-explorer' ),
 				'description' => __( 'Traditional invoice layout with professional borders', 'shop-explorer' ),
-				'is_pro'      => false,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/classic-preview.png',
 			],
 			[
 				'id'          => 'corporate',
 				'name'        => __( 'Corporate', 'shop-explorer' ),
 				'description' => __( 'Multi-column layout with executive styling', 'shop-explorer' ),
-				'is_pro'      => true,
-				'locked'      => ! $is_pro,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/corporate-preview.png',
 			],
 			[
 				'id'          => 'premium',
 				'name'        => __( 'Premium', 'shop-explorer' ),
 				'description' => __( 'Luxury design with gold accents and premium paper texture', 'shop-explorer' ),
-				'is_pro'      => true,
-				'locked'      => ! $is_pro,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/premium-preview.png',
 			],
 			[
 				'id'          => 'elegant',
 				'name'        => __( 'Elegant', 'shop-explorer' ),
 				'description' => __( 'Minimalist luxury with sophisticated typography', 'shop-explorer' ),
-				'is_pro'      => true,
-				'locked'      => ! $is_pro,
 				'preview_url' => SHOPEX_URL . 'assets/invoices/elegant-preview.png',
 			],
 		];

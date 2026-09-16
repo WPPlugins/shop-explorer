@@ -2,9 +2,9 @@
 Contributors: wpazleen
 Tags: backend order management, woocommerce frontend dashboard, woocommerce inventory management, woocommerce product management, woocommerce order management
 Requires at least: 6.7
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,8 +13,6 @@ Bulk edit WooCommerce products & orders, generate invoices, manage customers wit
 == Description ==
 
 Shop Explorer is a complete WooCommerce store management plugin that unifies product editing, order management, customer relationship management, invoice generation, expense tracking, review moderation, and AI-powered analytics into a single admin dashboard. Every tool you need to run your store is one click away - no switching between plugins.
-
-[youtube https://youtu.be/igE-Gx9uuU0]
 
 **[Shop Explorer](https://wpazleen.com/shop-explorer/)** | **[Documentation](https://wpazleen.com/docs/)**
 
@@ -493,6 +491,9 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 8. Settings and Configuration - flexible options for batch sizes, thresholds, export formats, and notifications
 
 == Changelog ==
+
+= 1.6.1 - 21 August 2026 =
+* Improved: Enhanced overall security and WordPress 7.1 compatibility.
 
 = 1.6.0 - 06 August 2026 =
 * New: Introduced generate invoices, manage customers with tagging, role and capabilities management.
