@@ -96,6 +96,80 @@ class SHOPEX_SettingsManager {
 			'sanitize_callback' => [ $this, 'sanitize_sync_interval' ],
 			'default' => 300,
 		] );
+
+		// Tracking Settings
+		register_setting( 'shop_explorer_tracking', self::OPTION_PREFIX . 'tracking_settings', [
+			'type' => 'array',
+			'sanitize_callback' => [ $this, 'sanitize_tracking_settings' ],
+			'default' => [],
+		] );
+
+		// Printing Settings
+		register_setting( 'shop_explorer_printing', self::OPTION_PREFIX . 'print_settings', [
+			'type' => 'array',
+			'sanitize_callback' => [ $this, 'sanitize_print_settings' ],
+			'default' => [],
+		] );
+	}
+
+	/**
+	 * Sanitize tracking settings.
+	 *
+	 * @param mixed $input
+	 * @return array
+	 */
+	public function sanitize_tracking_settings( $input ): array {
+		if ( ! is_array( $input ) ) {
+			return [];
+		}
+
+		$clean = [];
+		$clean['enabled_carriers'] = isset( $input['enabled_carriers'] ) && is_array( $input['enabled_carriers'] )
+			? array_map( 'sanitize_text_field', $input['enabled_carriers'] )
+			: [];
+		$clean['email_tracking_enabled'] = ! empty( $input['email_tracking_enabled'] );
+		$clean['account_tracking_enabled'] = ! empty( $input['account_tracking_enabled'] );
+		$clean['tracking_heading'] = sanitize_text_field( $input['tracking_heading'] ?? __( 'Your order has been shipped', 'shop-explorer' ) );
+		$clean['tracking_message'] = sanitize_textarea_field( $input['tracking_message'] ?? '' );
+
+		return $clean;
+	}
+
+	/**
+	 * Sanitize print settings.
+	 *
+	 * @param mixed $input
+	 * @return array
+	 */
+	public function sanitize_print_settings( $input ): array {
+		if ( ! is_array( $input ) ) {
+			return [];
+		}
+
+		$paper_size = sanitize_text_field( $input['paper_size'] ?? 'A4' );
+		if ( ! in_array( $paper_size, [ 'A4', 'Letter' ], true ) ) {
+			$paper_size = 'A4';
+		}
+
+		return [
+			'paper_size'              => $paper_size,
+			'os_show_sku'             => ! empty( $input['os_show_sku'] ),
+			'os_show_image'           => ! empty( $input['os_show_image'] ),
+			'os_show_attributes'      => ! empty( $input['os_show_attributes'] ),
+			'os_show_customer_note'   => ! empty( $input['os_show_customer_note'] ),
+			'os_show_tracking'        => ! empty( $input['os_show_tracking'] ),
+			'os_show_payment_method'  => ! empty( $input['os_show_payment_method'] ),
+			'os_show_shipping_method' => ! empty( $input['os_show_shipping_method'] ),
+			'os_show_prices'          => ! empty( $input['os_show_prices'] ),
+			'ps_show_sku'             => ! empty( $input['ps_show_sku'] ),
+			'ps_show_image'           => ! empty( $input['ps_show_image'] ),
+			'ps_show_attributes'      => ! empty( $input['ps_show_attributes'] ),
+			'ps_show_customer_note'   => ! empty( $input['ps_show_customer_note'] ),
+			'ps_show_tracking'        => ! empty( $input['ps_show_tracking'] ),
+			'ps_show_payment_method'  => ! empty( $input['ps_show_payment_method'] ),
+			'ps_show_prices'          => ! empty( $input['ps_show_prices'] ),
+			'ps_show_footer_message'  => ! empty( $input['ps_show_footer_message'] ),
+		];
 	}
 
 	/**

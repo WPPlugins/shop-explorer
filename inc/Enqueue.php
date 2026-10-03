@@ -54,6 +54,81 @@ class SHOPEX_Enqueue {
 
 		// Maybe enqueue WooCommerce tracking scripts on admin pages too
 		$this->maybe_enqueue_woo_tracking_admin( $hook_suffix );
+
+		// Enqueue Shipping & Tracking and Order Print assets on WC order screens
+		$this->maybe_enqueue_order_admin_assets( $hook_suffix );
+	}
+
+	/**
+	 * Maybe enqueue Shipping & Tracking and Order Print assets on WC order screens.
+	 *
+	 * @param string $hook_suffix
+	 */
+	private function maybe_enqueue_order_admin_assets( $hook_suffix ) {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		$is_order_screen = false;
+		if ( in_array( $screen->id, [ 'shop_order', 'edit-shop_order', 'woocommerce_page_wc-orders' ], true ) ) {
+			$is_order_screen = true;
+		} elseif ( function_exists( 'wc_get_page_screen_id' ) && wc_get_page_screen_id( 'shop_order' ) === $screen->id ) {
+			$is_order_screen = true;
+		}
+
+		if ( ! $is_order_screen ) {
+			return;
+		}
+
+		// CSS for tracking & modals
+		wp_enqueue_style(
+			'shopex-tracking-css',
+			SHOPEX_URL . 'assets/css/shopex-tracking.css',
+			[],
+			SHOPEX_VERSION
+		);
+
+		// CSS for order printing buttons
+		wp_enqueue_style(
+			'shopex-print-css',
+			SHOPEX_URL . 'assets/css/shopex-print.css',
+			[],
+			SHOPEX_VERSION
+		);
+
+		// Single order tracking card JS
+		if ( current_user_can( 'se_shipping_tracking' ) ) {
+			wp_enqueue_script(
+				'shopex-tracking-js',
+				SHOPEX_URL . 'assets/js/shopex-tracking.js',
+				[],
+				SHOPEX_VERSION,
+				true
+			);
+
+			// Bulk tracking JS (only on orders list screen)
+			if ( 'edit-shop_order' === $screen->id || 'woocommerce_page_wc-orders' === $screen->id ) {
+				wp_enqueue_script(
+					'shopex-bulk-tracking-js',
+					SHOPEX_URL . 'assets/js/shopex-bulk-tracking.js',
+					[],
+					SHOPEX_VERSION,
+					true
+				);
+			}
+		}
+
+		// Print JS (bulk print helper on orders list)
+		if ( current_user_can( 'se_print_documents' ) ) {
+			wp_enqueue_script(
+				'shopex-print-js',
+				SHOPEX_URL . 'assets/js/shopex-print.js',
+				[],
+				SHOPEX_VERSION,
+				true
+			);
+		}
 	}
 
 	/**
@@ -220,6 +295,9 @@ class SHOPEX_Enqueue {
 			'nonce' => wp_create_nonce( 'wp_rest' ),
 			'apiUrl' => home_url( '/wp-json/shop-explorer/v1' ),
 			'adminUrl' => admin_url(),
+			'adminPostUrl' => admin_url( 'admin-post.php' ),
+			'printNonce' => wp_create_nonce( 'shopex_print_nonce_action' ),
+			'trackingNonce' => wp_create_nonce( 'shopex_tracking_nonce' ),
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'logoutUrl' => wp_logout_url( home_url( '/shop-explorer-dashboard' ) ),
 			'currentUser' => $this->get_current_user_data(),
@@ -247,9 +325,10 @@ class SHOPEX_Enqueue {
 			],
 		];
 
-		// Localize script with data (create both for compatibility)
+		// Localize script with data (create all for compatibility)
 		wp_localize_script( 'shop-explorer-app', 'shopLocalizer', $localization_data );
 		wp_localize_script( 'shop-explorer-app', 'shopExplorerData', $localization_data );
+		wp_localize_script( 'shop-explorer-app', 'shopex_admin_vars', $localization_data );
 	}
 
 	/**
@@ -420,24 +499,35 @@ class SHOPEX_Enqueue {
 	}
 
 	/**
-	 * Get current user data for React app
+	 * Get current user data for React app, including all SE-specific capabilities.
 	 *
 	 * @return array
 	 */
 	private function get_current_user_data() {
 		$current_user = wp_get_current_user();
 
+		// All SE capabilities to expose to React.
+		$se_caps = \SHOPEXPLORER\Modules\SHOPEX_RoleManager::all_se_capabilities();
+		$capabilities = [
+			'manage_woocommerce' => current_user_can( 'manage_woocommerce' ),
+			'manage_options'     => current_user_can( 'manage_options' ),
+			'edit_shop_orders'   => current_user_can( 'edit_shop_orders' ),
+			'edit_products'      => current_user_can( 'edit_products' ),
+		];
+		foreach ( $se_caps as $cap ) {
+			$capabilities[ $cap ] = current_user_can( $cap );
+		}
+
+		// Login redirect settings so the React UI can show the correct toggle state.
+		$redirect_settings = \SHOPEXPLORER\Modules\SHOPEX_RoleManager::get_login_redirect_settings();
+
 		return [
-			'id' => $current_user->ID,
-			'name' => $current_user->display_name,
-			'email' => $current_user->user_email,
-			'roles' => $current_user->roles,
-			'capabilities' => [
-				'manage_woocommerce' => current_user_can( 'manage_woocommerce' ),
-				'manage_options' => current_user_can( 'manage_options' ),
-				'edit_shop_orders' => current_user_can( 'edit_shop_orders' ),
-				'edit_products' => current_user_can( 'edit_products' ),
-			],
+			'id'                    => $current_user->ID,
+			'name'                  => $current_user->display_name,
+			'email'                 => $current_user->user_email,
+			'roles'                 => $current_user->roles,
+			'capabilities'          => $capabilities,
+			'loginRedirectSettings' => $redirect_settings,
 		];
 	}
 
@@ -557,6 +647,21 @@ class SHOPEX_Enqueue {
 				'filter_sections' => [],
 			],
 			'products_management' => isset( $settings['products_management'] ) ? $settings['products_management'] : [
+				'enabled' => false,
+			],
+			'customer_management' => isset( $settings['customer_management'] ) ? $settings['customer_management'] : [
+				'enabled' => false,
+			],
+			'expenses_management' => isset( $settings['expenses_management'] ) ? $settings['expenses_management'] : [
+				'enabled' => false,
+			],
+			'analytics_management' => isset( $settings['analytics_management'] ) ? $settings['analytics_management'] : [
+				'enabled' => false,
+			],
+			'shipping_management' => isset( $settings['shipping_management'] ) ? $settings['shipping_management'] : [
+				'enabled' => false,
+			],
+			'printing_management' => isset( $settings['printing_management'] ) ? $settings['printing_management'] : [
 				'enabled' => false,
 			],
 		];

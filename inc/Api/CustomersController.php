@@ -25,43 +25,57 @@ class SHOPEX_CustomersController {
 		register_rest_route( 'shop-explorer/v1', '/customers', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_customers' ],
-			'permission_callback' => [ $this, 'check_permission' ],
+			'permission_callback' => [ $this, 'check_view_permission' ],
 		]);
 
 		// Get single customer
 		register_rest_route( 'shop-explorer/v1', '/customers/(?P<id>\d+)', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_customer' ],
-			'permission_callback' => [ $this, 'check_permission' ],
+			'permission_callback' => [ $this, 'check_view_permission' ],
 		]);
 
 		// Create customer
 		register_rest_route( 'shop-explorer/v1', '/customers', [
 			'methods' => 'POST',
 			'callback' => [ $this, 'create_customer' ],
-			'permission_callback' => [ $this, 'check_permission' ],
+			'permission_callback' => [ $this, 'check_edit_permission' ],
 		]);
 
 		// Update customer
 		register_rest_route( 'shop-explorer/v1', '/customers/(?P<id>\d+)', [
 			'methods' => 'PUT',
 			'callback' => [ $this, 'update_customer' ],
-			'permission_callback' => [ $this, 'check_permission' ],
+			'permission_callback' => [ $this, 'check_edit_permission' ],
 		]);
 
 		// Delete customer
 		register_rest_route( 'shop-explorer/v1', '/customers/(?P<id>\d+)', [
 			'methods' => 'DELETE',
 			'callback' => [ $this, 'delete_customer' ],
-			'permission_callback' => [ $this, 'check_permission' ],
+			'permission_callback' => [ $this, 'check_edit_permission' ],
 		]);
 	}
 
 	/**
-	 * Check permission
+	 * Check view permission
+	 */
+	public function check_view_permission() {
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_users' ) || current_user_can( 'se_view_customers' ) );
+	}
+
+	/**
+	 * Check edit permission
+	 */
+	public function check_edit_permission() {
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_users' ) || current_user_can( 'se_edit_customers' ) );
+	}
+
+	/**
+	 * Check permission (backward compatibility)
 	 */
 	public function check_permission() {
-		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_users' );
+		return $this->check_view_permission();
 	}
 
 	/**

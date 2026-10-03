@@ -168,6 +168,12 @@ class SHOPEX_Activate {
 		// Create WooCommerce Analytics tables
 		self::create_analytics_tables();
 
+		// Create Customer Metrics table
+		if ( ! class_exists( 'SHOPEX\\Analytics\\SHOPEX_CustomerMetricsTable' ) ) {
+			require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_CustomerMetricsTable.php';
+		}
+		\SHOPEX\Analytics\SHOPEX_CustomerMetricsTable::create();
+
 		// Update database version
 		update_option( 'shopex_db_version', SHOPEX_VERSION );
 	}
@@ -223,6 +229,40 @@ class SHOPEX_Activate {
 				'customer_management' => [
 					'enabled' => false,
 				],
+			] );
+		}
+
+		// Initialize Tracking settings
+		if ( ! get_option( 'shopex_tracking_settings' ) ) {
+			add_option( 'shopex_tracking_settings', [
+				'enabled_carriers'         => [],
+				'email_tracking_enabled'   => true,
+				'account_tracking_enabled' => true,
+				'tracking_heading'         => 'Your order has been shipped',
+				'tracking_message'         => 'Your order was shipped via {carrier} with tracking number {tracking_number} on {ship_date}.',
+			] );
+		}
+
+		// Initialize Printing settings
+		if ( ! get_option( 'shopex_print_settings' ) ) {
+			add_option( 'shopex_print_settings', [
+				'paper_size'              => 'A4',
+				'os_show_sku'             => true,
+				'os_show_image'           => true,
+				'os_show_attributes'      => true,
+				'os_show_customer_note'   => true,
+				'os_show_tracking'        => true,
+				'os_show_payment_method'  => false,
+				'os_show_shipping_method' => true,
+				'os_show_prices'          => false,
+				'ps_show_sku'             => true,
+				'ps_show_image'           => false,
+				'ps_show_attributes'      => true,
+				'ps_show_customer_note'   => true,
+				'ps_show_tracking'        => false,
+				'ps_show_payment_method'  => false,
+				'ps_show_prices'          => false,
+				'ps_show_footer_message'  => true,
 			] );
 		}
 	}

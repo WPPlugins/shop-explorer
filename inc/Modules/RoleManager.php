@@ -65,10 +65,12 @@ class SHOPEX_RoleManager {
 		add_action( 'admin_init', [ $this, 'redirect_by_role' ] );
 		add_filter( 'login_redirect', [ $this, 'login_redirect_by_role' ], 10, 3 );
 		add_filter( 'editable_roles', [ $this, 'add_shop_explorer_roles_to_dropdown' ] );
+		add_filter( 'user_has_cap', [ $this, 'grant_custom_capabilities' ], 10, 4 );
 	}
 
 	/**
-	 * Create all Shop Explorer roles if they don't exist
+	 * Create all Shop Explorer roles if they don't exist, and fully sync
+	 * capabilities for existing roles (add new caps, remove explicitly-false SE caps).
 	 *
 	 * @return bool True if all roles were created or already exist
 	 */
@@ -76,12 +78,18 @@ class SHOPEX_RoleManager {
 		$success = true;
 
 		foreach ( self::ROLES as $slug => $role_data ) {
-			if ( ! get_role( $slug ) ) {
-				$capabilities = $this->get_capabilities_for_role( $slug );
-				$role = add_role( $slug, $role_data['name'], $capabilities );
+			$existing_role = get_role( $slug );
+			if ( ! $existing_role ) {
+				$caps = $this->get_effective_capabilities( $slug );
+				// Only pass true-valued caps to add_role (WP doesn't accept false for new role).
+				$initial_caps = array_filter( $caps );
+				$role = add_role( $slug, $role_data['name'], $initial_caps );
 				if ( null === $role ) {
 					$success = false;
 				}
+			} else {
+				// Sync: apply effective (default + override) capabilities to existing role.
+				$this->sync_role_to_db( $slug );
 			}
 		}
 
@@ -108,7 +116,36 @@ class SHOPEX_RoleManager {
 	}
 
 	/**
-	 * Get capabilities for a specific role
+	 * All SE capability keys — used for syncing and UI display.
+	 *
+	 * @return string[]
+	 */
+	public static function all_se_capabilities(): array {
+		return [
+			'se_view_dashboard',
+			'se_access_frontend',
+			'se_access_backend',
+			'se_full_access',
+			'se_view_orders',
+			'se_edit_orders',
+			'se_update_order_status',
+			'se_view_products',
+			'se_edit_products',
+			'se_manage_inventory',
+			'se_view_customers',
+			'se_edit_customers',
+			'se_view_analytics',
+			'se_view_customer_analytics',
+			'se_manage_coupons',
+			'se_manage_settings',
+			'se_shipping_tracking',
+			'se_print_documents',
+		];
+	}
+
+	/**
+	 * Get the default capabilities for a role as defined in code.
+	 * This is the source of truth for fresh installs and resets.
 	 *
 	 * @param string $role_slug Role slug.
 	 * @return array Role capabilities
@@ -122,8 +159,22 @@ class SHOPEX_RoleManager {
 					'edit_shop_orders'               => true,
 					'edit_published_shop_orders'     => true,
 					'se_access_frontend'             => true,
+					'se_view_dashboard'              => true,
+					'se_access_backend'              => false,
 					'se_view_orders'                 => true,
+					'se_edit_orders'                 => false,
 					'se_update_order_status'         => true,
+					'se_view_products'               => false,
+					'se_edit_products'               => false,
+					'se_manage_inventory'            => false,
+					'se_view_customers'              => false,
+					'se_edit_customers'              => false,
+					'se_view_analytics'              => false,
+					'se_view_customer_analytics'     => false,
+					'se_manage_coupons'              => false,
+					'se_manage_settings'             => false,
+					'se_shipping_tracking'           => true,
+					'se_print_documents'             => true,
 				];
 
 			case 'se_product_manager':
@@ -139,9 +190,22 @@ class SHOPEX_RoleManager {
 					'edit_product_terms'             => true,
 					'assign_product_terms'           => true,
 					'se_access_frontend'             => true,
+					'se_view_dashboard'              => true,
+					'se_access_backend'              => false,
+					'se_view_orders'                 => false,
+					'se_edit_orders'                 => false,
+					'se_update_order_status'         => false,
 					'se_view_products'               => true,
 					'se_edit_products'               => true,
 					'se_manage_inventory'            => true,
+					'se_view_customers'              => false,
+					'se_edit_customers'              => false,
+					'se_view_analytics'              => false,
+					'se_view_customer_analytics'     => false,
+					'se_manage_coupons'              => false,
+					'se_manage_settings'             => false,
+					'se_shipping_tracking'           => false,
+					'se_print_documents'             => true,
 				];
 
 			case 'se_accountant':
@@ -149,7 +213,21 @@ class SHOPEX_RoleManager {
 					'read'                           => true,
 					'se_access_frontend'             => true,
 					'se_view_dashboard'              => true,
+					'se_access_backend'              => false,
+					'se_view_orders'                 => false,
+					'se_edit_orders'                 => false,
+					'se_update_order_status'         => false,
+					'se_view_products'               => false,
+					'se_edit_products'               => false,
+					'se_manage_inventory'            => false,
+					'se_view_customers'              => false,
+					'se_edit_customers'              => false,
 					'se_view_analytics'              => true,
+					'se_view_customer_analytics'     => true,
+					'se_manage_coupons'              => false,
+					'se_manage_settings'             => false,
+					'se_shipping_tracking'           => false,
+					'se_print_documents'             => false,
 					'view_woocommerce_reports'       => true,
 				];
 
@@ -176,19 +254,34 @@ class SHOPEX_RoleManager {
 					'read_shop_explorer'             => true,
 					'se_access_frontend'             => true,
 					'se_access_backend'              => true,
+					'se_view_dashboard'              => true,
 					'se_view_orders'                 => true,
 					'se_edit_orders'                 => true,
+					'se_update_order_status'         => true,
 					'se_view_products'               => true,
 					'se_edit_products'               => true,
+					'se_manage_inventory'            => true,
 					'se_view_customers'              => true,
 					'se_edit_customers'              => true,
 					'se_view_analytics'              => true,
+					'se_view_customer_analytics'     => true,
+					'se_manage_coupons'              => true,
 					'se_manage_settings'             => true,
+					'se_shipping_tracking'           => true,
+					'se_print_documents'             => true,
 				];
 
 			case 'se_store_owner':
 				return [
 					'read'                           => true,
+					'manage_options'                 => true,
+					'edit_users'                     => true,
+					'list_users'                     => true,
+					'promote_users'                  => true,
+					'create_users'                   => true,
+					'delete_users'                   => true,
+					'export'                         => true,
+					'import'                         => true,
 					'edit_shop_orders'               => true,
 					'read_shop_orders'               => true,
 					'delete_shop_orders'             => true,
@@ -213,19 +306,147 @@ class SHOPEX_RoleManager {
 					'se_access_frontend'             => true,
 					'se_access_backend'              => true,
 					'se_full_access'                 => true,
+					'se_view_dashboard'              => true,
 					'se_view_orders'                 => true,
 					'se_edit_orders'                 => true,
+					'se_update_order_status'         => true,
 					'se_view_products'               => true,
 					'se_edit_products'               => true,
+					'se_manage_inventory'            => true,
 					'se_view_customers'              => true,
 					'se_edit_customers'              => true,
 					'se_view_analytics'              => true,
+					'se_view_customer_analytics'     => true,
+					'se_manage_coupons'              => true,
 					'se_manage_settings'             => true,
+					'se_shipping_tracking'           => true,
+					'se_print_documents'             => true,
 				];
 
 			default:
 				return [];
 		}
+	}
+
+	/**
+	 * Get the effective capabilities for a role: default merged with any saved override.
+	 *
+	 * @param string $role_slug Role slug.
+	 * @return array Merged capabilities
+	 */
+	public function get_effective_capabilities( string $role_slug ): array {
+		$defaults  = $this->get_capabilities_for_role( $role_slug );
+		$overrides = get_option( 'shopex_role_overrides', [] );
+
+		if ( ! empty( $overrides[ $role_slug ] ) && is_array( $overrides[ $role_slug ] ) ) {
+			return array_merge( $defaults, $overrides[ $role_slug ] );
+		}
+
+		return $defaults;
+	}
+
+	/**
+	 * Save an override for a fixed role.
+	 *
+	 * @param string $role_slug    Role slug.
+	 * @param array  $cap_changes  Map of capability => bool.
+	 * @return bool
+	 */
+	public function save_role_override( string $role_slug, array $cap_changes ): bool {
+		// Sanitize — only accept bool values for known caps.
+		$safe = [];
+		foreach ( $cap_changes as $cap => $value ) {
+			$cap = sanitize_key( $cap );
+			if ( $cap ) {
+				$safe[ $cap ] = (bool) $value;
+			}
+		}
+
+		$overrides = get_option( 'shopex_role_overrides', [] );
+		if ( ! isset( $overrides[ $role_slug ] ) ) {
+			$overrides[ $role_slug ] = [];
+		}
+		$overrides[ $role_slug ] = array_merge( $overrides[ $role_slug ], $safe );
+		$saved = update_option( 'shopex_role_overrides', $overrides );
+
+		// Apply to live WP role immediately.
+		$this->sync_role_to_db( $role_slug );
+
+		return $saved;
+	}
+
+	/**
+	 * Remove the override for a fixed role, restoring code defaults.
+	 *
+	 * @param string $role_slug Role slug.
+	 * @return bool
+	 */
+	public function reset_role_override( string $role_slug ): bool {
+		$overrides = get_option( 'shopex_role_overrides', [] );
+		unset( $overrides[ $role_slug ] );
+		$saved = update_option( 'shopex_role_overrides', $overrides );
+
+		// Re-apply code defaults to WP role.
+		$this->sync_role_to_db( $role_slug );
+
+		return $saved;
+	}
+
+	/**
+	 * Sync the effective capabilities of a role to the WordPress DB role object.
+	 * Adds caps that should be true; removes caps that should be false (for SE caps only).
+	 *
+	 * @param string $role_slug Role slug.
+	 */
+	private function sync_role_to_db( string $role_slug ): void {
+		$role = get_role( $role_slug );
+		if ( ! $role ) {
+			return;
+		}
+
+		$effective = $this->get_effective_capabilities( $role_slug );
+
+		foreach ( $effective as $cap => $grant ) {
+			if ( $grant ) {
+				if ( ! $role->has_cap( $cap ) ) {
+					$role->add_cap( $cap );
+				}
+			} else {
+				// Only remove SE-specific caps to avoid breaking WP/WC capabilities.
+				if ( strpos( $cap, 'se_' ) === 0 && $role->has_cap( $cap ) ) {
+					$role->remove_cap( $cap );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Get login redirect settings.
+	 *
+	 * @return array
+	 */
+	public static function get_login_redirect_settings(): array {
+		$defaults = [
+			'enabled'       => true,
+			'exempt_roles'  => [ 'se_store_owner', 'se_store_manager', 'se_product_manager' ],
+			'disabled_for'  => [],
+		];
+
+		$stored = get_option( 'shopex_login_redirect', [] );
+		return array_merge( $defaults, is_array( $stored ) ? $stored : [] );
+	}
+
+	/**
+	 * Update login redirect settings.
+	 *
+	 * @param array $data Settings to save.
+	 * @return bool
+	 */
+	public static function update_login_redirect_settings( array $data ): bool {
+		$current  = self::get_login_redirect_settings();
+		$merged   = array_merge( $current, $data );
+		update_option( 'shopex_login_redirect', $merged );
+		return true;
 	}
 
 	/**
@@ -328,10 +549,23 @@ class SHOPEX_RoleManager {
 			return;
 		}
 
+		// Never trap full administrators or Store Owners when they navigate standard wp-admin
+		if ( in_array( 'administrator', (array) $user->roles, true ) || in_array( 'se_store_owner', (array) $user->roles, true ) ) {
+			return;
+		}
+
 		// Get user's Shop Explorer role
 		$se_role = $this->get_user_se_role( $user );
 
 		if ( ! $se_role ) {
+			return;
+		}
+
+		// Check if redirect has been disabled for this role
+		$redirect_settings = self::get_login_redirect_settings();
+		$disabled_for      = is_array( $redirect_settings['disabled_for'] ) ? $redirect_settings['disabled_for'] : [];
+
+		if ( in_array( $se_role, $disabled_for, true ) ) {
 			return;
 		}
 
@@ -343,7 +577,7 @@ class SHOPEX_RoleManager {
 
 		// Frontend-only roles redirect to frontend dashboard
 		if ( 'frontend' === $role_data['access'] ) {
-			wp_safe_redirect( home_url( '/shop-explorer-dashboard/' ) );
+			wp_safe_redirect( self::get_frontend_dashboard_url() );
 			exit;
 		}
 
@@ -354,14 +588,32 @@ class SHOPEX_RoleManager {
 		}
 
 		// Legacy shop_manager redirect
-		if ( in_array( self::ROLE_SLUG, $user->roles, true ) ) {
+		if ( in_array( self::ROLE_SLUG, (array) $user->roles, true ) ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=shop-explorer' ) );
 			exit;
 		}
 	}
 
 	/**
-	 * Redirect users on login based on their role
+	 * Get the frontend dashboard URL.
+	 *
+	 * @return string Frontend dashboard URL
+	 */
+	public static function get_frontend_dashboard_url(): string {
+		$page_id = get_option( 'shop_explorer_dashboard_page_id' );
+		if ( $page_id && get_post_status( $page_id ) === 'publish' ) {
+			$url = get_permalink( $page_id );
+			if ( ! empty( $url ) ) {
+				return $url;
+			}
+		}
+		return home_url( '/shop-explorer-dashboard/' );
+	}
+
+	/**
+	 * Redirect users on login based on their role, respecting the login redirect settings.
+	 * When Login Auto-Redirect is enabled, users are redirected to the frontend dashboard.
+	 * When disabled for a role, users navigate to their standard WordPress destination.
 	 *
 	 * @param string $redirect_to URL to redirect to.
 	 * @param string $request Requested redirect URL.
@@ -369,41 +621,47 @@ class SHOPEX_RoleManager {
 	 * @return string Redirect URL
 	 */
 	public function login_redirect_by_role( $redirect_to, $request, $user ): string {
-		// Check if we have a valid user
+		// Must have a valid user object.
 		if ( ! isset( $user->roles ) || ! is_array( $user->roles ) ) {
 			return $redirect_to;
 		}
 
-		// Treat administrators as Store Owner
-		if ( in_array( 'administrator', $user->roles, true ) ) {
-			return admin_url( 'admin.php?page=shop-explorer' );
+		$redirect_settings = self::get_login_redirect_settings();
+
+		// Global redirect disabled — don't touch ANY user's redirect.
+		if ( empty( $redirect_settings['enabled'] ) ) {
+			return $redirect_to;
 		}
 
-		// Get user's Shop Explorer role
+		// Check if redirect has been explicitly disabled for this role by the admin.
+		$disabled_for = is_array( $redirect_settings['disabled_for'] ) ? $redirect_settings['disabled_for'] : [];
+
+		// ── Administrator & Store Owner (treated identically) ────────────────────
+		$is_admin_or_owner = in_array( 'administrator', (array) $user->roles, true ) || in_array( 'se_store_owner', (array) $user->roles, true );
+		if ( $is_admin_or_owner ) {
+			// If redirect is disabled for Store Owner or Administrator, leave them alone (standard WP destination)
+			if ( in_array( 'se_store_owner', $disabled_for, true ) || in_array( 'administrator', $disabled_for, true ) ) {
+				return $redirect_to;
+			}
+			// When enabled, redirect to frontend dashboard
+			return self::get_frontend_dashboard_url();
+		}
+
+		// ── Other SE roles ───────────────────────────────────────────────────────
 		$se_role = $this->get_user_se_role( $user );
 
+		// Regular WP user with no SE role — no change at all.
 		if ( ! $se_role ) {
 			return $redirect_to;
 		}
 
-		// Get role access configuration
-		$role_data = self::ROLES[ $se_role ] ?? null;
-		if ( ! $role_data ) {
+		// If redirect has been disabled for this specific role, leave them alone.
+		if ( in_array( $se_role, $disabled_for, true ) ) {
 			return $redirect_to;
 		}
 
-		// Redirect based on role access
-		switch ( $role_data['access'] ) {
-			case 'frontend':
-				return home_url( '/shop-explorer-dashboard/' );
-
-			case 'backend':
-			case 'both':
-				return admin_url( 'admin.php?page=shop-explorer' );
-
-			default:
-				return $redirect_to;
-		}
+		// All other SE roles with redirect enabled → frontend dashboard
+		return self::get_frontend_dashboard_url();
 	}
 
 	/**
@@ -483,10 +741,11 @@ class SHOPEX_RoleManager {
 	 */
 	public function get_all_roles_info(): array {
 		$roles_info = [];
+		$overrides  = get_option( 'shopex_role_overrides', [] );
 
 		// Add fixed Shop Explorer roles
 		foreach ( self::ROLES as $slug => $role_data ) {
-			$role = get_role( $slug );
+			$role  = get_role( $slug );
 			$users = $this->get_users_by_role( $slug );
 
 			$roles_info[ $slug ] = [
@@ -495,8 +754,10 @@ class SHOPEX_RoleManager {
 				'role_slug'    => $slug,
 				'access'       => $role_data['access'],
 				'user_count'   => count( $users ),
+				// Return the live DB capabilities so the UI reflects what is actually stored.
 				'capabilities' => $role ? $role->capabilities : [],
-				'is_fixed'     => true, // All predefined roles are fixed
+				'is_fixed'     => true,
+				'has_override' => ! empty( $overrides[ $slug ] ),
 			];
 		}
 
@@ -514,7 +775,8 @@ class SHOPEX_RoleManager {
 					'access'       => $custom_role_data['access'] ?? 'both',
 					'user_count'   => count( $users ),
 					'capabilities' => $role->capabilities,
-					'is_fixed'     => false, // Custom roles are editable
+					'is_fixed'     => false,
+					'has_override' => false,
 					'description'  => $custom_role_data['description'] ?? '',
 				];
 			}
@@ -565,8 +827,8 @@ class SHOPEX_RoleManager {
 			return false;
 		}
 
-		// Administrators always have backend access
-		if ( in_array( 'administrator', $user->roles, true ) ) {
+		// Administrators and Store Owners always have backend access
+		if ( in_array( 'administrator', $user->roles, true ) || in_array( 'se_store_owner', $user->roles, true ) ) {
 			return true;
 		}
 
@@ -595,8 +857,8 @@ class SHOPEX_RoleManager {
 			return false;
 		}
 
-		// Administrators always have frontend access
-		if ( in_array( 'administrator', $user->roles, true ) ) {
+		// Administrators and Store Owners always have frontend access
+		if ( in_array( 'administrator', $user->roles, true ) || in_array( 'se_store_owner', $user->roles, true ) ) {
 			return true;
 		}
 
@@ -633,4 +895,74 @@ class SHOPEX_RoleManager {
 
 		return $roles;
 	}
+
+	/**
+	 * Dynamically grant custom capabilities to administrators, store owners, and WooCommerce shop managers.
+	 *
+	 * @param array $allcaps All capabilities of the user.
+	 * @param array $caps Required capabilities.
+	 * @param array $args Additional arguments.
+	 * @param \WP_User $user The user object.
+	 * @return array Modified capabilities.
+	 */
+	public function grant_custom_capabilities( $allcaps, $caps, $args, $user ) {
+		$is_admin = ! empty( $allcaps['administrator'] );
+		$is_store_owner = ! empty( $allcaps['se_store_owner'] ) || ( isset( $user->roles ) && in_array( 'se_store_owner', (array) $user->roles, true ) );
+
+		if ( $is_admin || $is_store_owner ) {
+			$allcaps['manage_options']             = true;
+			$allcaps['manage_woocommerce']         = true;
+			$allcaps['view_woocommerce_reports']   = true;
+			$allcaps['read_shop_explorer']         = true;
+			$allcaps['manage_shop_explorer']       = true;
+			$allcaps['se_full_access']             = true;
+			$allcaps['se_access_frontend']         = true;
+			$allcaps['se_access_backend']          = true;
+			$allcaps['se_view_dashboard']          = true;
+			$allcaps['se_view_orders']             = true;
+			$allcaps['se_edit_orders']             = true;
+			$allcaps['se_update_order_status']     = true;
+			$allcaps['se_view_products']           = true;
+			$allcaps['se_edit_products']           = true;
+			$allcaps['se_manage_inventory']        = true;
+			$allcaps['se_view_customers']          = true;
+			$allcaps['se_edit_customers']          = true;
+			$allcaps['se_view_analytics']          = true;
+			$allcaps['se_shipping_tracking']       = true;
+			$allcaps['se_print_documents']         = true;
+			$allcaps['se_view_customer_analytics'] = true;
+			$allcaps['se_manage_coupons']          = true;
+			$allcaps['se_manage_settings']         = true;
+			$allcaps['edit_users']                 = true;
+			$allcaps['list_users']                 = true;
+			$allcaps['promote_users']              = true;
+			$allcaps['create_users']               = true;
+			$allcaps['delete_users']               = true;
+			$allcaps['delete_shop_orders']         = true;
+			$allcaps['delete_products']            = true;
+			$allcaps['export']                     = true;
+			$allcaps['import']                     = true;
+		} elseif ( ! empty( $allcaps['manage_woocommerce'] ) ) {
+			$allcaps['se_view_dashboard']          = true;
+			$allcaps['se_access_frontend']         = true;
+			$allcaps['se_access_backend']          = true;
+			$allcaps['se_view_orders']             = true;
+			$allcaps['se_edit_orders']             = true;
+			$allcaps['se_update_order_status']     = true;
+			$allcaps['se_view_products']           = true;
+			$allcaps['se_edit_products']           = true;
+			$allcaps['se_manage_inventory']        = true;
+			$allcaps['se_view_customers']          = true;
+			$allcaps['se_edit_customers']          = true;
+			$allcaps['se_view_analytics']          = true;
+			$allcaps['se_shipping_tracking']       = true;
+			$allcaps['se_print_documents']         = true;
+			$allcaps['se_view_customer_analytics'] = true;
+			$allcaps['se_manage_coupons']          = true;
+			$allcaps['se_manage_settings']         = true;
+		}
+
+		return $allcaps;
+	}
 }
+

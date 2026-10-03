@@ -122,6 +122,20 @@ class SHOPEX_ShopExplorer {
 			'inc/Models/OrderDataModel.php',
 			'inc/Models/ProductDataModel.php',
 			'inc/Models/SyncDataModel.php',
+			'inc/Shipping/SHOPEX_CarrierRegistry.php',
+			'inc/Shipping/SHOPEX_Shipment.php',
+			'inc/Shipping/SHOPEX_TrackingOrderCard.php',
+			'inc/Shipping/SHOPEX_TrackingBulkAction.php',
+			'inc/Shipping/SHOPEX_CustomerTracking.php',
+			'inc/Shipping/SHOPEX_TrackingListColumn.php',
+			'inc/Printing/SHOPEX_DocumentRenderer.php',
+			'inc/Printing/SHOPEX_PrintController.php',
+			'inc/Printing/SHOPEX_PrintBulkAction.php',
+			'inc/Analytics/SHOPEX_CustomerMetricsTable.php',
+			'inc/Analytics/SHOPEX_MetricsEngine.php',
+			'inc/Analytics/SHOPEX_MetricsScheduler.php',
+			'inc/Analytics/SHOPEX_AnalyticsController.php',
+			'inc/Api/CouponsController.php',
 		];
 
 		$core_classes = array_merge( $core_classes, $module_classes );
@@ -202,6 +216,25 @@ class SHOPEX_ShopExplorer {
 		}
 		$this->modules['invoice_generator'] = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
 
+		// Initialize Shipping & Tracking
+		if ( class_exists( 'SHOPEX\\Shipping\\SHOPEX_TrackingOrderCard' ) ) {
+			\SHOPEX\Shipping\SHOPEX_TrackingOrderCard::init();
+			\SHOPEX\Shipping\SHOPEX_TrackingBulkAction::init();
+			\SHOPEX\Shipping\SHOPEX_CustomerTracking::init();
+			\SHOPEX\Shipping\SHOPEX_TrackingListColumn::init();
+		}
+
+		// Initialize Order Printing
+		if ( class_exists( 'SHOPEX\\Printing\\SHOPEX_PrintController' ) ) {
+			\SHOPEX\Printing\SHOPEX_PrintController::init();
+			\SHOPEX\Printing\SHOPEX_PrintBulkAction::init();
+		}
+
+		// Initialize Customer Analytics Scheduler
+		if ( class_exists( 'SHOPEX\\Analytics\\SHOPEX_MetricsScheduler' ) ) {
+			\SHOPEX\Analytics\SHOPEX_MetricsScheduler::init();
+		}
+
 		// Ensure all DB tables exist (handles upgrades for existing installs)
 		$this->maybe_upgrade_database();
 	}
@@ -210,6 +243,15 @@ class SHOPEX_ShopExplorer {
 	 * Create any missing database tables for existing installs
 	 */
 	private function maybe_upgrade_database() {
+		// Auto-create customer metrics table if missing
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'shopex_customer_metrics';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_name ) ) !== $table_name ) {
+			if ( class_exists( 'SHOPEX\\Analytics\\SHOPEX_CustomerMetricsTable' ) ) {
+				\SHOPEX\Analytics\SHOPEX_CustomerMetricsTable::create();
+			}
+		}
+
 		$installed_ver = get_option( 'shopex_db_version', '0' );
 		if ( version_compare( $installed_ver, SHOPEX_VERSION, '<' ) ) {
 			if ( ! class_exists( 'SHOPEXPLORER\\Database\\WooAnalyticsTables' ) ) {
@@ -217,6 +259,11 @@ class SHOPEX_ShopExplorer {
 			}
 			$tables = new \SHOPEXPLORER\Database\WooAnalyticsTables();
 			$tables->create_tables();
+
+			if ( class_exists( 'SHOPEX\\Analytics\\SHOPEX_CustomerMetricsTable' ) ) {
+				\SHOPEX\Analytics\SHOPEX_CustomerMetricsTable::create();
+			}
+
 			update_option( 'shopex_db_version', SHOPEX_VERSION );
 		}
 	}

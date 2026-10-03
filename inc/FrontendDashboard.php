@@ -351,13 +351,18 @@ class FrontendDashboard {
 		}
 
 		$user = wp_get_current_user();
-		$roles_to_check = [ 'administrator', 'shop_manager', 'editor' ];
+		$role_manager = class_exists( '\SHOPEXPLORER\Modules\SHOPEX_RoleManager' ) ? new \SHOPEXPLORER\Modules\SHOPEX_RoleManager() : null;
 		$has_permission = false;
 
-		foreach ( $roles_to_check as $check_role ) {
-			if ( in_array( $check_role, $user->roles, true ) ) {
-				$has_permission = true;
-				break;
+		if ( in_array( 'administrator', (array) $user->roles, true ) || in_array( 'se_store_owner', (array) $user->roles, true ) || ( $role_manager && $role_manager->user_can_access_frontend( $user->ID ) ) ) {
+			$has_permission = true;
+		} else {
+			$roles_to_check = [ 'shop_manager', 'editor' ];
+			foreach ( $roles_to_check as $check_role ) {
+				if ( in_array( $check_role, (array) $user->roles, true ) ) {
+					$has_permission = true;
+					break;
+				}
 			}
 		}
 

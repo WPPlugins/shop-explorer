@@ -1,0 +1,1028 @@
+[
+  {
+    "id": "dhl_express",
+    "name": "DHL Express",
+    "country": "INT",
+    "url": "https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id={tracking_number}"
+  },
+  {
+    "id": "dhl_ecommerce",
+    "name": "DHL eCommerce",
+    "country": "INT",
+    "url": "https://www.dhl.com/global-en/home/tracking/tracking-ecommerce.html?submit=1&tracking-id={tracking_number}"
+  },
+  {
+    "id": "dhl_parcel_de",
+    "name": "DHL Paket (Germany)",
+    "country": "DE",
+    "url": "https://www.dhl.de/en/privatkunden/pakete-empfangen/verfolgen.html?piececode={tracking_number}"
+  },
+  {
+    "id": "fedex",
+    "name": "FedEx",
+    "country": "INT",
+    "url": "https://www.fedex.com/fedextrack/?trknbr={tracking_number}"
+  },
+  {
+    "id": "ups",
+    "name": "UPS",
+    "country": "INT",
+    "url": "https://www.ups.com/track?tracknum={tracking_number}"
+  },
+  {
+    "id": "tnt",
+    "name": "TNT",
+    "country": "INT",
+    "url": "https://www.tnt.com/express/en_gb/site/shipping-tools/tracking.html?searchType=con&cons={tracking_number}"
+  },
+  {
+    "id": "aramex",
+    "name": "Aramex",
+    "country": "INT",
+    "url": "https://www.aramex.com/track/results?ShipmentNumber={tracking_number}"
+  },
+  {
+    "id": "gls",
+    "name": "GLS",
+    "country": "INT",
+    "url": "https://gls-group.eu/EU/en/parcel-tracking?match={tracking_number}"
+  },
+  {
+    "id": "asendia",
+    "name": "Asendia",
+    "country": "INT",
+    "url": "https://tracking.asendia.com/tracking/{tracking_number}"
+  },
+  {
+    "id": "landmark_global",
+    "name": "Landmark Global",
+    "country": "INT",
+    "url": "https://track.landmarkglobal.com/?search={tracking_number}"
+  },
+  {
+    "id": "apc_postal",
+    "name": "APC Postal Logistics",
+    "country": "INT",
+    "url": "https://apc-pli.com/tracking/?tracking={tracking_number}"
+  },
+  {
+    "id": "amazon_logistics",
+    "name": "Amazon Logistics",
+    "country": "INT",
+    "url": "https://track.amazon.com/tracking/{tracking_number}"
+  },
+  {
+    "id": "usps",
+    "name": "USPS",
+    "country": "US",
+    "url": "https://tools.usps.com/go/TrackConfirmAction?tLabels={tracking_number}"
+  },
+  {
+    "id": "ontrac",
+    "name": "OnTrac",
+    "country": "US",
+    "url": "https://www.ontrac.com/tracking/?number={tracking_number}"
+  },
+  {
+    "id": "lasership",
+    "name": "LaserShip",
+    "country": "US",
+    "url": "https://www.lasership.com/track/{tracking_number}"
+  },
+  {
+    "id": "rl_carriers",
+    "name": "R+L Carriers",
+    "country": "US",
+    "url": "https://www.rlcarriers.com/freight/shipping/shipment-tracing?pro={tracking_number}&docType=PRO&source=web"
+  },
+  {
+    "id": "old_dominion",
+    "name": "Old Dominion Freight Line",
+    "country": "US",
+    "url": "https://www.odfl.com/us/en/tracking-results.html?pro={tracking_number}"
+  },
+  {
+    "id": "xpo",
+    "name": "XPO Logistics",
+    "country": "US",
+    "url": "https://www.xpo.com/track/?trackingNumber={tracking_number}"
+  },
+  {
+    "id": "saia",
+    "name": "Saia LTL Freight",
+    "country": "US",
+    "url": "https://www.saia.com/track/details?searchBy=PRO&numbers={tracking_number}"
+  },
+  {
+    "id": "estes",
+    "name": "Estes Express Lines",
+    "country": "US",
+    "url": "https://www.estes-express.com/myestes/shipment-tracking/?type=PRO&query={tracking_number}"
+  },
+  {
+    "id": "abf_freight",
+    "name": "ABF Freight",
+    "country": "US",
+    "url": "https://arcb.com/tools/tracking.html#/{tracking_number}"
+  },
+  {
+    "id": "tforce_freight",
+    "name": "TForce Freight",
+    "country": "US",
+    "url": "https://www.tforcefreight.com/ltl/apps/Tracking?proNumber={tracking_number}"
+  },
+  {
+    "id": "pitt_ohio",
+    "name": "PITT OHIO",
+    "country": "US",
+    "url": "https://www.pittohio.com/myPittOhio/general/tools/shipmentTracking?searchNumber={tracking_number}"
+  },
+  {
+    "id": "canada_post",
+    "name": "Canada Post",
+    "country": "CA",
+    "url": "https://www.canadapost-postescanada.ca/track-reperage/en#/resultList?searchFor={tracking_number}"
+  },
+  {
+    "id": "purolator",
+    "name": "Purolator",
+    "country": "CA",
+    "url": "https://www.purolator.com/en/shipping/tracker?pin={tracking_number}"
+  },
+  {
+    "id": "canpar",
+    "name": "Canpar Express",
+    "country": "CA",
+    "url": "https://www.canpar.com/en/track/TrackingAction.do?reference={tracking_number}"
+  },
+  {
+    "id": "royal_mail",
+    "name": "Royal Mail",
+    "country": "GB",
+    "url": "https://www.royalmail.com/track-your-item#/tracking-results/{tracking_number}"
+  },
+  {
+    "id": "parcelforce",
+    "name": "Parcelforce Worldwide",
+    "country": "GB",
+    "url": "https://www.parcelforce.com/track-trace?trackNumber={tracking_number}"
+  },
+  {
+    "id": "evri",
+    "name": "Evri",
+    "country": "GB",
+    "url": "https://www.evri.com/track/parcel/{tracking_number}"
+  },
+  {
+    "id": "yodel",
+    "name": "Yodel",
+    "country": "GB",
+    "url": "https://www.yodel.co.uk/track/{tracking_number}"
+  },
+  {
+    "id": "dpd_uk",
+    "name": "DPD UK",
+    "country": "GB",
+    "url": "https://track.dpd.co.uk/search?reference={tracking_number}"
+  },
+  {
+    "id": "an_post",
+    "name": "An Post",
+    "country": "IE",
+    "url": "https://www.anpost.com/Post-Parcels/Track/History?item={tracking_number}"
+  },
+  {
+    "id": "dpd_de",
+    "name": "DPD Germany",
+    "country": "DE",
+    "url": "https://tracking.dpd.de/status/en_US/parcel/{tracking_number}"
+  },
+  {
+    "id": "deutsche_post",
+    "name": "Deutsche Post",
+    "country": "DE",
+    "url": "https://www.deutschepost.de/sendung/simpleQueryResult.html?form.sendungsnummer={tracking_number}"
+  },
+  {
+    "id": "hermes_de",
+    "name": "Hermes Germany",
+    "country": "DE",
+    "url": "https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation/#{tracking_number}"
+  },
+  {
+    "id": "austrian_post",
+    "name": "Austrian Post",
+    "country": "AT",
+    "url": "https://www.post.at/en/sendungsverfolgung?snr={tracking_number}"
+  },
+  {
+    "id": "swiss_post",
+    "name": "Swiss Post",
+    "country": "CH",
+    "url": "https://service.post.ch/ekp-web/ui/entry/search/{tracking_number}"
+  },
+  {
+    "id": "postnl",
+    "name": "PostNL",
+    "country": "NL",
+    "url": "https://postnl.nl/tracktrace/?B={tracking_number}"
+  },
+  {
+    "id": "bpost",
+    "name": "bpost",
+    "country": "BE",
+    "url": "https://track.bpost.cloud/btr/web/#/search?itemCode={tracking_number}"
+  },
+  {
+    "id": "la_poste",
+    "name": "La Poste / Colissimo",
+    "country": "FR",
+    "url": "https://www.laposte.fr/outils/track-a-parcel?code={tracking_number}"
+  },
+  {
+    "id": "chronopost",
+    "name": "Chronopost",
+    "country": "FR",
+    "url": "https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT={tracking_number}"
+  },
+  {
+    "id": "colis_prive",
+    "name": "Colis Prive",
+    "country": "FR",
+    "url": "https://www.colisprive.com/moncolis/pages/detailColis.aspx?numColis={tracking_number}"
+  },
+  {
+    "id": "mondial_relay",
+    "name": "Mondial Relay",
+    "country": "FR",
+    "url": "https://www.mondialrelay.fr/suivi-de-colis?numeroExpedition={tracking_number}"
+  },
+  {
+    "id": "correos",
+    "name": "Correos",
+    "country": "ES",
+    "url": "https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number={tracking_number}"
+  },
+  {
+    "id": "seur",
+    "name": "SEUR",
+    "country": "ES",
+    "url": "https://www.seur.com/livetracking/?segOnlineIdentificador={tracking_number}"
+  },
+  {
+    "id": "gls_spain",
+    "name": "GLS Spain",
+    "country": "ES",
+    "url": "https://www.gls-spain.es/en/parcel-tracking/?match={tracking_number}"
+  },
+  {
+    "id": "ctt",
+    "name": "CTT Correios de Portugal",
+    "country": "PT",
+    "url": "https://www.ctt.pt/feapl_2/app/open/objectSearch/objectSearch.jspx?objects={tracking_number}"
+  },
+  {
+    "id": "poste_italiane",
+    "name": "Poste Italiane",
+    "country": "IT",
+    "url": "https://www.poste.it/cerca/index.html#/risultati-spedizioni/{tracking_number}"
+  },
+  {
+    "id": "brt",
+    "name": "BRT (Bartolini)",
+    "country": "IT",
+    "url": "https://vas.brt.it/vas/sped_det_show.hsm?referer=sped_numspe_par.htm&Nspedizione={tracking_number}"
+  },
+  {
+    "id": "sda",
+    "name": "SDA Express Courier",
+    "country": "IT",
+    "url": "https://www.sda.it/wps/portal/Servizi_online/dettaglio-spedizione?locale=it&tracing.letteraVettura={tracking_number}"
+  },
+  {
+    "id": "posti",
+    "name": "Posti",
+    "country": "FI",
+    "url": "https://www.posti.fi/en/tracking#/lahetys/{tracking_number}"
+  },
+  {
+    "id": "postnord",
+    "name": "PostNord",
+    "country": "SE",
+    "url": "https://www.postnord.se/vara-verktyg/spara-brev-paket-och-pall?shipmentId={tracking_number}"
+  },
+  {
+    "id": "bring",
+    "name": "Bring",
+    "country": "NO",
+    "url": "https://tracking.bring.com/tracking/{tracking_number}"
+  },
+  {
+    "id": "gls_denmark",
+    "name": "GLS Denmark",
+    "country": "DK",
+    "url": "https://gls-group.eu/DK/da/pakkesporing?match={tracking_number}"
+  },
+  {
+    "id": "dao",
+    "name": "DAO",
+    "country": "DK",
+    "url": "https://www.dao.as/sporpakke?stregkode={tracking_number}"
+  },
+  {
+    "id": "inpost",
+    "name": "InPost",
+    "country": "PL",
+    "url": "https://inpost.pl/en/find-parcel?number={tracking_number}"
+  },
+  {
+    "id": "poczta_polska",
+    "name": "Poczta Polska",
+    "country": "PL",
+    "url": "https://emonitoring.poczta-polska.pl/?numer={tracking_number}"
+  },
+  {
+    "id": "dpd_poland",
+    "name": "DPD Poland",
+    "country": "PL",
+    "url": "https://tracktrace.dpd.com.pl/parcelDetails?typ=1&p1={tracking_number}"
+  },
+  {
+    "id": "ceska_posta",
+    "name": "Czech Post",
+    "country": "CZ",
+    "url": "https://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers={tracking_number}"
+  },
+  {
+    "id": "packeta",
+    "name": "Packeta / Zasilkovna",
+    "country": "CZ",
+    "url": "https://tracking.packeta.com/en/tracking?id={tracking_number}"
+  },
+  {
+    "id": "magyar_posta",
+    "name": "Magyar Posta",
+    "country": "HU",
+    "url": "https://www.posta.hu/nyomkovetes?searchvalue={tracking_number}"
+  },
+  {
+    "id": "gls_hungary",
+    "name": "GLS Hungary",
+    "country": "HU",
+    "url": "https://gls-group.eu/HU/hu/csomagkovetes?match={tracking_number}"
+  },
+  {
+    "id": "fan_courier",
+    "name": "FAN Courier",
+    "country": "RO",
+    "url": "https://www.fancourier.ro/awb-tracking/?tracking_number={tracking_number}"
+  },
+  {
+    "id": "sameday",
+    "name": "Sameday",
+    "country": "RO",
+    "url": "https://sameday.ro/#awb={tracking_number}"
+  },
+  {
+    "id": "cargus",
+    "name": "Cargus",
+    "country": "RO",
+    "url": "https://www.cargus.ro/personal/urmareste-comanda/?tracking_number={tracking_number}"
+  },
+  {
+    "id": "speedy",
+    "name": "Speedy",
+    "country": "BG",
+    "url": "https://www.speedy.bg/en/track-shipment?shipmentNumber={tracking_number}"
+  },
+  {
+    "id": "econt",
+    "name": "Econt Express",
+    "country": "BG",
+    "url": "https://www.econt.com/services/track-shipment/{tracking_number}"
+  },
+  {
+    "id": "omniva",
+    "name": "Omniva",
+    "country": "EE",
+    "url": "https://www.omniva.ee/private/track_the_shipment?barcode={tracking_number}"
+  },
+  {
+    "id": "elta",
+    "name": "Hellenic Post (ELTA)",
+    "country": "GR",
+    "url": "https://itemsearch.elta.gr/Query/Direct/{tracking_number}"
+  },
+  {
+    "id": "acs_courier",
+    "name": "ACS Courier",
+    "country": "GR",
+    "url": "https://www.acscourier.net/en/track-and-trace?trackingNumber={tracking_number}"
+  },
+  {
+    "id": "nova_poshta",
+    "name": "Nova Poshta",
+    "country": "UA",
+    "url": "https://novaposhta.ua/en/tracking/?cargo_number={tracking_number}"
+  },
+  {
+    "id": "russian_post",
+    "name": "Russian Post",
+    "country": "RU",
+    "url": "https://www.pochta.ru/tracking#{tracking_number}"
+  },
+  {
+    "id": "cdek",
+    "name": "CDEK",
+    "country": "RU",
+    "url": "https://www.cdek.ru/ru/tracking?order_id={tracking_number}"
+  },
+  {
+    "id": "ptt",
+    "name": "PTT (Turkish Post)",
+    "country": "TR",
+    "url": "https://gonderitakip.ptt.gov.tr/Track/Verify?q={tracking_number}"
+  },
+  {
+    "id": "yurtici_kargo",
+    "name": "Yurtici Kargo",
+    "country": "TR",
+    "url": "https://www.yurticikargo.com/en/online-services/shipment-query?code={tracking_number}"
+  },
+  {
+    "id": "aras_kargo",
+    "name": "Aras Kargo",
+    "country": "TR",
+    "url": "https://www.araskargo.com.tr/en/cargo-tracking?code={tracking_number}"
+  },
+  {
+    "id": "mng_kargo",
+    "name": "MNG Kargo",
+    "country": "TR",
+    "url": "https://kargotakip.mngkargo.com.tr/?takipNo={tracking_number}"
+  },
+  {
+    "id": "australia_post",
+    "name": "Australia Post",
+    "country": "AU",
+    "url": "https://auspost.com.au/mypost/track/#/details/{tracking_number}"
+  },
+  {
+    "id": "startrack",
+    "name": "StarTrack",
+    "country": "AU",
+    "url": "https://startrack.com.au/track-and-trace/#/search?id={tracking_number}"
+  },
+  {
+    "id": "couriers_please",
+    "name": "CouriersPlease",
+    "country": "AU",
+    "url": "https://www.couriersplease.com.au/tools-track/no/{tracking_number}"
+  },
+  {
+    "id": "toll",
+    "name": "Toll Group",
+    "country": "AU",
+    "url": "https://www.mytoll.com/?obj={tracking_number}"
+  },
+  {
+    "id": "aramex_au",
+    "name": "Aramex Australia",
+    "country": "AU",
+    "url": "https://www.aramex.com.au/tools/track?l={tracking_number}"
+  },
+  {
+    "id": "nz_post",
+    "name": "New Zealand Post",
+    "country": "NZ",
+    "url": "https://www.nzpost.co.nz/tools/tracking/item/{tracking_number}"
+  },
+  {
+    "id": "courierpost",
+    "name": "CourierPost",
+    "country": "NZ",
+    "url": "https://www.courierpost.co.nz/track/track-and-trace/?trackid={tracking_number}"
+  },
+  {
+    "id": "china_post",
+    "name": "China Post / China EMS",
+    "country": "CN",
+    "url": "https://www.ems.com.cn/english/queryresult?mailNum={tracking_number}"
+  },
+  {
+    "id": "sf_express",
+    "name": "SF Express",
+    "country": "CN",
+    "url": "https://www.sf-international.com/us/en/dynamic_function/waybill/#search/bill-number/{tracking_number}"
+  },
+  {
+    "id": "yunexpress",
+    "name": "YunExpress",
+    "country": "CN",
+    "url": "https://www.yuntrack.com/parcelTracking?id={tracking_number}"
+  },
+  {
+    "id": "fourpx",
+    "name": "4PX",
+    "country": "CN",
+    "url": "https://track.4px.com/#/result/0/{tracking_number}"
+  },
+  {
+    "id": "cainiao",
+    "name": "Cainiao",
+    "country": "CN",
+    "url": "https://global.cainiao.com/detail.htm?mailNoList={tracking_number}"
+  },
+  {
+    "id": "yanwen",
+    "name": "Yanwen Express",
+    "country": "CN",
+    "url": "https://track.yw56.com.cn/en/querydel?nums={tracking_number}"
+  },
+  {
+    "id": "zto",
+    "name": "ZTO Express",
+    "country": "CN",
+    "url": "https://www.zto.com/express/expressCheck.html?txtBill={tracking_number}"
+  },
+  {
+    "id": "yto",
+    "name": "YTO Express",
+    "country": "CN",
+    "url": "http://www.yto.net.cn/expressCheck.html?txtBill={tracking_number}"
+  },
+  {
+    "id": "hongkong_post",
+    "name": "Hongkong Post",
+    "country": "HK",
+    "url": "https://webapp.hongkongpost.hk/en/mail_tracking/index.html?tracking_number={tracking_number}"
+  },
+  {
+    "id": "taiwan_post",
+    "name": "Chunghwa Post (Taiwan)",
+    "country": "TW",
+    "url": "https://postserv.post.gov.tw/pstmail/main_mail.html?targetTxnCode=EB500100&mailNum={tracking_number}"
+  },
+  {
+    "id": "japan_post",
+    "name": "Japan Post",
+    "country": "JP",
+    "url": "https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1={tracking_number}&searchKind=S002&locale=en"
+  },
+  {
+    "id": "yamato",
+    "name": "Yamato Transport",
+    "country": "JP",
+    "url": "https://toi.kuronekoyamato.co.jp/cgi-bin/tneko?number01={tracking_number}"
+  },
+  {
+    "id": "sagawa",
+    "name": "Sagawa Express",
+    "country": "JP",
+    "url": "https://k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo={tracking_number}"
+  },
+  {
+    "id": "korea_post",
+    "name": "Korea Post",
+    "country": "KR",
+    "url": "https://service.epost.go.kr/trace.RetrieveEmsRigiTraceList.comm?ems_gubun=E&POST_CODE={tracking_number}"
+  },
+  {
+    "id": "cj_logistics",
+    "name": "CJ Logistics",
+    "country": "KR",
+    "url": "https://www.cjlogistics.com/en/tool/parcel/tracking?gnbInvcNo={tracking_number}"
+  },
+  {
+    "id": "india_post",
+    "name": "India Post",
+    "country": "IN",
+    "url": "https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx"
+  },
+  {
+    "id": "delhivery",
+    "name": "Delhivery",
+    "country": "IN",
+    "url": "https://www.delhivery.com/track/package/{tracking_number}"
+  },
+  {
+    "id": "bluedart",
+    "name": "Blue Dart",
+    "country": "IN",
+    "url": "https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo={tracking_number}"
+  },
+  {
+    "id": "dtdc",
+    "name": "DTDC",
+    "country": "IN",
+    "url": "https://www.dtdc.in/tracking/tracking_results.asp?strCnno={tracking_number}"
+  },
+  {
+    "id": "ekart",
+    "name": "Ekart Logistics",
+    "country": "IN",
+    "url": "https://ekartlogistics.com/track/{tracking_number}"
+  },
+  {
+    "id": "xpressbees",
+    "name": "XpressBees",
+    "country": "IN",
+    "url": "https://www.xpressbees.com/track?isAwb=true&trackid={tracking_number}"
+  },
+  {
+    "id": "ecom_express",
+    "name": "Ecom Express",
+    "country": "IN",
+    "url": "https://ecomexpress.in/tracking/?awb_field={tracking_number}"
+  },
+  {
+    "id": "shadowfax",
+    "name": "Shadowfax",
+    "country": "IN",
+    "url": "https://tracker.shadowfax.in/#/tracking/{tracking_number}"
+  },
+  {
+    "id": "gati",
+    "name": "Gati",
+    "country": "IN",
+    "url": "https://www.gati.com/single-domestic-tracking/?docket={tracking_number}"
+  },
+  {
+    "id": "shiprocket",
+    "name": "Shiprocket",
+    "country": "IN",
+    "url": "https://www.shiprocket.in/shipment-tracking/?tracking_id={tracking_number}"
+  },
+  {
+    "id": "professional_couriers",
+    "name": "The Professional Couriers",
+    "country": "IN",
+    "url": "https://www.tpcindia.com/TrackCon.aspx?id={tracking_number}"
+  },
+  {
+    "id": "pathao",
+    "name": "Pathao Courier",
+    "country": "BD",
+    "url": "https://merchant.pathao.com/tracking?consignment_id={tracking_number}"
+  },
+  {
+    "id": "steadfast",
+    "name": "Steadfast Courier",
+    "country": "BD",
+    "url": "https://steadfast.com.bd/t/{tracking_number}"
+  },
+  {
+    "id": "redx",
+    "name": "RedX",
+    "country": "BD",
+    "url": "https://redx.com.bd/track-a-parcel/?trackingId={tracking_number}"
+  },
+  {
+    "id": "paperfly",
+    "name": "Paperfly",
+    "country": "BD",
+    "url": "https://go.paperfly.com.bd/tracking/{tracking_number}"
+  },
+  {
+    "id": "ecourier",
+    "name": "eCourier",
+    "country": "BD",
+    "url": "https://ecourier.com.bd/tracking?id={tracking_number}"
+  },
+  {
+    "id": "sundarban",
+    "name": "Sundarban Courier",
+    "country": "BD",
+    "url": "https://sundarbancourierltd.com/tracking?cn={tracking_number}"
+  },
+  {
+    "id": "sa_paribahan",
+    "name": "SA Paribahan",
+    "country": "BD",
+    "url": "https://saparibahan.com/tracking/{tracking_number}"
+  },
+  {
+    "id": "delivery_tiger",
+    "name": "Delivery Tiger",
+    "country": "BD",
+    "url": "https://deliverytiger.com.bd/tracking/{tracking_number}"
+  },
+  {
+    "id": "kargo_bd",
+    "name": "Kargo",
+    "country": "BD",
+    "url": "https://kargo.com.bd/track?code={tracking_number}"
+  },
+  {
+    "id": "janani_courier",
+    "name": "Janani Courier",
+    "country": "BD",
+    "url": "https://jananicourier.com/track/{tracking_number}"
+  },
+  {
+    "id": "sheba_delivery",
+    "name": "Sheba Delivery",
+    "country": "BD",
+    "url": "https://delivery.sheba.xyz/track/{tracking_number}"
+  },
+  {
+    "id": "tcs",
+    "name": "TCS",
+    "country": "PK",
+    "url": "https://www.tcsexpress.com/track/{tracking_number}"
+  },
+  {
+    "id": "leopards",
+    "name": "Leopards Courier",
+    "country": "PK",
+    "url": "https://leopardscourier.com/tracking?cn={tracking_number}"
+  },
+  {
+    "id": "mnp_pk",
+    "name": "M&P Express",
+    "country": "PK",
+    "url": "https://mulphilog.com/tracking?tracking_number={tracking_number}"
+  },
+  {
+    "id": "trax_pk",
+    "name": "Trax Logistics",
+    "country": "PK",
+    "url": "https://trax.pk/tracking?tracking_number={tracking_number}"
+  },
+  {
+    "id": "swyft_pk",
+    "name": "Swyft Logistics",
+    "country": "PK",
+    "url": "https://swyftlogistics.com/tracking?tracking_id={tracking_number}"
+  },
+  {
+    "id": "postex_pk",
+    "name": "PostEx",
+    "country": "PK",
+    "url": "https://postex.pk/tracking?order_id={tracking_number}"
+  },
+  {
+    "id": "call_courier",
+    "name": "Call Courier",
+    "country": "PK",
+    "url": "https://callcourier.com.pk/tracking/?cn={tracking_number}"
+  },
+  {
+    "id": "pakistan_post",
+    "name": "Pakistan Post",
+    "country": "PK",
+    "url": "https://ep.gov.pk/track/{tracking_number}"
+  },
+  {
+    "id": "singpost",
+    "name": "Singapore Post",
+    "country": "SG",
+    "url": "https://www.singpost.com/track-items?trackingNumber={tracking_number}"
+  },
+  {
+    "id": "ninja_van",
+    "name": "Ninja Van",
+    "country": "SG",
+    "url": "https://www.ninjavan.co/en-sg/tracking?id={tracking_number}"
+  },
+  {
+    "id": "pos_malaysia",
+    "name": "Pos Malaysia",
+    "country": "MY",
+    "url": "https://www.pos.com.my/send/track/?tracking_ids={tracking_number}"
+  },
+  {
+    "id": "jt_express_my",
+    "name": "J&T Express Malaysia",
+    "country": "MY",
+    "url": "https://www.jtexpress.my/tracking?billcode={tracking_number}"
+  },
+  {
+    "id": "gdex",
+    "name": "GDEX",
+    "country": "MY",
+    "url": "https://web.gdexpress.com/official/etracking2.php?capture={tracking_number}"
+  },
+  {
+    "id": "thailand_post",
+    "name": "Thailand Post",
+    "country": "TH",
+    "url": "https://track.thailandpost.co.th/?trackNumber={tracking_number}"
+  },
+  {
+    "id": "kerry_express",
+    "name": "Kerry Express",
+    "country": "TH",
+    "url": "https://th.kerryexpress.com/en/track/?track={tracking_number}"
+  },
+  {
+    "id": "flash_express",
+    "name": "Flash Express",
+    "country": "TH",
+    "url": "https://www.flashexpress.com/fle/tracking?se={tracking_number}"
+  },
+  {
+    "id": "vietnam_post",
+    "name": "Vietnam Post",
+    "country": "VN",
+    "url": "https://www.vnpost.vn/en-us/dinh-vi/buu-pham?key={tracking_number}"
+  },
+  {
+    "id": "viettel_post",
+    "name": "Viettel Post",
+    "country": "VN",
+    "url": "https://viettelpost.com.vn/tra-cuu-hanh-trinh-don/?peleteId={tracking_number}"
+  },
+  {
+    "id": "ghn",
+    "name": "Giao Hang Nhanh (GHN)",
+    "country": "VN",
+    "url": "https://donhang.ghn.vn/?order_code={tracking_number}"
+  },
+  {
+    "id": "jne",
+    "name": "JNE Express",
+    "country": "ID",
+    "url": "https://www.jne.co.id/tracking-package?code={tracking_number}"
+  },
+  {
+    "id": "jt_express_id",
+    "name": "J&T Express Indonesia",
+    "country": "ID",
+    "url": "https://www.jet.co.id/track?billcode={tracking_number}"
+  },
+  {
+    "id": "sicepat",
+    "name": "SiCepat Ekspres",
+    "country": "ID",
+    "url": "https://www.sicepat.com/checkAwb/{tracking_number}"
+  },
+  {
+    "id": "pos_indonesia",
+    "name": "Pos Indonesia",
+    "country": "ID",
+    "url": "https://www.posindonesia.co.id/en/tracking?barcode={tracking_number}"
+  },
+  {
+    "id": "lbc_express",
+    "name": "LBC Express",
+    "country": "PH",
+    "url": "https://www.lbcexpress.com/track/?tracking_no={tracking_number}"
+  },
+  {
+    "id": "twogo",
+    "name": "2GO Express",
+    "country": "PH",
+    "url": "https://www.2go.com.ph/tracking?tracking_number={tracking_number}"
+  },
+  {
+    "id": "emirates_post",
+    "name": "Emirates Post",
+    "country": "AE",
+    "url": "https://emiratespost.ae/track?trackingNumber={tracking_number}"
+  },
+  {
+    "id": "smsa_express",
+    "name": "SMSA Express",
+    "country": "SA",
+    "url": "https://www.smsaexpress.com/sa/en/track?awb={tracking_number}"
+  },
+  {
+    "id": "saudi_post",
+    "name": "Saudi Post (SPL)",
+    "country": "SA",
+    "url": "https://splonline.com.sa/en/track-shipment/?trackingNumber={tracking_number}"
+  },
+  {
+    "id": "fetchr",
+    "name": "Fetchr",
+    "country": "AE",
+    "url": "https://track.fetchr.us/?tracking_number={tracking_number}"
+  },
+  {
+    "id": "naqel_express",
+    "name": "Naqel Express",
+    "country": "SA",
+    "url": "https://www.naqelexpress.com/tracking?tracking={tracking_number}"
+  },
+  {
+    "id": "zajil_express",
+    "name": "Zajil Express",
+    "country": "SA",
+    "url": "https://zajil-express.com/tracking/?tracking_number={tracking_number}"
+  },
+  {
+    "id": "quiqup",
+    "name": "Quiqup",
+    "country": "AE",
+    "url": "https://track.quiqup.com/{tracking_number}"
+  },
+  {
+    "id": "torod",
+    "name": "Torod",
+    "country": "SA",
+    "url": "https://torod.co/track/{tracking_number}"
+  },
+  {
+    "id": "israel_post",
+    "name": "Israel Post",
+    "country": "IL",
+    "url": "https://mypost.israelpost.co.il/itemtrace?itemcode={tracking_number}"
+  },
+  {
+    "id": "correios",
+    "name": "Correios",
+    "country": "BR",
+    "url": "https://rastreamento.correios.com.br/app/index.php?objeto={tracking_number}"
+  },
+  {
+    "id": "jadlog",
+    "name": "Jadlog",
+    "country": "BR",
+    "url": "https://www.jadlog.com.br/tracking?cte={tracking_number}"
+  },
+  {
+    "id": "loggi",
+    "name": "Loggi",
+    "country": "BR",
+    "url": "https://www.loggi.com/rastreamento/{tracking_number}"
+  },
+  {
+    "id": "oca",
+    "name": "OCA",
+    "country": "AR",
+    "url": "https://www1.oca.com.ar/OcaEpakNet/Views/Tracking/Tracking.aspx?numero={tracking_number}"
+  },
+  {
+    "id": "andreani",
+    "name": "Andreani",
+    "country": "AR",
+    "url": "https://www.andreani.com/#!/informacionEnvio/{tracking_number}"
+  },
+  {
+    "id": "correo_argentino",
+    "name": "Correo Argentino",
+    "country": "AR",
+    "url": "https://www.correoargentino.com.ar/formularios/e-commerce?e={tracking_number}"
+  },
+  {
+    "id": "chilexpress",
+    "name": "Chilexpress",
+    "country": "CL",
+    "url": "https://www.chilexpress.cl/Views/ChilexpressCL/Resultado-busqueda.aspx?DATA={tracking_number}"
+  },
+  {
+    "id": "correos_chile",
+    "name": "Correos de Chile",
+    "country": "CL",
+    "url": "https://www.correos.cl/web/guest/seguimiento-en-linea?codigo={tracking_number}"
+  },
+  {
+    "id": "servientrega",
+    "name": "Servientrega",
+    "country": "CO",
+    "url": "https://www.servientrega.com/wps/portal/rastreo-envio?guia={tracking_number}"
+  },
+  {
+    "id": "coordinadora",
+    "name": "Coordinadora",
+    "country": "CO",
+    "url": "https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-la-guia/?guia={tracking_number}"
+  },
+  {
+    "id": "interrapidisimo",
+    "name": "Inter Rapidisimo",
+    "country": "CO",
+    "url": "https://www.interrapidisimo.com/sigue-tu-envio/?guia={tracking_number}"
+  },
+  {
+    "id": "estafeta",
+    "name": "Estafeta",
+    "country": "MX",
+    "url": "https://www.estafeta.com/Herramientas/Rastreo?wayBill={tracking_number}"
+  },
+  {
+    "id": "redpack",
+    "name": "Redpack",
+    "country": "MX",
+    "url": "https://www.redpack.com.mx/es/rastreo/?guia={tracking_number}"
+  },
+  {
+    "id": "courier_guy",
+    "name": "The Courier Guy",
+    "country": "ZA",
+    "url": "https://portal.thecourierguy.co.za/track?ref={tracking_number}"
+  },
+  {
+    "id": "gig_logistics",
+    "name": "GIG Logistics",
+    "country": "NG",
+    "url": "https://giglogistics.com/tracking/?tracking_id={tracking_number}"
+  },
+  {
+    "id": "bosta",
+    "name": "Bosta",
+    "country": "EG",
+    "url": "https://bosta.co/tracking-shipment/?id={tracking_number}"
+  }
+]

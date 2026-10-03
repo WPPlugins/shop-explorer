@@ -136,6 +136,17 @@ class SHOPEX_InvoiceGenerator {
 			'margin_bottom' => 20,
 		] );
 
+		// Watermark for premium template (safe mPDF background layer)
+		$template = $settings['template'] ?? 'minimal';
+		if ( 'premium' === $template && ! empty( $settings['company_logo'] ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
+			$local_logo = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::resolve_local_image_path( $settings['company_logo'] );
+			if ( $local_logo && file_exists( $local_logo ) ) {
+				$mpdf->SetWatermarkImage( $local_logo, 0.04, [ 100, 100 ] );
+				$mpdf->showWatermarkImage = true;
+			}
+		}
+
 		// Write HTML to PDF
 		$mpdf->WriteHTML( $html );
 
@@ -211,46 +222,15 @@ class SHOPEX_InvoiceGenerator {
 	}
 
 	/**
-	 * Get template HTML
+	 * Get template HTML using unified SHOPEX_InvoiceRenderer
 	 *
 	 * @param string $template Template name
 	 * @param array  $data Template data
 	 * @return string Template HTML
 	 */
 	private function get_template_html( string $template, array $data ): string {
-		$extra_templates = [ 'corporate', 'premium', 'elegant' ];
-		
-		// Check if this is a pro template
-		if ( in_array( $template, $extra_templates, true ) ) {
-			// Check if PRO plugin is active then load pro template from PRO plugin directory
-			$db_manager = new \SHOPEXPLORER\Database\DatabaseManager();
-			$is_pro = $db_manager->is_pro_active();
-			
-			if ( $is_pro && defined( 'SHOPEX_PRO_PATH' ) ) {
-				// Load template from others plugin. 
-				$pro_template_file = SHOPEX_PRO_PATH . 'inc/templates/invoice-' . $template . '.php';
-				
-				if ( file_exists( $pro_template_file ) ) {
-					ob_start();
-					include $pro_template_file;
-					return ob_get_clean();
-				}
-			}
-			
-			// Pro not active then use free template
-			$template = 'minimal';
-		}
-		
-		// Load free template from free plugin
-		$template_file = SHOPEX_PATH . 'inc/templates/invoice-' . $template . '.php';
-
-		if ( ! file_exists( $template_file ) ) {
-			$template_file = SHOPEX_PATH . 'inc/templates/invoice-minimal.php';
-		}
-
-		ob_start();
-		include $template_file;
-		return ob_get_clean();
+		require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
+		return \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $data, true );
 	}
 
 	/**

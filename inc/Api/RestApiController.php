@@ -103,6 +103,19 @@ class SHOPEX_RestApiController {
 		$ai_controller = new SHOPEX_AIController();
 		$ai_controller->register_routes();
 
+		// Load and register Customer Analytics controller
+		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_CustomerMetricsTable.php';
+		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsEngine.php';
+		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsScheduler.php';
+		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_AnalyticsController.php';
+		$analytics_controller = new \SHOPEX\Analytics\SHOPEX_AnalyticsController();
+		$analytics_controller->register_routes();
+
+		// Load and register Coupons controller
+		require_once SHOPEX_PATH . 'inc/Api/CouponsController.php';
+		$coupons_controller = new SHOPEX_CouponsController();
+		$coupons_controller->register_routes();
+
 		// Settings endpoints
 		register_rest_route( self::NAMESPACE, '/settings', [
 			'methods' => 'GET',
@@ -406,6 +419,32 @@ class SHOPEX_RestApiController {
 			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
 		]);
 
+		register_rest_route( self::NAMESPACE, '/roles/login-redirect-settings', [
+			[
+				'methods' => 'GET',
+				'callback' => [ $this, 'get_login_redirect_settings' ],
+				'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			],
+			[
+				'methods' => 'POST',
+				'callback' => [ $this, 'update_login_redirect_settings' ],
+				'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/roles/(?P<slug>[a-z0-9_-]+)/override', [
+			[
+				'methods' => 'POST',
+				'callback' => [ $this, 'save_role_override' ],
+				'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			],
+			[
+				'methods' => 'DELETE',
+				'callback' => [ $this, 'reset_role_override' ],
+				'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+			],
+		]);
+
 		register_rest_route( self::NAMESPACE, '/roles/(?P<slug>[a-z0-9_-]+)', [
 			'methods' => 'PUT',
 			'callback' => [ $this, 'update_role_capabilities' ],
@@ -509,6 +548,92 @@ class SHOPEX_RestApiController {
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_available_templates' ],
 			'permission_callback' => [ $this, 'check_authentication' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/invoices/preview', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'preview_invoice' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		// Tracking endpoints
+		register_rest_route( self::NAMESPACE, '/tracking/carriers', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_tracking_carriers' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/(?P<order_id>\d+)', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_order_tracking' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/(?P<order_id>\d+)', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_order_tracking' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/(?P<order_id>\d+)', [
+			'methods' => 'DELETE',
+			'callback' => [ $this, 'delete_order_tracking' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/bulk', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'bulk_update_tracking' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/settings', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_tracking_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/settings', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_tracking_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/public-lookup', [
+			'methods' => [ 'GET', 'POST' ],
+			'callback' => [ $this, 'public_tracking_lookup' ],
+			'permission_callback' => '__return_true',
+		]);
+
+		// Printing endpoints
+		register_rest_route( self::NAMESPACE, '/print/(?P<order_id>\d+)', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_order_print' ],
+			'permission_callback' => [ $this, 'check_print_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/print/bulk', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'bulk_order_print' ],
+			'permission_callback' => [ $this, 'check_print_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/print/settings', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_print_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/print/settings', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'update_print_settings' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/print/preview', [
+			'methods' => 'POST',
+			'callback' => [ $this, 'preview_print_document' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
 		]);
 
 		// Bulk operations endpoints
@@ -1733,11 +1858,29 @@ class SHOPEX_RestApiController {
 			$total_order_ids = wc_get_orders( $count_args );
 			$total = is_array( $total_order_ids ) ? count( $total_order_ids ) : 0;
 
+			if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+				require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+			}
+
 			$formatted_orders = [];
 			if ( is_array( $orders ) ) {
 				foreach ( $orders as $order ) {
 					// Since we're already filtering by type='shop_order', we don't need to check again
 					if ( $order && is_object( $order ) ) {
+						$shipment = \SHOPEX\Shipping\SHOPEX_Shipment::primary( $order );
+						$tracking = null;
+						if ( ! empty( $shipment['tracking_number'] ) ) {
+							$tracking = [
+								'carrier'         => $shipment['carrier'] ?? '',
+								'carrier_slug'    => $shipment['carrier'] ?? '',
+								'carrier_name'    => \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment ),
+								'tracking_number' => $shipment['tracking_number'],
+								'tracking_url'    => \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment ),
+								'ship_date'       => $shipment['ship_date'] ?? '',
+								'date_shipped'    => $shipment['ship_date'] ?? '',
+							];
+						}
+
 						$formatted_orders[] = [
 							'id' => $order->get_id(),
 							'number' => $order->get_order_number(),
@@ -1750,6 +1893,7 @@ class SHOPEX_RestApiController {
 								'email' => $order->get_billing_email(),
 							],
 							'items_count' => $order->get_item_count(),
+							'tracking' => $tracking,
 						];
 					}
 				}
@@ -4232,13 +4376,13 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_orders_permission( $request ) {
-		// For debugging, let's be more permissive and log the check
 		$can_manage_wc = current_user_can( 'manage_woocommerce' );
 		$can_edit_orders = current_user_can( 'edit_shop_orders' );
 		$can_manage_options = current_user_can( 'manage_options' );
+		$can_se_view_orders = current_user_can( 'se_view_orders' );
 		$is_logged_in = is_user_logged_in();
 
-		return $is_logged_in && ( $can_manage_wc || $can_edit_orders || $can_manage_options );
+		return $is_logged_in && ( $can_manage_wc || $can_edit_orders || $can_manage_options || $can_se_view_orders );
 	}
 
 	/**
@@ -4248,7 +4392,7 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_products_permission( $request ) {
-		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' ) );
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' ) || current_user_can( 'se_view_products' ) );
 	}
 
 	public function check_manage_woocommerce_permission( $request ) {
@@ -4274,7 +4418,7 @@ class SHOPEX_RestApiController {
 	 */
 	public function check_manage_settings_permission( $request ) {
 		// Check user capability
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'se_manage_settings' ) && ! current_user_can( 'se_full_access' ) && ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_shop_explorer' ) ) {
 			return false;
 		}
 
@@ -4288,7 +4432,7 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_manage_orders_permission( $request ) {
-		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) || current_user_can( 'manage_options' ) );
+		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) || current_user_can( 'manage_options' ) || current_user_can( 'se_edit_orders' ) );
 	}
 
 	/**
@@ -4470,11 +4614,17 @@ class SHOPEX_RestApiController {
 		];
 
 		if ( in_array( $role_slug, $fixed_roles, true ) ) {
-			return new \WP_Error(
-				'fixed_role',
-				__( 'Cannot modify capabilities of fixed Shop Explorer roles', 'shop-explorer' ),
-				[ 'status' => 403 ]
-			);
+			if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+				require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+			}
+			$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+			$saved = $role_manager->save_role_override( $role_slug, $capabilities );
+
+			return rest_ensure_response( [
+				'success'      => (bool) $saved,
+				'message'      => __( 'Role capabilities overridden successfully', 'shop-explorer' ),
+				'has_override' => true,
+			] );
 		}
 
 		// Update each capability
@@ -4583,6 +4733,124 @@ class SHOPEX_RestApiController {
 	}
 
 	/**
+	 * Get login redirect settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function get_login_redirect_settings( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$settings = \SHOPEXPLORER\Modules\SHOPEX_RoleManager::get_login_redirect_settings();
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'settings' => $settings,
+		] );
+	}
+
+	/**
+	 * Update login redirect settings
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function update_login_redirect_settings( $request ) {
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$data = $request->get_json_params();
+		if ( ! is_array( $data ) ) {
+			$data = [];
+		}
+
+		$sanitized = [];
+		if ( isset( $data['enabled'] ) ) {
+			$sanitized['enabled'] = (bool) $data['enabled'];
+		}
+		if ( isset( $data['disabled_for'] ) && is_array( $data['disabled_for'] ) ) {
+			$sanitized['disabled_for'] = array_values( array_filter( array_map( 'sanitize_key', $data['disabled_for'] ) ) );
+		}
+		if ( isset( $data['exempt_roles'] ) && is_array( $data['exempt_roles'] ) ) {
+			$sanitized['exempt_roles'] = array_values( array_filter( array_map( 'sanitize_key', $data['exempt_roles'] ) ) );
+		}
+
+		$updated = \SHOPEXPLORER\Modules\SHOPEX_RoleManager::update_login_redirect_settings( $sanitized );
+
+		return rest_ensure_response( [
+			'success'  => (bool) $updated,
+			'message'  => __( 'Login redirect settings updated successfully', 'shop-explorer' ),
+			'settings' => \SHOPEXPLORER\Modules\SHOPEX_RoleManager::get_login_redirect_settings(),
+		] );
+	}
+
+	/**
+	 * Save fixed role capability override
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function save_role_override( $request ) {
+		$role_slug    = sanitize_key( $request->get_param( 'slug' ) );
+		$capabilities = $request->get_param( 'capabilities' );
+
+		if ( ! $role_slug || ! is_array( $capabilities ) ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'Role slug and capabilities array are required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		$saved = $role_manager->save_role_override( $role_slug, $capabilities );
+
+		return rest_ensure_response( [
+			'success'      => (bool) $saved,
+			'message'      => __( 'Role override saved successfully', 'shop-explorer' ),
+			'has_override' => true,
+		] );
+	}
+
+	/**
+	 * Reset fixed role override to defaults
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function reset_role_override( $request ) {
+		$role_slug = sanitize_key( $request->get_param( 'slug' ) );
+
+		if ( ! $role_slug ) {
+			return new \WP_Error(
+				'invalid_params',
+				__( 'Role slug is required', 'shop-explorer' ),
+				[ 'status' => 400 ]
+			);
+		}
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
+		}
+
+		$role_manager = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
+		$saved = $role_manager->reset_role_override( $role_slug );
+
+		return rest_ensure_response( [
+			'success'      => (bool) $saved,
+			'message'      => __( 'Role reset to defaults successfully', 'shop-explorer' ),
+			'has_override' => false,
+		] );
+	}
+
+	/**
 	 * Update user role
 	 *
 	 * @param \WP_REST_Request $request Request object
@@ -4656,7 +4924,7 @@ class SHOPEX_RestApiController {
 			'can_backend'     => $role_manager->user_can_access_backend( $user_id ),
 			'can_frontend'    => $role_manager->user_can_access_frontend( $user_id ),
 			'has_se_role'     => $role_manager->user_has_se_role( $user_id ),
-			'is_admin'        => in_array( 'administrator', $user->roles, true ),
+			'is_admin'        => in_array( 'administrator', (array) $user->roles, true ) || in_array( 'se_store_owner', (array) $user->roles, true ),
 		] );
 	}
 
@@ -4666,7 +4934,7 @@ class SHOPEX_RestApiController {
 	 * @return bool
 	 */
 	public function check_manage_users_permission() {
-		return current_user_can( 'edit_users' ) || current_user_can( 'manage_shop_explorer' );
+		return current_user_can( 'edit_users' ) || current_user_can( 'manage_shop_explorer' ) || current_user_can( 'manage_options' ) || current_user_can( 'se_full_access' );
 	}
 
 	/**
@@ -5028,6 +5296,391 @@ class SHOPEX_RestApiController {
 			'success'   => true,
 			'templates' => $templates,
 		] );
+	}
+
+	/**
+	 * Preview invoice HTML using unified renderer
+	 *
+	 * @param \WP_REST_Request $request Request object
+	 * @return \WP_REST_Response
+	 */
+	public function preview_invoice( $request ) {
+		$params = $request->get_json_params() ?: [];
+
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceRenderer' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
+		}
+
+		$template = $params['template'] ?? 'minimal';
+		$html = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $params, false );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'html'    => $html,
+		] );
+	}
+
+	/**
+	 * Permission check for tracking features.
+	 */
+	public function check_tracking_permission( $request ) {
+		return current_user_can( 'se_shipping_tracking' ) || current_user_can( 'manage_woocommerce' );
+	}
+
+	/**
+	 * Permission check for printing features.
+	 */
+	public function check_print_permission( $request ) {
+		return current_user_can( 'se_print_documents' ) || current_user_can( 'manage_woocommerce' );
+	}
+
+	/**
+	 * Get list of enabled carriers for tracking.
+	 */
+	public function get_tracking_carriers( $request ) {
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_CarrierRegistry' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_CarrierRegistry.php';
+		}
+
+		return rest_ensure_response([
+			'success'  => true,
+			'carriers' => \SHOPEX\Shipping\SHOPEX_CarrierRegistry::enabled(),
+			'all'      => \SHOPEX\Shipping\SHOPEX_CarrierRegistry::list(),
+		]);
+	}
+
+	/**
+	 * Get tracking info for an order.
+	 */
+	public function get_order_tracking( $request ) {
+		$order_id = absint( $request->get_param( 'order_id' ) );
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'order_not_found', __( 'Order not found.', 'shop-explorer' ), [ 'status' => 404 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		$shipment      = \SHOPEX\Shipping\SHOPEX_Shipment::primary( $order );
+		$all_shipments = \SHOPEX\Shipping\SHOPEX_Shipment::get_all( $order );
+		$carrier_label = \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment );
+		$tracking_url  = \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment );
+
+		$tracking = ! empty( $shipment['tracking_number'] ) ? [
+			'carrier'         => $shipment['carrier'] ?? '',
+			'carrier_slug'    => $shipment['carrier'] ?? '',
+			'carrier_name'    => $carrier_label ?: ( $shipment['carrier_name'] ?? '' ),
+			'tracking_number' => $shipment['tracking_number'] ?? '',
+			'tracking_url'    => $tracking_url,
+			'ship_date'       => $shipment['ship_date'] ?? '',
+			'date_shipped'    => $shipment['ship_date'] ?? '',
+		] : null;
+
+		return rest_ensure_response([
+			'success'       => true,
+			'shipment'      => $tracking ?: $shipment,
+			'shipments'     => $all_shipments,
+			'tracking'      => $tracking,
+			'carrier_label' => $carrier_label,
+			'tracking_url'  => $tracking_url,
+		]);
+	}
+
+	/**
+	 * Update tracking info for an order.
+	 */
+	public function update_order_tracking( $request ) {
+		$order_id = absint( $request->get_param( 'order_id' ) );
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'order_not_found', __( 'Order not found.', 'shop-explorer' ), [ 'status' => 404 ] );
+		}
+
+		$params = $request->get_json_params() ?: [];
+		$tracking_number = sanitize_text_field( $params['tracking_number'] ?? '' );
+		if ( empty( $tracking_number ) ) {
+			return new \WP_Error( 'invalid_data', __( 'Tracking number is required.', 'shop-explorer' ), [ 'status' => 400 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		$saved = \SHOPEX\Shipping\SHOPEX_Shipment::save( $order, $params, 0 );
+		if ( ! $saved ) {
+			return new \WP_Error( 'save_failed', __( 'Could not save tracking info.', 'shop-explorer' ), [ 'status' => 500 ] );
+		}
+
+		$shipment      = \SHOPEX\Shipping\SHOPEX_Shipment::primary( $order );
+		$all_shipments = \SHOPEX\Shipping\SHOPEX_Shipment::get_all( $order );
+		$carrier_label = \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment );
+		$tracking_url  = \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment );
+
+		$tracking = ! empty( $shipment['tracking_number'] ) ? [
+			'carrier'         => $shipment['carrier'] ?? '',
+			'carrier_slug'    => $shipment['carrier'] ?? '',
+			'carrier_name'    => $carrier_label ?: ( $shipment['carrier_name'] ?? '' ),
+			'tracking_number' => $shipment['tracking_number'] ?? '',
+			'tracking_url'    => $tracking_url,
+			'ship_date'       => $shipment['ship_date'] ?? '',
+			'date_shipped'    => $shipment['ship_date'] ?? '',
+		] : null;
+
+		return rest_ensure_response([
+			'success'       => true,
+			'message'       => __( 'Tracking updated successfully.', 'shop-explorer' ),
+			'shipment'      => $tracking ?: $shipment,
+			'shipments'     => $all_shipments,
+			'tracking'      => $tracking,
+			'carrier_label' => $carrier_label,
+			'tracking_url'  => $tracking_url,
+		]);
+	}
+
+	/**
+	 * Delete tracking info for an order.
+	 */
+	public function delete_order_tracking( $request ) {
+		$order_id = absint( $request->get_param( 'order_id' ) );
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'order_not_found', __( 'Order not found.', 'shop-explorer' ), [ 'status' => 404 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		\SHOPEX\Shipping\SHOPEX_Shipment::delete( $order, 0 );
+		return rest_ensure_response([
+			'success' => true,
+			'message' => __( 'Tracking deleted successfully.', 'shop-explorer' ),
+		]);
+	}
+
+	/**
+	 * Bulk update tracking for multiple orders.
+	 */
+	public function bulk_update_tracking( $request ) {
+		$params = $request->get_json_params() ?: [];
+		$carrier = sanitize_text_field( $params['carrier'] ?? '' );
+		$carrier_name = sanitize_text_field( $params['carrier_name'] ?? '' );
+		$tracking_url = esc_url_raw( $params['tracking_url'] ?? '' );
+		$ship_date = sanitize_text_field( $params['ship_date'] ?? current_time( 'Y-m-d' ) );
+		$rows = isset( $params['rows'] ) && is_array( $params['rows'] ) ? $params['rows'] : [];
+
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		$success_ids = [];
+		$errors = [];
+
+		foreach ( $rows as $row ) {
+			$order_id = absint( $row['order_id'] ?? 0 );
+			$num = sanitize_text_field( $row['tracking_number'] ?? '' );
+			if ( empty( $num ) || ! $order_id ) {
+				continue;
+			}
+
+			$order = wc_get_order( $order_id );
+			if ( ! $order ) {
+				$errors[] = [ 'order_id' => $order_id, 'message' => __( 'Order not found.', 'shop-explorer' ) ];
+				continue;
+			}
+
+			$saved = \SHOPEX\Shipping\SHOPEX_Shipment::save( $order, [
+				'carrier'         => $carrier,
+				'carrier_name'    => $carrier_name,
+				'tracking_number' => $num,
+				'tracking_url'    => $tracking_url,
+				'ship_date'       => $ship_date,
+			], 0 );
+
+			if ( $saved ) {
+				$success_ids[] = $order_id;
+			} else {
+				$errors[] = [ 'order_id' => $order_id, 'message' => __( 'Could not save tracking.', 'shop-explorer' ) ];
+			}
+		}
+
+		return rest_ensure_response([
+			'success'     => true,
+			'success_ids' => $success_ids,
+			'errors'      => $errors,
+		]);
+	}
+
+	/**
+	 * Get tracking settings.
+	 */
+	public function get_tracking_settings( $request ) {
+		$settings = get_option( 'shopex_tracking_settings', [] );
+		return rest_ensure_response([
+			'success'  => true,
+			'settings' => $settings,
+		]);
+	}
+
+	/**
+	 * Update tracking settings.
+	 */
+	public function update_tracking_settings( $request ) {
+		$params = $request->get_json_params() ?: [];
+		$current = get_option( 'shopex_tracking_settings', [] );
+		$updated = array_merge( $current, $params );
+		update_option( 'shopex_tracking_settings', $updated );
+
+		return rest_ensure_response([
+			'success'  => true,
+			'message'  => __( 'Tracking settings saved.', 'shop-explorer' ),
+			'settings' => $updated,
+		]);
+	}
+
+	/**
+	 * Public tracking lookup by Order ID and Billing Email (zero authentication required).
+	 */
+	public function public_tracking_lookup( $request ) {
+		$order_id = absint( $request->get_param( 'order_id' ) );
+		$email    = sanitize_email( trim( $request->get_param( 'email' ) ?? '' ) );
+
+		if ( ! $order_id || empty( $email ) ) {
+			return new \WP_Error( 'invalid_data', __( 'Please enter both your Order ID and billing email address.', 'shop-explorer' ), [ 'status' => 400 ] );
+		}
+
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'order_not_found', __( 'No order found matching the provided details.', 'shop-explorer' ), [ 'status' => 404 ] );
+		}
+
+		if ( strtolower( trim( $order->get_billing_email() ) ) !== strtolower( $email ) ) {
+			return new \WP_Error( 'permission_denied', __( 'Billing email does not match order records.', 'shop-explorer' ), [ 'status' => 403 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		$shipments = \SHOPEX\Shipping\SHOPEX_Shipment::get_all( $order_id );
+		$status    = $order->get_status();
+
+		return rest_ensure_response([
+			'success'            => true,
+			'order_id'           => $order->get_id(),
+			'order_number'       => $order->get_order_number(),
+			'order_status'       => $status,
+			'order_status_label' => wc_get_order_status_name( $status ),
+			'date_created'       => $order->get_date_created() ? $order->get_date_created()->date_i18n( get_option( 'date_format' ) ) : '',
+			'shipments'          => $shipments,
+		]);
+	}
+
+	/**
+	 * Render single order print document HTML.
+	 */
+	public function get_order_print( $request ) {
+		$order_id = absint( $request->get_param( 'order_id' ) );
+		$doc_type = sanitize_key( $request->get_param( 'doc_type' ) ?: 'order_sheet' );
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new \WP_Error( 'order_not_found', __( 'Order not found.', 'shop-explorer' ), [ 'status' => 404 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Printing\\SHOPEX_DocumentRenderer' ) ) {
+			require_once SHOPEX_PATH . 'inc/Printing/SHOPEX_DocumentRenderer.php';
+		}
+
+		$settings = get_option( 'shopex_print_settings', [] );
+		$html = \SHOPEX\Printing\SHOPEX_DocumentRenderer::render( $doc_type, $order, $settings, true );
+
+		return rest_ensure_response([
+			'success' => true,
+			'html'    => $html,
+		]);
+	}
+
+	/**
+	 * Bulk render print documents.
+	 */
+	public function bulk_order_print( $request ) {
+		$params = $request->get_json_params() ?: [];
+		$doc_type = sanitize_key( $params['doc_type'] ?? 'order_sheet' );
+		$order_ids = array_filter( array_map( 'absint', (array) ( $params['order_ids'] ?? [] ) ) );
+
+		if ( empty( $order_ids ) ) {
+			return new \WP_Error( 'invalid_data', __( 'No order IDs provided.', 'shop-explorer' ), [ 'status' => 400 ] );
+		}
+
+		if ( ! class_exists( 'SHOPEX\\Printing\\SHOPEX_DocumentRenderer' ) ) {
+			require_once SHOPEX_PATH . 'inc/Printing/SHOPEX_DocumentRenderer.php';
+		}
+
+		$settings = get_option( 'shopex_print_settings', [] );
+		$sheets = '';
+
+		foreach ( $order_ids as $id ) {
+			$order = wc_get_order( $id );
+			if ( $order ) {
+				$sheets .= \SHOPEX\Printing\SHOPEX_DocumentRenderer::render( $doc_type, $order, $settings, false );
+			}
+		}
+
+		$title = 'packing_slip' === $doc_type ? __( 'Packing Slips', 'shop-explorer' ) : __( 'Order Sheets', 'shop-explorer' );
+		$full_html = \SHOPEX\Printing\SHOPEX_DocumentRenderer::wrap_html_document( $title, $sheets, $settings['paper_size'] ?? 'A4' );
+
+		return rest_ensure_response([
+			'success' => true,
+			'html'    => $full_html,
+		]);
+	}
+
+	/**
+	 * Get print settings.
+	 */
+	public function get_print_settings( $request ) {
+		$settings = get_option( 'shopex_print_settings', [] );
+		return rest_ensure_response([
+			'success'  => true,
+			'settings' => $settings,
+		]);
+	}
+
+	/**
+	 * Update print settings.
+	 */
+	public function update_print_settings( $request ) {
+		$params = $request->get_json_params() ?: [];
+		$current = get_option( 'shopex_print_settings', [] );
+		$updated = array_merge( $current, $params );
+		update_option( 'shopex_print_settings', $updated );
+
+		return rest_ensure_response([
+			'success'  => true,
+			'message'  => __( 'Print settings saved.', 'shop-explorer' ),
+			'settings' => $updated,
+		]);
+	}
+
+	/**
+	 * Preview print document with sample data.
+	 */
+	public function preview_print_document( $request ) {
+		$params = $request->get_json_params() ?: [];
+		$doc_type = sanitize_key( $params['doc_type'] ?? 'order_sheet' );
+
+		if ( ! class_exists( 'SHOPEX\\Printing\\SHOPEX_DocumentRenderer' ) ) {
+			require_once SHOPEX_PATH . 'inc/Printing/SHOPEX_DocumentRenderer.php';
+		}
+
+		$html = \SHOPEX\Printing\SHOPEX_DocumentRenderer::render( $doc_type, [], $params, true );
+
+		return rest_ensure_response([
+			'success' => true,
+			'html'    => $html,
+		]);
 	}
 
 	/**
@@ -6348,9 +7001,11 @@ class SHOPEX_RestApiController {
 			$formatted_statuses = [];
 
 			foreach ( $statuses as $status => $label ) {
+				$clean_status = str_replace( 'wc-', '', $status );
 				$formatted_statuses[] = [
-					'value' => str_replace( 'wc-', '', $status ),
-					'label' => $label,
+					'value'  => $clean_status,
+					'status' => $clean_status,
+					'label'  => $label,
 				];
 			}
 
@@ -7065,6 +7720,24 @@ class SHOPEX_RestApiController {
 		$discount_type = $order->get_meta( '_custom_discount_type' );
 		$discount_amount = $order->get_meta( '_custom_discount_amount' );
 
+		// Attach shipment tracking data if present
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+		$shipment = \SHOPEX\Shipping\SHOPEX_Shipment::primary( $order );
+		$tracking = null;
+		if ( ! empty( $shipment['tracking_number'] ) ) {
+			$tracking = [
+				'carrier'         => $shipment['carrier'] ?? '',
+				'carrier_slug'    => $shipment['carrier'] ?? '',
+				'carrier_name'    => \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment ),
+				'tracking_number' => $shipment['tracking_number'],
+				'tracking_url'    => \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment ),
+				'ship_date'       => $shipment['ship_date'] ?? '',
+				'date_shipped'    => $shipment['ship_date'] ?? '',
+			];
+		}
+
 		return [
 			'id' => $order->get_id(),
 			'number' => $order->get_order_number(),
@@ -7119,6 +7792,7 @@ class SHOPEX_RestApiController {
 			'shipping_lines' => $shipping_lines,
 			'tax_lines' => $tax_lines,
 			'meta_data' => $order->get_meta_data(),
+			'tracking' => $tracking,
 		];
 	}
 
@@ -8792,6 +9466,12 @@ class SHOPEX_RestApiController {
 					'enabled' => false,
 				],
 				'analytics_management' => [
+					'enabled' => false,
+				],
+				'shipping_management' => [
+					'enabled' => false,
+				],
+				'printing_management' => [
 					'enabled' => false,
 				],
 			]);
@@ -11600,6 +12280,6 @@ class SHOPEX_RestApiController {
 			], 500 );
 		}
 	}
-
 }
+
 

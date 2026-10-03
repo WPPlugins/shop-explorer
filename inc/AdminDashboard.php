@@ -92,9 +92,33 @@ class SHOPEX_AdminDashboard {
 			];
 
 			$submenu['shop-explorer'][] = [
+				__( '🎟️ Coupons', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/coupons',
+			];
+
+			$submenu['shop-explorer'][] = [
 				__( '📈 WooAnalytics', 'shop-explorer' ),
 				'manage_woocommerce',
 				'admin.php?page=shop-explorer#/woo-analytics',
+			];
+
+			$submenu['shop-explorer'][] = [
+				__( '📊 Customer Analytics', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/customer-analytics',
+			];
+
+			$submenu['shop-explorer'][] = [
+				__( '🚚 Shipping & Tracking', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/shipping',
+			];
+
+			$submenu['shop-explorer'][] = [
+				__( '🖨️ Order Printing', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/printing',
 			];
 
 			$submenu['shop-explorer'][] = [
@@ -207,18 +231,31 @@ class SHOPEX_AdminDashboard {
 
 		// Get current user data (same format as Enqueue.php)
 		$current_user = wp_get_current_user();
+		$se_caps = class_exists( '\SHOPEXPLORER\Modules\SHOPEX_RoleManager' )
+			? \SHOPEXPLORER\Modules\SHOPEX_RoleManager::all_se_capabilities()
+			: [];
+		$capabilities = [
+			'manage_woocommerce' => current_user_can( 'manage_woocommerce' ),
+			'manage_options'     => current_user_can( 'manage_options' ),
+			'edit_shop_orders'   => current_user_can( 'edit_shop_orders' ),
+			'edit_products'      => current_user_can( 'edit_products' ),
+		];
+		foreach ( $se_caps as $cap ) {
+			$capabilities[ $cap ] = current_user_can( $cap );
+		}
+
+		$redirect_settings = class_exists( '\SHOPEXPLORER\Modules\SHOPEX_RoleManager' )
+			? \SHOPEXPLORER\Modules\SHOPEX_RoleManager::get_login_redirect_settings()
+			: [ 'enabled' => true, 'exempt_roles' => [], 'disabled_for' => [] ];
+
 		$user_data = [
-			'id' => $current_user->ID,
-			'name' => $current_user->display_name,
-			'email' => $current_user->user_email,
-			'login' => $current_user->user_login,
-			'roles' => $current_user->roles,
-			'capabilities' => [
-				'manage_woocommerce' => current_user_can( 'manage_woocommerce' ),
-				'manage_options' => current_user_can( 'manage_options' ),
-				'edit_shop_orders' => current_user_can( 'edit_shop_orders' ),
-				'edit_products' => current_user_can( 'edit_products' ),
-			],
+			'id'                    => $current_user->ID,
+			'name'                  => $current_user->display_name,
+			'email'                 => $current_user->user_email,
+			'login'                 => $current_user->user_login,
+			'roles'                 => $current_user->roles,
+			'capabilities'          => $capabilities,
+			'loginRedirectSettings' => $redirect_settings,
 		];
 
 		// Get database instance and pro status
@@ -241,6 +278,9 @@ class SHOPEX_AdminDashboard {
 				'createBrand' => wp_create_nonce( 'shopex_create_brand' ),
 			],
 			'adminUrl' => admin_url(),
+			'adminPostUrl' => admin_url( 'admin-post.php' ),
+			'printNonce' => wp_create_nonce( 'shopex_print_nonce_action' ),
+			'trackingNonce' => wp_create_nonce( 'shopex_tracking_nonce' ),
 			'currentUser' => $user_data,
 			'settings' => $current_settings,
 			'logoutUrl' => wp_logout_url(),
@@ -270,6 +310,9 @@ class SHOPEX_AdminDashboard {
 		
 		// Also create shopLocalizer for backward compatibility with existing components like WooAnalytics
 		wp_localize_script( 'shop-explorer-app', 'shopLocalizer', $localization_data );
+
+		// Localize shopex_admin_vars for print and tracking actions
+		wp_localize_script( 'shop-explorer-app', 'shopex_admin_vars', $localization_data );
 	}
 
 

@@ -80,6 +80,13 @@ class SHOPEX_OrderDataModel {
 	public $last_modified;
 
 	/**
+	 * Shipment tracking data
+	 *
+	 * @var array|null
+	 */
+	public $tracking;
+
+	/**
 	 * Valid order statuses
 	 *
 	 * @var array
@@ -117,6 +124,7 @@ class SHOPEX_OrderDataModel {
 		$this->custom_fields = $this->sanitize_custom_fields( $data['custom_fields'] ?? [] );
 		$this->sync_status = isset( $data['sync_status'] ) ? sanitize_text_field( $data['sync_status'] ) : 'pending';
 		$this->last_modified = isset( $data['last_modified'] ) ? sanitize_text_field( $data['last_modified'] ) : current_time( 'mysql' );
+		$this->tracking = $data['tracking'] ?? null;
 	}
 
 	/**
@@ -193,6 +201,7 @@ class SHOPEX_OrderDataModel {
 			'custom_fields' => $this->custom_fields,
 			'sync_status' => $this->sync_status,
 			'last_modified' => $this->last_modified,
+			'tracking' => $this->tracking,
 		];
 	}
 
@@ -262,6 +271,20 @@ class SHOPEX_OrderDataModel {
 			$meta_data = $meta->get_data();
 			if ( ! empty( $meta_data['key'] ) && strpos( $meta_data['key'], '_' ) !== 0 ) {
 				$data['custom_fields'][ $meta_data['key'] ] = $meta_data['value'];
+			}
+		}
+
+		// Attach shipment tracking data if present
+		if ( class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			$shipment = \SHOPEX\Shipping\SHOPEX_Shipment::primary( $order->get_id() );
+			if ( $shipment && ! empty( $shipment['tracking_number'] ) ) {
+				$data['tracking'] = [
+					'carrier'         => $shipment['carrier'] ?? '',
+					'carrier_name'    => \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment ),
+					'tracking_number' => $shipment['tracking_number'],
+					'tracking_url'    => \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment ),
+					'ship_date'       => $shipment['ship_date'] ?? '',
+				];
 			}
 		}
 
