@@ -2,7 +2,7 @@
 /**
  * Invoice Renderer Module
  *
- * Unified, mPDF-safe HTML invoice renderer for all 6 templates:
+ * Unified HTML invoice renderer for all 6 templates:
  * minimal, modern, classic, corporate, premium, elegant.
  *
  * @package SHOPEXPLORER\Modules
@@ -22,32 +22,32 @@ class SHOPEX_InvoiceRenderer {
 	 *
 	 * @param string $template Template slug
 	 * @param array  $data Invoice data
-	 * @param bool   $is_pdf Whether this is rendering for mPDF
+	 * @param bool   $is_print_view Whether this is rendering for browser print view
 	 * @return string Complete HTML document
 	 */
-	public static function render( string $template, array $data, bool $is_pdf = false ): string {
+	public static function render( string $template, array $data, bool $is_print_view = false ): string {
 		$template = str_replace( '-pro', '', strtolower( trim( $template ) ) );
 		$valid_templates = [ 'minimal', 'modern', 'classic', 'corporate', 'premium', 'elegant' ];
 		if ( ! in_array( $template, $valid_templates, true ) ) {
 			$template = 'minimal';
 		}
 
-		$normalized = self::normalize_data( $data, $is_pdf );
+		$normalized = self::normalize_data( $data, $is_print_view );
 
 		switch ( $template ) {
 			case 'modern':
-				return self::render_modern( $normalized, $is_pdf );
+				return self::render_modern( $normalized, $is_print_view );
 			case 'classic':
-				return self::render_classic( $normalized, $is_pdf );
+				return self::render_classic( $normalized, $is_print_view );
 			case 'corporate':
-				return self::render_corporate( $normalized, $is_pdf );
+				return self::render_corporate( $normalized, $is_print_view );
 			case 'premium':
-				return self::render_premium( $normalized, $is_pdf );
+				return self::render_premium( $normalized, $is_print_view );
 			case 'elegant':
-				return self::render_elegant( $normalized, $is_pdf );
+				return self::render_elegant( $normalized, $is_print_view );
 			case 'minimal':
 			default:
-				return self::render_minimal( $normalized, $is_pdf );
+				return self::render_minimal( $normalized, $is_print_view );
 		}
 	}
 
@@ -55,28 +55,15 @@ class SHOPEX_InvoiceRenderer {
 	 * Normalize data from WooCommerce order or mock preview data
 	 *
 	 * @param array $data Raw data
-	 * @param bool  $is_pdf Whether rendering for PDF
+	 * @param bool  $is_print_view Whether rendering for browser print view
 	 * @return array Normalized data
 	 */
-	public static function normalize_data( array $data, bool $is_pdf = false ): array {
+	public static function normalize_data( array $data, bool $is_print_view = false ): array {
 		$order = $data['order'] ?? null;
-		$upload_dir = wp_upload_dir();
 
 		// Company Logo resolution
 		$company_logo = $data['company_logo'] ?? '';
-		$logo_src = '';
-		if ( ! empty( $company_logo ) ) {
-			if ( $is_pdf ) {
-				$logo_path = self::resolve_local_image_path( $company_logo );
-				if ( $logo_path && file_exists( $logo_path ) ) {
-					$logo_src = $logo_path;
-				} elseif ( filter_var( $company_logo, FILTER_VALIDATE_URL ) ) {
-					$logo_src = $company_logo;
-				}
-			} else {
-				$logo_src = $company_logo;
-			}
-		}
+		$logo_src = ! empty( $company_logo ) ? $company_logo : '';
 
 		$currency = '$';
 		if ( $order instanceof \WC_Order ) {
@@ -91,22 +78,9 @@ class SHOPEX_InvoiceRenderer {
 				$img_src = '';
 				if ( $product && $product->get_image_id() ) {
 					$img_id = $product->get_image_id();
-					if ( $is_pdf ) {
-						$file_path = get_attached_file( $img_id );
-						if ( $file_path && file_exists( $file_path ) ) {
-							$img_src = $file_path;
-						} else {
-							$thumb_url = wp_get_attachment_image_url( $img_id, 'thumbnail' );
-							$local = self::resolve_local_image_path( $thumb_url );
-							if ( $local && file_exists( $local ) ) {
-								$img_src = $local;
-							}
-						}
-					} else {
-						$thumb_url = wp_get_attachment_image_url( $img_id, 'thumbnail' );
-						if ( $thumb_url ) {
-							$img_src = $thumb_url;
-						}
+					$thumb_url = wp_get_attachment_image_url( $img_id, 'thumbnail' );
+					if ( $thumb_url ) {
+						$img_src = $thumb_url;
 					}
 				}
 
@@ -487,7 +461,7 @@ class SHOPEX_InvoiceRenderer {
 	 * 1. Minimal Template:
 	 * Logo top left, meta top right, plain INVOICE title below, thin divider lines.
 	 */
-	public static function render_minimal( array $d, bool $is_pdf = false ): string {
+	public static function render_minimal( array $d, bool $is_print_view = false ): string {
 		$logo_html = '';
 		if ( $d['show_company_logo'] && ! empty( $d['logo_src'] ) ) {
 			$logo_html = '<img src="' . esc_attr( $d['logo_src'] ) . '" style="max-width: 150px; max-height: 60px; display: block; margin-bottom: 10px;">';
@@ -522,14 +496,14 @@ class SHOPEX_InvoiceRenderer {
 		$totals = self::render_totals_table( $d, $d['color_text'] );
 		$footer = self::render_footer_notes( $d );
 
-		return self::wrap_document( 'Minimal', $d['color_text'], $header . $addresses . $items . $totals . $footer );
+		return self::wrap_document( 'Minimal', $d['color_text'], $header . $addresses . $items . $totals . $footer, '', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
 	 * 2. Modern Template:
 	 * Gradient/solid header band with logo and title on the left and meta on the right, rounded From and Bill To card.
 	 */
-	public static function render_modern( array $d, bool $is_pdf = false ): string {
+	public static function render_modern( array $d, bool $is_print_view = false ): string {
 		$logo_html = '';
 		if ( $d['show_company_logo'] && ! empty( $d['logo_src'] ) ) {
 			$logo_html = '<img src="' . esc_attr( $d['logo_src'] ) . '" style="max-width: 120px; max-height: 50px; background: #ffffff; padding: 5px; border-radius: 4px; display: inline-block; vertical-align: middle; margin-right: 12px;">';
@@ -569,14 +543,14 @@ class SHOPEX_InvoiceRenderer {
 		$totals = self::render_totals_table( $d, $d['color_primary'], 'background: #f8f9fa; padding: 15px; border-radius: 6px;' );
 		$footer = self::render_footer_notes( $d, $d['color_accent'] );
 
-		return self::wrap_document( 'Modern', $d['color_text'], $header . $addresses . $items . $totals . $footer );
+		return self::wrap_document( 'Modern', $d['color_text'], $header . $addresses . $items . $totals . $footer, '', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
 	 * 3. Classic Template:
 	 * Centered logo, centered title and meta, bordered page, From and Bill To in two boxed columns.
 	 */
-	public static function render_classic( array $d, bool $is_pdf = false ): string {
+	public static function render_classic( array $d, bool $is_print_view = false ): string {
 		$logo_html = '';
 		if ( $d['show_company_logo'] && ! empty( $d['logo_src'] ) ) {
 			$logo_html = '<div style="text-align: center; margin-bottom: 12px;"><img src="' . esc_attr( $d['logo_src'] ) . '" style="max-width: 160px; max-height: 65px; display: inline-block;"></div>';
@@ -605,7 +579,7 @@ class SHOPEX_InvoiceRenderer {
 		$footer = self::render_footer_notes( $d );
 
 		$content = '<div style="border: 2px solid ' . esc_attr( $d['color_primary'] ) . '; padding: 25px;">' . $header . $addresses . $items . $totals . $footer . '</div>';
-		return self::wrap_document( 'Classic', $d['color_text'], $content, 'font-family: Georgia, serif;' );
+		return self::wrap_document( 'Classic', $d['color_text'], $content, 'font-family: Georgia, serif;', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
@@ -613,7 +587,7 @@ class SHOPEX_InvoiceRenderer {
 	 * Solid color header band with logo and store name on the left, INVOICE title and meta on the right,
 	 * underlined From and Bill To headings, totals in a side accent box.
 	 */
-	public static function render_corporate( array $d, bool $is_pdf = false ): string {
+	public static function render_corporate( array $d, bool $is_print_view = false ): string {
 		$logo_html = '';
 		if ( $d['show_company_logo'] && ! empty( $d['logo_src'] ) ) {
 			$logo_html = '<img src="' . esc_attr( $d['logo_src'] ) . '" style="max-width: 110px; max-height: 50px; background: #ffffff; padding: 6px; border-radius: 4px; display: inline-block; vertical-align: middle; margin-right: 12px;">';
@@ -654,7 +628,7 @@ class SHOPEX_InvoiceRenderer {
 		$totals = self::render_totals_table( $d, $d['color_primary'], 'background: #f5f5f5; padding: 15px; border-left: 4px solid ' . esc_attr( $d['color_primary'] ) . ';' );
 		$footer = self::render_footer_notes( $d );
 
-		return self::wrap_document( 'Corporate', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Arial, sans-serif;' );
+		return self::wrap_document( 'Corporate', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Arial, sans-serif;', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
@@ -662,7 +636,7 @@ class SHOPEX_InvoiceRenderer {
 	 * Gold accent, serif font, logo top left with store details beneath it,
 	 * INVOICE title and meta top right, gold table header, subtle watermark that must NOT overlap the table content.
 	 */
-	public static function render_premium( array $d, bool $is_pdf = false ): string {
+	public static function render_premium( array $d, bool $is_print_view = false ): string {
 		$gold = '#d4af37';
 
 		$logo_html = '';
@@ -708,14 +682,14 @@ class SHOPEX_InvoiceRenderer {
 		$totals = self::render_totals_table( $d, $gold, 'padding: 12px; background: #faf8f2; border: 1px solid ' . $gold . ';', $tot_style );
 		$footer = self::render_footer_notes( $d, $gold );
 
-		return self::wrap_document( 'Premium', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Georgia, serif;' );
+		return self::wrap_document( 'Premium', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Georgia, serif;', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
 	 * 6. Elegant Template:
 	 * Large letter spaced title on the left, logo and store name top right, light table headings.
 	 */
-	public static function render_elegant( array $d, bool $is_pdf = false ): string {
+	public static function render_elegant( array $d, bool $is_print_view = false ): string {
 		$logo_html = '';
 		if ( $d['show_company_logo'] && ! empty( $d['logo_src'] ) ) {
 			$logo_html = '<img src="' . esc_attr( $d['logo_src'] ) . '" style="max-width: 120px; max-height: 50px; display: inline-block; margin-bottom: 8px;">';
@@ -754,15 +728,132 @@ class SHOPEX_InvoiceRenderer {
 		$totals = self::render_totals_table( $d, $d['color_primary'], '', $tot_style );
 		$footer = self::render_footer_notes( $d );
 
-		return self::wrap_document( 'Elegant', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Arial, Helvetica, sans-serif;', $is_pdf );
+		return self::wrap_document( 'Elegant', $d['color_text'], $header . $addresses . $items . $totals . $footer, 'font-family: Arial, Helvetica, sans-serif;', $is_print_view, $d['invoice_number'] ?? '' );
 	}
 
 	/**
-	 * Wrap template body with mPDF-compatible HTML shell
+	 * Wrap template body with HTML shell (supports print bar and auto-print trigger for print view)
 	 */
-	private static function wrap_document( string $title, string $text_color, string $content, string $extra_body_style = '', bool $is_pdf = false ): string {
-		$padding = $is_pdf ? '0' : '36px 40px';
-		$body_style = 'font-size: 13px; line-height: 1.5; color: ' . esc_attr( $text_color ) . '; margin: 0; padding: ' . $padding . '; box-sizing: border-box;';
+	private static function wrap_document( string $title, string $text_color, string $content, string $extra_body_style = '', bool $is_print_view = false, string $invoice_number = '' ): string {
+		$doc_title = $invoice_number ? esc_html__( 'Invoice', 'shop-explorer' ) . ' #' . esc_html( $invoice_number ) : esc_html( $title ) . ' ' . esc_html__( 'Invoice', 'shop-explorer' );
+
+		if ( $is_print_view ) {
+			return '<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>' . $doc_title . '</title>
+	<style>
+		@page {
+			size: auto;
+			margin: 12mm 10mm;
+		}
+		* {
+			box-sizing: border-box;
+		}
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+			font-size: 13px;
+			line-height: 1.5;
+			color: ' . esc_attr( $text_color ) . ';
+			background: #f1f5f9;
+			margin: 0;
+			padding: 20px;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+			' . $extra_body_style . '
+		}
+		.shopex-invoice-print-bar {
+			background: #0f172a;
+			color: #ffffff;
+			padding: 12px 24px;
+			position: sticky;
+			top: 0;
+			z-index: 1000;
+			border-radius: 8px;
+			max-width: 820px;
+			margin: 0 auto 20px auto;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+		}
+		.shopex-invoice-print-bar .shopex-bar-title {
+			font-weight: 600;
+			font-size: 14px;
+		}
+		.shopex-invoice-print-bar .shopex-bar-actions {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+		.shopex-invoice-print-bar button {
+			background: #0284c7;
+			color: #ffffff;
+			border: none;
+			padding: 8px 18px;
+			border-radius: 6px;
+			font-weight: 600;
+			font-size: 13px;
+			cursor: pointer;
+			transition: background 0.2s ease;
+		}
+		.shopex-invoice-print-bar button:hover {
+			background: #0369a1;
+		}
+		.shopex-invoice-card {
+			max-width: 820px;
+			margin: 0 auto 25px auto;
+			background: #ffffff;
+			padding: 36px 40px;
+			border-radius: 8px;
+			box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+		}
+		table { width: 100%; border-collapse: collapse; }
+		img { max-width: 100%; }
+		p { margin: 0 0 10px 0; }
+		@media print {
+			body {
+				background: #ffffff !important;
+				padding: 0 !important;
+			}
+			.shopex-invoice-print-bar {
+				display: none !important;
+			}
+			.shopex-invoice-card {
+				max-width: 100% !important;
+				margin: 0 !important;
+				padding: 0 !important;
+				border-radius: 0 !important;
+				box-shadow: none !important;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="shopex-invoice-print-bar">
+		<span class="shopex-bar-title">' . $doc_title . '</span>
+		<div class="shopex-bar-actions">
+			<span style="font-size: 12px; opacity: 0.85;">' . esc_html__( 'Use "Save as PDF" to download', 'shop-explorer' ) . '</span>
+			<button type="button" onclick="window.print();">' . esc_html__( 'Print / Save as PDF', 'shop-explorer' ) . '</button>
+		</div>
+	</div>
+	<div class="shopex-invoice-card">
+		' . $content . '
+	</div>
+	<script>
+		window.addEventListener("load", function() {
+			setTimeout(function() {
+				window.print();
+			}, 300);
+		});
+	</script>
+</body>
+</html>';
+		}
+
+		$body_style = 'font-size: 13px; line-height: 1.5; color: ' . esc_attr( $text_color ) . '; margin: 0; padding: 24px; box-sizing: border-box;';
 		if ( $extra_body_style ) {
 			$body_style .= ' ' . $extra_body_style;
 		}
@@ -771,7 +862,7 @@ class SHOPEX_InvoiceRenderer {
 <html>
 <head>
 	<meta charset="UTF-8">
-	<title>' . esc_html( $title ) . ' Invoice</title>
+	<title>' . $doc_title . '</title>
 	<style>
 		body { ' . $body_style . ' }
 		table { width: 100%; border-collapse: collapse; }

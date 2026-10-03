@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Invoice Generator class
  *
- * Generates PDF invoices for WooCommerce orders using mPDF.
+ * Generates and renders invoices for WooCommerce orders via browser-based print & PDF.
  * Supports 6 templates: 3 free (Minimal, Modern, Classic) + 3 PRO (Corporate, Premium, Elegant)
  *
  * @since 1.5.0
@@ -53,11 +53,16 @@ class SHOPEX_InvoiceGenerator {
 		// Customer My Account - add download link
 		add_filter( 'woocommerce_my_account_my_orders_actions', [ $this, 'add_customer_invoice_link' ], 10, 2 );
 
-		// Handle customer download invoice action
-		add_action( 'template_redirect', [ $this, 'handle_customer_download_invoice' ] );
+		// Invoice print view handlers (both admin-post and AJAX)
+		add_action( 'admin_post_shopex_print_invoice', [ $this, 'handle_print_invoice' ] );
+		add_action( 'admin_post_nopriv_shopex_print_invoice', [ $this, 'handle_print_invoice' ] );
+		add_action( 'wp_ajax_shopex_print_invoice', [ $this, 'handle_print_invoice' ] );
+		add_action( 'wp_ajax_nopriv_shopex_print_invoice', [ $this, 'handle_print_invoice' ] );
 
-		// Admin AJAX download handler
-		add_action( 'wp_ajax_shopex_admin_download_invoice', [ $this, 'handle_admin_download_invoice' ] );
+		// Backward compatibility handlers for legacy links / ajax calls
+		add_action( 'wp_ajax_shopex_admin_download_invoice', [ $this, 'handle_print_invoice' ] );
+		add_action( 'wp_ajax_shopex_download_invoice', [ $this, 'handle_print_invoice' ] );
+		add_action( 'template_redirect', [ $this, 'handle_customer_download_invoice' ] );
 	}
 
 	/**
@@ -71,102 +76,53 @@ class SHOPEX_InvoiceGenerator {
 	 * Maybe generate invoice when order status changes
 	 *
 	 * @param int    $order_id Order ID
-	 * @param string $old_status Old statusc
+	 * @param string $old_status Old status
 	 * @param string $new_status New status
 	 */
 	public function maybe_generate_invoice( $order_id, $old_status, $new_status ) {
-		$settings = $this->get_settings();
-
-		// Check if auto-generation is enabled
-		if ( ! ( $settings['enabled'] ?? false ) ) {
-			return;
-		}
-
-		// Check if new status is in trigger statuses
-		$trigger_statuses = $settings['trigger_statuses'] ?? [ 'completed' ];
-		if ( ! in_array( $new_status, $trigger_statuses, true ) ) {
-			return;
-		}
-
-		// Generate invoice
-		try {
-			$this->generate_invoice( $order_id );
-		} catch ( \Exception $e ) {
-			error_log( 'Shop Explorer - Invoice Generation Error: ' . $e->getMessage() );
-		}
+		// Invoices are rendered dynamically in the browser print view; no pre-generation required.
+		return;
 	}
 
 	/**
-	 * Generate PDF invoice for an order
+	 * Generate invoice print URL for an order
 	 *
 	 * @param int $order_id Order ID
-	 * @return string PDF file path
-	 * @throws \Exception If generation fails
+	 * @return string Print view URL
+	 * @throws \Exception If order not found
 	 */
 	public function generate_invoice( int $order_id ): string {
-		// Check if invoice already exists
-		if ( $this->invoice_exists( $order_id ) ) {
-			return $this->get_invoice_path( $order_id );
-		}
-
-		// Get order
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
 			throw new \Exception( 'Order not found' );
 		}
 
-		// Check if mPDF is available
-		if ( ! class_exists( '\\Mpdf\\Mpdf' ) ) {
-			throw new \Exception( 'mPDF library not found. Please run: composer require mpdf/mpdf' );
-		}
+		return $this->get_invoice_print_url( $order_id );
+	}
 
-		// Get invoice HTML
-		$html = $this->get_invoice_html( $order_id );
-
-		// Get page size from settings
-		$settings = $this->get_settings();
-		$page_size = $settings['invoice_page_size'] ?? 'A4';
-
-		// Initialize mPDF
-		$mpdf = new \Mpdf\Mpdf( [
-			'format'       => $page_size,
-			'margin_left'  => 15,
-			'margin_right' => 15,
-			'margin_top'   => 20,
-			'margin_bottom' => 20,
-		] );
-
-		// Watermark for premium template (safe mPDF background layer)
-		$template = $settings['template'] ?? 'minimal';
-		if ( 'premium' === $template && ! empty( $settings['company_logo'] ) ) {
-			require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
-			$local_logo = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::resolve_local_image_path( $settings['company_logo'] );
-			if ( $local_logo && file_exists( $local_logo ) ) {
-				$mpdf->SetWatermarkImage( $local_logo, 0.04, [ 100, 100 ] );
-				$mpdf->showWatermarkImage = true;
-			}
-		}
-
-		// Write HTML to PDF
-		$mpdf->WriteHTML( $html );
-
-		// Ensure upload directory exists
-		$this->ensure_upload_dir();
-
-		// Save to file
-		$file_path = $this->get_invoice_path( $order_id );
-		$mpdf->Output( $file_path, \Mpdf\Output\Destination::FILE );
-
-		return $file_path;
+	/**
+	 * Get print view URL for an order invoice
+	 *
+	 * @param int $order_id Order ID
+	 * @return string Print view URL
+	 */
+	public function get_invoice_print_url( int $order_id ): string {
+		$nonce = wp_create_nonce( 'download_invoice_' . $order_id );
+		return add_query_arg( [
+			'action'   => 'shopex_print_invoice',
+			'order_id' => $order_id,
+			'_wpnonce' => $nonce,
+		], admin_url( 'admin-post.php' ) );
 	}
 
 	/**
 	 * Get invoice HTML
 	 *
-	 * @param int $order_id Order ID
+	 * @param int  $order_id Order ID
+	 * @param bool $is_print_view Whether rendering for browser print view
 	 * @return string Invoice HTML
 	 */
-	private function get_invoice_html( int $order_id ): string {
+	private function get_invoice_html( int $order_id, bool $is_print_view = false ): string {
 		$order    = wc_get_order( $order_id );
 		$settings = $this->get_settings();
 
@@ -218,7 +174,7 @@ class SHOPEX_InvoiceGenerator {
 		];
 
 		$template = $settings['template'] ?? 'minimal';
-		return $this->get_template_html( $template, $data );
+		return $this->get_template_html( $template, $data, $is_print_view );
 	}
 
 	/**
@@ -226,11 +182,12 @@ class SHOPEX_InvoiceGenerator {
 	 *
 	 * @param string $template Template name
 	 * @param array  $data Template data
+	 * @param bool   $is_print_view Whether rendering for browser print view
 	 * @return string Template HTML
 	 */
-	private function get_template_html( string $template, array $data ): string {
+	private function get_template_html( string $template, array $data, bool $is_print_view = false ): string {
 		require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
-		return \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $data, true );
+		return \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $data, $is_print_view );
 	}
 
 	/**
@@ -258,20 +215,17 @@ class SHOPEX_InvoiceGenerator {
 	 * @return string File path
 	 */
 	public function get_invoice_path( int $order_id ): string {
-		$year  = gmdate( 'Y' );
-		$month = gmdate( 'm' );
-
-		return $this->upload_dir . "/{$year}/{$month}/invoice-{$order_id}.pdf";
+		return '';
 	}
 
 	/**
-	 * Check if invoice exists
+	 * Check if invoice exists (always true for dynamic rendering)
 	 *
 	 * @param int $order_id Order ID
 	 * @return bool True if exists
 	 */
 	public function invoice_exists( int $order_id ): bool {
-		return file_exists( $this->get_invoice_path( $order_id ) );
+		return true;
 	}
 
 	/**
@@ -281,39 +235,16 @@ class SHOPEX_InvoiceGenerator {
 	 * @return bool True on success
 	 */
 	public function delete_invoice( int $order_id ): bool {
-		$file_path = $this->get_invoice_path( $order_id );
-		if ( file_exists( $file_path ) ) {
-			return unlink( $file_path );
-		}
-		return false;
+		return true;
 	}
 
 	/**
 	 * Delete all cached invoices
-	 * Called when settings change that affect invoice appearance
 	 *
 	 * @return int Number of invoices deleted
 	 */
 	private function delete_all_invoices(): int {
-		$deleted = 0;
-		
-		// Delete all invoice files in the upload directory
-		if ( file_exists( $this->upload_dir ) ) {
-			$iterator = new \RecursiveIteratorIterator(
-				new \RecursiveDirectoryIterator( $this->upload_dir, \RecursiveDirectoryIterator::SKIP_DOTS ),
-				\RecursiveIteratorIterator::CHILD_FIRST
-			);
-			
-			foreach ( $iterator as $file ) {
-				if ( $file->isFile() && $file->getExtension() === 'pdf' ) {
-					if ( unlink( $file->getRealPath() ) ) {
-						$deleted++;
-					}
-				}
-			}
-		}
-		
-		return $deleted;
+		return 0;
 	}
 
 	/**
@@ -322,14 +253,6 @@ class SHOPEX_InvoiceGenerator {
 	 * @return bool True on success
 	 */
 	private function ensure_upload_dir(): bool {
-		$year  = gmdate( 'Y' );
-		$month = gmdate( 'm' );
-		$dir   = $this->upload_dir . "/{$year}/{$month}";
-
-		if ( ! file_exists( $dir ) ) {
-			return wp_mkdir_p( $dir );
-		}
-
 		return true;
 	}
 
@@ -345,26 +268,17 @@ class SHOPEX_InvoiceGenerator {
 			return;
 		}
 
-		$order_id = $order->get_id();
-		$exists   = $this->invoice_exists( $order_id );
+		$order_id  = $order->get_id();
+		$print_url = $this->get_invoice_print_url( $order_id );
 
 		?>
 		<div class="invoice-download-section" style="margin-top: 12px; padding: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4px;">
 			<h4 style="margin: 0 0 8px 0; font-size: 14px;"><?php esc_html_e( 'Invoice', 'shop-explorer' ); ?></h4>
-			<?php if ( $exists ) : ?>
-				<a href="<?php echo esc_url( admin_url( 'admin-ajax.php?action=shopex_download_invoice&order_id=' . $order_id . '&_wpnonce=' . wp_create_nonce( 'download_invoice_' . $order_id ) ) ); ?>" 
-				   class="button button-secondary" target="_blank">
-					<?php esc_html_e( 'Download Invoice PDF', 'shop-explorer' ); ?>
-				</a>
-				<a href="#" class="button button-secondary" onclick="return confirm('<?php esc_attr_e( 'Are you sure you want to regenerate the invoice?', 'shop-explorer' ); ?>');">
-					<?php esc_html_e( 'Regenerate Invoice', 'shop-explorer' ); ?>
-				</a>
-			<?php else : ?>
-				<a href="<?php echo esc_url( admin_url( 'admin-ajax.php?action=shopex_generate_invoice&order_id=' . $order_id . '&_wpnonce=' . wp_create_nonce( 'generate_invoice_' . $order_id ) ) ); ?>" 
-				   class="button button-primary">
-					<?php esc_html_e( 'Generate Invoice', 'shop-explorer' ); ?>
-				</a>
-			<?php endif; ?>
+			<a href="<?php echo esc_url( $print_url ); ?>" 
+			   class="button button-secondary" target="_blank" title="<?php esc_attr_e( 'Opens print view — use browser Save as PDF', 'shop-explorer' ); ?>">
+				<span class="dashicons dashicons-printer" style="margin-top: 4px; vertical-align: middle;"></span>
+				<?php esc_html_e( 'Download Invoice PDF', 'shop-explorer' ); ?>
+			</a>
 		</div>
 		<?php
 	}
@@ -397,13 +311,8 @@ class SHOPEX_InvoiceGenerator {
 
 		$order_id = $order->get_id();
 
-		// ALWAYS show download link - invoice will be generated on-demand if it doesn't exist
-		// This ensures customers can always download their invoice for eligible orders
 		$actions['download_invoice'] = [
-			'url'  => wp_nonce_url( 
-				add_query_arg( [ 'action' => 'shopex_customer_download_invoice', 'order_id' => $order_id ], home_url() ),
-				'download_invoice_' . $order_id
-			),
+			'url'  => $this->get_invoice_print_url( $order_id ),
 			'name' => __( 'Download Invoice', 'shop-explorer' ),
 		];
 
@@ -411,115 +320,66 @@ class SHOPEX_InvoiceGenerator {
 	}
 
 	/**
-	 * Handle customer download invoice request
+	 * Handle print invoice request
 	 */
-	public function handle_customer_download_invoice() {
-		// Check if this is a download invoice request
-		if ( ! isset( $_GET['action'] ) || 'shopex_customer_download_invoice' !== $_GET['action'] ) {
-			return;
-		}
-
-		// Get order ID
-		$order_id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+	public function handle_print_invoice() {
+		$order_id = isset( $_REQUEST['order_id'] ) ? absint( $_REQUEST['order_id'] ) : 0;
 		if ( ! $order_id ) {
-			wp_die( __( 'Invalid order ID.', 'shop-explorer' ) );
+			wp_die( esc_html__( 'Invalid order ID.', 'shop-explorer' ), 400 );
 		}
 
-		// Verify nonce
-		if ( ! wp_verify_nonce( $_GET['_wpnonce'], 'download_invoice_' . $order_id ) ) {
-			wp_die( __( 'Security check failed.', 'shop-explorer' ) );
-		}
-
-		// Get order
 		$order = wc_get_order( $order_id );
 		if ( ! $order ) {
-			wp_die( __( 'Order not found.', 'shop-explorer' ) );
+			wp_die( esc_html__( 'Order not found.', 'shop-explorer' ), 404 );
 		}
 
-		// Check if current user can download this invoice
-		$current_user = wp_get_current_user();
-		if ( ! $current_user->ID || $order->get_customer_id() !== $current_user->ID ) {
-			wp_die( __( 'You do not have permission to download this invoice.', 'shop-explorer' ) );
-		}
+		// Security & permission verification
+		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ?? ( $_REQUEST['nonce'] ?? '' ) ) );
 
-		// Generate invoice if it doesn't exist
-		// If it exists, use the cached version (don't regenerate every time)
-		if ( ! $this->invoice_exists( $order_id ) ) {
-			try {
-				$this->generate_invoice( $order_id );
-			} catch ( \Exception $e ) {
-				wp_die( __( 'Invoice could not be generated: ', 'shop-explorer' ) . $e->getMessage() );
+		$is_admin = current_user_can( 'edit_shop_orders' ) || current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
+		$current_user_id = get_current_user_id();
+		$is_customer = $current_user_id && ( $order->get_customer_id() === $current_user_id );
+
+		$valid_nonce = false;
+		if ( ! empty( $nonce ) ) {
+			if ( wp_verify_nonce( $nonce, 'download_invoice_' . $order_id ) || 
+			     wp_verify_nonce( $nonce, 'generate_invoice_' . $order_id ) || 
+			     wp_verify_nonce( $nonce, 'shopex_invoice_' . $order_id ) ||
+			     wp_verify_nonce( $nonce, 'shopex_print_nonce_action' ) ) {
+				$valid_nonce = true;
 			}
 		}
 
-		// Get invoice file path
-		$file_path = $this->get_invoice_path( $order_id );
-		
-		if ( ! file_exists( $file_path ) ) {
-			wp_die( __( 'Invoice file not found.', 'shop-explorer' ) );
+		if ( $is_admin ) {
+			// Admin authorized
+		} elseif ( $is_customer && $valid_nonce ) {
+			// Customer authorized with valid nonce
+		} else {
+			wp_die( esc_html__( 'You do not have permission to view this invoice.', 'shop-explorer' ), 403 );
 		}
 
-		// Send file to browser
-		$filename = 'invoice-' . $order->get_order_number() . '.pdf';
-		
-		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-		header( 'Content-Length: ' . filesize( $file_path ) );
-		header( 'Cache-Control: private, max-age=0, must-revalidate' );
-		header( 'Pragma: public' );
-		
-		readfile( $file_path );
+		// Render invoice HTML with print bar and auto-print trigger
+		$html = $this->get_invoice_html( $order_id, true );
+
+		header( 'Content-Type: text/html; charset=utf-8' );
+		echo $html;
 		exit;
+	}
+
+	/**
+	 * Handle customer download invoice request via template_redirect
+	 */
+	public function handle_customer_download_invoice() {
+		if ( isset( $_GET['action'] ) && 'shopex_customer_download_invoice' === $_GET['action'] ) {
+			$this->handle_print_invoice();
+		}
 	}
 
 	/**
 	 * Handle admin download invoice request via AJAX
 	 */
 	public function handle_admin_download_invoice() {
-		// Check if user has permission
-		if ( ! current_user_can( 'edit_shop_orders' ) ) {
-			wp_die( __( 'You do not have permission to download invoices.', 'shop-explorer' ) );
-		}
-
-		// Get order ID
-		$order_id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
-		if ( ! $order_id ) {
-			wp_die( __( 'Invalid order ID.', 'shop-explorer' ) );
-		}
-
-		// Get order
-		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
-			wp_die( __( 'Order not found.', 'shop-explorer' ) );
-		}
-
-		// Generate invoice if it doesn't exist
-		if ( ! $this->invoice_exists( $order_id ) ) {
-			try {
-				$this->generate_invoice( $order_id );
-			} catch ( \Exception $e ) {
-				wp_die( __( 'Invoice could not be generated: ', 'shop-explorer' ) . $e->getMessage() );
-			}
-		}
-
-		// Get invoice file path
-		$file_path = $this->get_invoice_path( $order_id );
-		
-		if ( ! file_exists( $file_path ) ) {
-			wp_die( __( 'Invoice file not found.', 'shop-explorer' ) );
-		}
-
-		// Send file to browser
-		$filename = 'invoice-' . $order->get_order_number() . '.pdf';
-		
-		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-		header( 'Content-Length: ' . filesize( $file_path ) );
-		header( 'Cache-Control: private, max-age=0, must-revalidate' );
-		header( 'Pragma: public' );
-		
-		readfile( $file_path );
-		exit;
+		$this->handle_print_invoice();
 	}
 
 	/**

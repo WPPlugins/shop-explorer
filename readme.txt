@@ -1,10 +1,10 @@
-=== Shop Explorer - AI Powered Inventory Management | Complete Store Management Solution for WooCommerce ===
+=== Shop Explorer - AI Inventory Management | Complete Store Management Solution for WooCommerce ===
 Contributors: wpazleen
 Tags: woocommerce inventory management, woocommerce shipment tracking, woocommerce coupon management, woocommerce packing slip, woocommerce rfm segmentation
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Bulk edit WooCommerce products & orders, generate invoices and payment slips, ma
 
 == Description ==
 
-Shop Explorer is a complete WooCommerce store management plugin that unifies product editing, order management, customer relationship management, invoice generation, shipment tracking (151 carriers), coupon management, expense tracking, review moderation, RFM customer analytics, and AI-powered revenue insights into a single admin dashboard. Every tool you need to run your store is one click away — no switching between plugins.
+Shop Explorer is a complete WooCommerce store management plugin that turns the default WooCommerce admin panel into a clean, fast, all-in-one cockpit with unifies product editing, order management, customer relationship management, invoice generation, shipment tracking (151 carriers), coupon management, expense tracking, review moderation, RFM customer analytics, and AI-powered revenue insights like Shopify store in WooCommerce. Every tool you need to run your store is one click away — no switching between plugins.
 
 **[Shop Explorer](https://wpazleen.com/shop-explorer/)** | **[Documentation](https://wpazleen.com/docs/)**
 
@@ -25,49 +25,49 @@ A live, interactive analytics dashboard that updates without leaving the page:
 * Revenue analytics with daily, weekly, and monthly breakdowns
 * Interactive AreaChart with teal gradient fill (powered by Recharts)
 * Total Orders, Revenue, and Average Order Value (AOV) KPI cards
-* Order trend visualization — spot seasonal peaks before they happen
+* Order trend visualization spot seasonal peaks before they happen
 * Top-performing products ranked by revenue and units sold
-* Customer type widget — new vs. returning customer ratio
-* Customer segments widget — behavioral and spend-based groupings
-* Order locations globe — interactive 3D visualization of where orders come from
-* Low stock widget — alerts for products approaching zero inventory
+* Customer type widget new vs. returning customer ratio
+* Customer segments widget behavioral and spend-based groupings
+* Order locations globe interactive 3D visualization of where orders come from
+* Low stock widget alerts for products approaching zero inventory
 * Recent orders widget with status indicators
-* Conversion funnel chart — add to cart → checkout → purchase drop-off
-* Cart interactions analytics — add, remove, and update events per product
-* Incomplete orders section — abandoned checkout recovery tracking
+* Conversion funnel chart add to cart → checkout → purchase drop-off
+* Cart interactions analytics add, remove, and update events per product
+* Incomplete orders section abandoned checkout recovery tracking
 * Extended KPI cards with period-over-period growth indicators
-* Order rates widget — processing vs. completed vs. refunded breakdown
+* Order rates widget processing vs. completed vs. refunded breakdown
 * Custom date filtering: today, yesterday, last 7/15/30 days, or custom range using Ant Design RangePicker
-* AI Revenue Analysis panel — AI-generated insights on sales trends and conversion opportunities
+* AI Revenue Analysis panel AI-generated insights on sales trends and conversion opportunities
 * **Revenue vs Orders correlation chart** — a dual-axis AreaChart overlaying your revenue curve against your order volume curve so you can immediately spot periods where orders were high but revenue was low (or vice versa), revealing pricing and mix shifts at a glance
 
 === 🛒 Bulk Product Editor ===
 
 A fast, full-featured product editing engine replacing WooCommerce's limited built-in bulk editor:
 
-* Bulk price updates — regular price, sale price, or percentage increase/decrease
-* Bulk stock management — set quantities, fix stock status, resolve low-stock issues
+* Bulk price updates with regular price, sale price, or percentage increase/decrease
+* Bulk stock management with set quantities, fix stock status, resolve low-stock issues
 * Bulk category and tag assignment across thousands of products at once
-* Bulk status changes — publish, draft, privatize, toggle featured status
-* Variation bulk editing — update variation-specific pricing, stock, and attributes at scale
+* Bulk status changes with publish, draft, privatize, toggle featured status
+* Variation bulk editing with update variation-specific pricing, stock, and attributes at scale
 * Batch processing with configurable batch sizes (default 5,000 products)
 * Real-time progress tracking with live success/failure counts and cancel mid-run
 * Product filtering by type, price range, stock, category, tag, attribute, featured, or on-sale status
 * Search by product name, SKU, or description
 * Sort by date, name, price, stock, or SKU (ascending/descending)
-* **Inline price editing** — click any product's price in the list to edit regular and sale price side-by-side in a popover; saved instantly without opening the full editor
-* **Inline stock editing** — click the stock quantity cell to update a product's inventory count directly in the list row
-* **Inline status and stock status dropdowns** — change publish status or stock status (In Stock / Out of Stock / On Backorder) with a single click from the product list
-* **Progressive background loading** — the first page of products loads instantly; remaining pages are fetched silently in the background and cached; navigating to any subsequent page is instant because the data is already there
-* **Cross-page persistent selection** — select products on page 1, navigate to page 2, select more — your full selection is preserved across all pages; bulk actions apply to every selected product regardless of which page you're on
-* **Cost of Goods Sold (COGS) field** — each product has a `_shopex_cogs` meta field in the Product Editor to track your actual product cost alongside the selling price, laying the groundwork for accurate profit margin reporting
-* Attribute manager — create and manage product attributes
-* Brand selector — assign brands to products
+* **Inline price editing** click any product's price in the list to edit regular and sale price side-by-side in a popover; saved instantly without opening the full editor
+* **Inline stock editing** click the stock quantity cell to update a product's inventory count directly in the list row
+* **Inline status and stock status dropdowns** change publish status or stock status (In Stock / Out of Stock / On Backorder) with a single click from the product list
+* **Progressive background loading** the first page of products loads instantly; remaining pages are fetched silently in the background and cached; navigating to any subsequent page is instant because the data is already there
+* **Cross-page persistent selection** select products on page 1, navigate to page 2, select more your full selection is preserved across all pages; bulk actions apply to every selected product regardless of which page you're on
+* **Cost of Goods Sold (COGS) field** each product has a `_shopex_cogs` meta field in the Product Editor to track your actual product cost alongside the selling price, laying the groundwork for accurate profit margin reporting
+* Attribute manager create and manage product attributes
+* Brand selector assign brands to products
 * Category and tag management panels
-* Variation generator — create variations from attribute combinations
+* Variation generator create variations from attribute combinations
 * Image uploader with WordPress Media Library integration
 * Custom fields manager
-* **Drag-to-scroll bulk editor table** — click and drag horizontally and vertically inside the bulk editor to navigate wide tables without touching the scrollbar
+* **Drag-to-scroll bulk editor table** click and drag horizontally and vertically inside the bulk editor to navigate wide tables without touching the scrollbar
 
 === 📦 Order Management ===
 
@@ -94,25 +94,25 @@ Handle your entire order workflow without clicking through individual order scre
 
 === 🧾 Invoice Generator ===
 
-A complete PDF invoice system built on mPDF:
+A complete invoice and PDF printing system:
 
 * **6 invoice templates:**
-  * Minimal — clean white, simple table layout 
-  * Modern — gradient accents, rounded corners, modern typography 
-  * Classic — traditional layout with professional borders 
-  * Corporate — multi-column executive layout 
-  * Premium — luxury gold accents, serif typography 
-  * Elegant — minimalist ultra-light typography
+  * Minimal clean white, simple table layout 
+  * Modern gradient accents, rounded corners, modern typography 
+  * Classic traditional layout with professional borders 
+  * Corporate multi-column executive layout 
+  * Premium luxury gold accents, serif typography 
+  * Elegant minimalist ultra-light typography
 * Full invoice settings panel with tabs: Template, Colors, Company, General, Columns, Footer
-* Company branding — logo, name, tagline, address, phone, email, website, tax ID
+* Company branding logo, name, tagline, address, phone, email, website, tax ID
 * Custom primary/text/accent color pickers per template
-* Column toggles — SKU, product image, attributes, tax, discount
-* Section toggles — company logo, tax breakdown, shipping row, discount row, customer notes, payment method, order number
-* Invoice numbering — custom prefix, start number, padding
-* Auto-generation — trigger on order status change (configurable statuses)
+* Column toggles SKU, product image, attributes, tax, discount
+* Section toggles company logo, tax breakdown, shipping row, discount row, customer notes, payment method, order number
+* Invoice numbering custom prefix, start number, padding
+* Auto-generation trigger on order status change (configurable statuses)
 * Admin download button on WooCommerce order edit page
-* **Customer PDF download from My Account page** — customers download their own invoice with one click
-* Invoice caching — generated PDFs stored in uploads, regenerated only when settings change
+* **Customer PDF download from My Account page** customers download their own invoice with one click
+* Invoice caching generated PDFs stored in uploads, regenerated only when settings change
 * Page size selection (A4, Letter, etc.)
 * Footer text and legal text per invoice
 * Attachment to WooCommerce order emails (configurable)
@@ -122,38 +122,38 @@ A complete PDF invoice system built on mPDF:
 A complete customer hub next to your product and order management:
 
 * Full customer database with advanced search and filtering
-* Customer profile page — lifetime value, purchase history, tags, notes
+* Customer profile page lifetime value, purchase history, tags, notes
 * Customer Lifetime Value (CLV) calculation per account
 * Registration date and last-order date tracking
 * Refund total tracking per customer
-* Customer notes — add, view, delete internal notes on each customer
+* Customer notes add, view, delete internal notes on each customer
 * Customer tagging (see below)
-* Customer editor — update customer details inline
+* Customer editor update customer details inline
 * Bulk customer export to CSV
-* **Inline role management** — change a customer's WordPress role directly from the customer list using a single dropdown; assign SE: Fulfillment Staff, SE: Product Manager, SE: Store Manager, or any standard WP role without leaving the page
-* **Customer quick-view modal** — click any customer row to see a summary card with avatar, stats (orders, total spent, avg order value), billing and shipping addresses without navigating away from the list
-* **Order notes on customer profile** — the customer profile page surfaces order-level customer notes so you can see instructions and special requests across all of that customer's orders in one place
+* **Inline role management** change a customer's WordPress role directly from the customer list using a single dropdown; assign SE: Fulfillment Staff, SE: Product Manager, SE: Store Manager, or any standard WP role without leaving the page
+* **Customer quick-view modal** click any customer row to see a summary card with avatar, stats (orders, total spent, avg order value), billing and shipping addresses without navigating away from the list
+* **Order notes on customer profile** the customer profile page surfaces order-level customer notes so you can see instructions and special requests across all of that customer's orders in one place
 
 === 🏷️ Customer Tagging ===
 
 Automatic and manual customer classification:
 
 * **Automatic rule-based tags:**
-  * VIP Customer — high-value spenders
-  * At-Risk Customer — customers showing churn signals
-  * New Customer — first-time buyers
-  * Loyal Customer — repeat purchasers
-  * Big Spender — top percentile by order value
-  * Discount Hunter — primarily coupon users
-  * Frequent Buyer — high order frequency
-  * Dormant — no purchases in a defined period
-  * Wholesale Buyer — bulk order patterns
-  * International Customer — ships outside home country
-* **Manual tags** — create and apply custom labels to any customer
-* Tag settings — configure thresholds for each auto-tag rule (order count, spend amount, days inactive, etc.)
-* Customer Tag Badge component — visual labels on customer lists and profiles
-* Tag filtering — filter customer lists by any tag
-* Tag Manager — view, edit, and delete tags from the Settings > Customer Tagging tab
+  * VIP Customer high-value spenders
+  * At-Risk Customer customers showing churn signals
+  * New Customer first-time buyers
+  * Loyal Customer repeat purchasers
+  * Big Spender top percentile by order value
+  * Discount Hunter primarily coupon users
+  * Frequent Buyer high order frequency
+  * Dormant no purchases in a defined period
+  * Wholesale Buyer bulk order patterns
+  * International Customer ships outside home country
+* **Manual tags** create and apply custom labels to any customer
+* Tag settings configure thresholds for each auto-tag rule (order count, spend amount, days inactive, etc.)
+* Customer Tag Badge component visual labels on customer lists and profiles
+* Tag filtering filter customer lists by any tag
+* Tag Manager view, edit, and delete tags from the Settings > Customer Tagging tab
 
 === 💰 Expense Manager ===
 
@@ -161,11 +161,11 @@ Track store operating costs alongside revenue:
 
 * Expense list with search, filter by category, and date range
 * **Expense categories:** Operating, Marketing, Inventory, Shipping, Software, Salaries, Other
-* Recurring expense support — mark expenses as repeating
+* Recurring expense support mark expenses as repeating
 * Expense create/edit modal with amount, category, date, and notes
-* Expense view modal — full detail overlay per expense
-* Dashboard KPI cards — total expenses, by category breakdown
-* Expense editor page — full-page editing mode
+* Expense view modal full detail overlay per expense
+* Dashboard KPI cards total expenses, by category breakdown
+* Expense editor page full-page editing mode
 * CSV export of expense data
 * Expense summary widgets integrated into the analytics dashboard
 
@@ -180,31 +180,31 @@ Moderate and respond to WooCommerce product reviews:
 * Approve, reject, spam, and trash reviews in one click
 * Reply to reviews directly from the dashboard
 * Expandable review detail view
-* Review settings — enable/disable reviews, verified-only mode, star rating requirements, show verified badge
-* Bulk review actions — approve or trash multiple reviews at once
+* Review settings enable/disable reviews, verified-only mode, star rating requirements, show verified badge
+* Bulk review actions approve or trash multiple reviews at once
 * Review count badges per status tab
 
 === 🤖 AI Integration ===
 
 Shop Explorer connects to the AI provider of your choice and uses it across the entire plugin:
 
-* **AI Content Generator** — generate product names, descriptions, pricing, SKUs, and stock levels from a single prompt
-* **AI Revenue Analysis** — turn sales data into plain-language insights about trends, growth patterns, and conversion suggestions
-* **AI Generate Button** — appears in the Product Editor and Order Editor when AI Integration is enabled
-* **Supported providers:**
+* **AI Content Generator :** generate product names, descriptions, pricing, SKUs, and stock levels from a single prompt
+* **AI Revenue Analysis : turn sales data into plain-language insights about trends, growth patterns, and conversion suggestions
+* **AI Generate Button : appears in the Product Editor and Order Editor when AI Integration is enabled
+* **Supported providers**
   * Google Gemini (Gemini 2.0 Flash, Gemini 2.5 Flash-Lite, and more)
   * OpenAI (GPT-4o, GPT-4o-mini, GPT-4.1, O4-mini)
   * Anthropic Claude
   * DeepSeek
   * X.AI Grok
   * OpenRouter (100+ models from multiple providers)
-* API key storage — encrypted in WordPress database, masked in the UI, never exposed to the frontend
-* Provider switcher — change providers at any time without losing content
-* Model selector — choose from all available models per provider
-* Generation parameters — Temperature slider (Precise → Creative) and Max Tokens selector
-* Test connection button — verify key and model before using AI features
+* API key storage encrypted in WordPress database, masked in the UI, never exposed to the frontend
+* Provider switcher change providers at any time without losing content
+* Model selector choose from all available models per provider
+* Generation parameters Temperature slider (Precise → Creative) and Max Tokens selector
+* Test connection button verify key and model before using AI features
 * AI settings save integrated with global Settings save button
-* AI Revenue Panel — dedicated panel with AI-written analysis of your revenue data
+* AI Revenue Panel dedicated panel with AI-written analysis of your revenue data
 
 === 🎟️ Coupon Management ===
 
@@ -213,24 +213,24 @@ Create, track, and bulk-generate WooCommerce promo codes directly from the Shop 
 * Full coupon list with status tabs: All, Published, Drafts, Expired — with live counts per tab
 * Filter by discount type (percentage, fixed cart, fixed product), sort by newest, oldest, code A-Z, most used, or highest amount
 * One-click copy of any coupon code to clipboard
-* Slide-over Coupon Drawer — create or edit coupons without leaving the page: discount type, amount, expiry date, usage limits (per coupon and per customer), minimum/maximum spend, individual use, exclude sale items, product and category restrictions
-* Coupon duplication — clone an existing coupon in one click
-* Bulk Code Generator — generate up to 100 unique promo codes in seconds: set a custom prefix, discount type, amount, validity window (days from today), and per-code usage limit
-* Target Segment Label — tag a coupon batch with a customer segment (e.g. "At Risk", "VIP") so you can trace exactly which campaign drove redemptions
-* Deep-link from Customer Analytics — click "Engage Segment" on any RFM segment card and land directly on the coupon creation drawer pre-filled with the segment name
+* Slide-over Coupon Drawer create or edit coupons without leaving the page: discount type, amount, expiry date, usage limits (per coupon and per customer), minimum/maximum spend, individual use, exclude sale items, product and category restrictions
+* Coupon duplication clone an existing coupon in one click
+* Bulk Code Generator generate up to 100 unique promo codes in seconds: set a custom prefix, discount type, amount, validity window (days from today), and per-code usage limit
+* Target Segment Label tag a coupon batch with a customer segment (e.g. "At Risk", "VIP") so you can trace exactly which campaign drove redemptions
+* Deep-link from Customer Analytics click "Engage Segment" on any RFM segment card and land directly on the coupon creation drawer pre-filled with the segment name
 * Bulk actions: Publish, Move to Draft, Extend Expiry +30 Days, Trash, or Permanently Delete selected coupons
 
 === 📋 Order Printing & Packing Slips ===
 
 Print professional fulfillment documents for every order directly from the Shop Explorer dashboard — no extra plugin needed:
 
-* **Order Sheet** — comprehensive pick-and-pack document showing all order items with configurable fields: product SKU, product thumbnail, variation attributes, customer note, shipment tracking, payment method, shipping method, item prices and line totals
-* **Packing Slip** — streamlined warehouse document designed to keep financial details off the packing table: show/hide SKU, variation details, prices, and a custom footer sign-off message
-* **Paper Size** — choose ISO A4 (worldwide standard) or US Letter (North America) — applied via a clean print stylesheet using browser `window.print()`
-* **Store Branding** — documents automatically pull your logo, company name, address, phone, and email from your Invoice settings — enter your details once, use them everywhere
-* **Live Document Preview** — see a real-time mockup of how your Order Sheet or Packing Slip will look before printing, including the 50/50 Ship To / Bill To address table
-* Print from anywhere — Order Sheet and Packing Slip buttons are available in the Order List quick-view modal and on the full Order Details page
-* Bulk print — print documents for multiple selected orders at once using the WooCommerce order list bulk action
+* **Order Sheet** comprehensive pick-and-pack document showing all order items with configurable fields: product SKU, product thumbnail, variation attributes, customer note, shipment tracking, payment method, shipping method, item prices and line totals
+* **Packing Slip** streamlined warehouse document designed to keep financial details off the packing table: show/hide SKU, variation details, prices, and a custom footer sign-off message
+* **Paper Size** choose ISO A4 (worldwide standard) or US Letter (North America) applied via a clean print stylesheet using browser `window.print()`
+* **Store Branding** documents automatically pull your logo, company name, address, phone, and email from your Invoice settings enter your details once, use them everywhere
+* **Live Document Preview** see a real-time mockup of how your Order Sheet or Packing Slip will look before printing, including the 50/50 Ship To / Bill To address table
+* Print from anywhere Order Sheet and Packing Slip buttons are available in the Order List quick-view modal and on the full Order Details page
+* Bulk print print documents for multiple selected orders at once using the WooCommerce order list bulk action
 
 === 📦 Shipment Tracking & Customer Tracking Portal ===
 
@@ -238,89 +238,89 @@ Add shipment tracking to any order and let customers follow their parcel without
 
 * **151 supported couriers** including DHL, FedEx, UPS, USPS, Royal Mail, Aramex, Bangladesh Post, India Post, and dozens more — searchable by carrier name or country
 * Add tracking to an order from the Order Details page, the Order Editor, or directly from the Order List
-* Carrier auto-URL — select a carrier and the tracking link is built automatically from its URL template and the tracking number you enter; no manual URL required
+* Carrier auto-URL select a carrier and the tracking link is built automatically from its URL template and the tracking number you enter; no manual URL required
 * Per-order tracking card showing carrier name, tracking number, ship date, and a direct "Track on Courier Site" link
-* **Email notifications** — include a formatted shipment block inside the WooCommerce customer order email (toggle on/off)
-* **My Account integration** — show live tracking details under the customer's View Order page (toggle on/off)
-* **Custom tracking message** — write your own heading and message body with placeholder tags: `{carrier}`, `{tracking_number}`, `{tracking_url}`, `{ship_date}`, `{status}`; click any tag to insert it
-* Live customer preview — see exactly how the email and My Account block will look before saving
-* **Advanced Shipment Tracking (AST) compatibility** — if AST plugin is active, Shop Explorer writes through `ast_insert_tracking_number()` and suppresses duplicate display blocks automatically
-* **HPOS compatible** — all tracking data uses WooCommerce standard CRUD methods and works on both High-Performance Order Storage and legacy post storage
-* **Public Customer Tracking Portal** — a self-serve tracking page at `/shop-explorer-dashboard/#/track` where customers enter their Order ID and billing email to look up their shipment status, tracking number, carrier, and a direct link to the courier's tracking page — zero login required
+* **Email notifications** include a formatted shipment block inside the WooCommerce customer order email (toggle on/off)
+* **My Account integration** show live tracking details under the customer's View Order page (toggle on/off)
+* **Custom tracking message** write your own heading and message body with placeholder tags: `{carrier}`, `{tracking_number}`, `{tracking_url}`, `{ship_date}`, `{status}`; click any tag to insert it
+* Live customer preview see exactly how the email and My Account block will look before saving
+* **Advanced Shipment Tracking (AST) compatibility** if AST plugin is active, Shop Explorer writes through `ast_insert_tracking_number()` and suppresses duplicate display blocks automatically
+* **HPOS compatible** all tracking data uses WooCommerce standard CRUD methods and works on both High-Performance Order Storage and legacy post storage
+* **Public Customer Tracking Portal** a self-serve tracking page at `/shop-explorer-dashboard/#/track` where customers enter their Order ID and billing email to look up their shipment status, tracking number, carrier, and a direct link to the courier's tracking page — zero login required
 
 === 📊 Customer Analytics & RFM Intelligence ===
 
-Go beyond a basic customer list — understand purchase patterns, predict churn, and act on segments automatically:
+Go beyond a basic customer list understand purchase patterns, predict churn, and act on segments automatically:
 
-* **KPI summary cards** — Total Customers, Total Revenue, Average Customer Lifetime Value (LTV), Repeat Purchase Rate, and At-Risk Customer count
-* **LTV Distribution Histogram** — see how your customer base spreads across spend brackets (e.g. <$50, $50–$200, $200–$500, $500+), with percentage of total customers in each band
-* **Pareto Revenue Concentration** — instantly see what percentage of your revenue your top 20% of customers generate, with the exact dollar figure shown
-* **Top High-Value Champions table** — ranked list of your highest-frequency, highest-spend customers with their lifetime spend, order count, and a predicted next order date based on their purchase cadence
-* **10 RFM Lifecycle Segments** — every customer is scored on Recency, Frequency, and Monetary value and placed in one of 10 named segments: Champions, Loyal Customers, Potential Loyalists, New Customers, Promising, Need Attention, About to Sleep, At Risk, Can't Lose, Lost. Each segment card shows customer count, revenue share, average spend, and average recency in days
-* **Segment Drill-Down Drawer** — click any RFM segment card to open a drawer listing every customer in that segment, with live search; click "Create Coupon" to deep-link directly to the Coupon drawer pre-filled with that segment label
-* **Executive Insight Strip** — a one-line plain-language insight at the top of the page (e.g. "28% of your customers are at risk of churning — re-engage them with a targeted discount") with a one-click action button
-* **Cohort Retention Heatmap** — a month × month retention matrix showing what percentage of customers acquired in each cohort placed repeat orders in M1 through M24; selectable windows of 6, 12, or 24 months; color-coded cells from dark (high retention) to light (low retention)
-* **Recompute Now** — manually trigger a full recalculation of all customer metrics, LTV brackets, RFM scores, and cohort data at any time
-* **Exclusions** — exclude internal test accounts or admin users by user ID so they don't skew your metrics
-* **Export CSV** — download the full computed customer metrics dataset, and a separate export for the cohort retention matrix
+* **KPI summary cards** Total Customers, Total Revenue, Average Customer Lifetime Value (LTV), Repeat Purchase Rate, and At-Risk Customer count
+* **LTV Distribution Histogram** see how your customer base spreads across spend brackets (e.g. <$50, $50–$200, $200–$500, $500+), with percentage of total customers in each band
+* **Pareto Revenue Concentration** instantly see what percentage of your revenue your top 20% of customers generate, with the exact dollar figure shown
+* **Top High-Value Champions table** ranked list of your highest-frequency, highest-spend customers with their lifetime spend, order count, and a predicted next order date based on their purchase cadence
+* **10 RFM Lifecycle Segments** every customer is scored on Recency, Frequency, and Monetary value and placed in one of 10 named segments: Champions, Loyal Customers, Potential Loyalists, New Customers, Promising, Need Attention, About to Sleep, At Risk, Can't Lose, Lost. Each segment card shows customer count, revenue share, average spend, and average recency in days
+* **Segment Drill-Down Drawer** click any RFM segment card to open a drawer listing every customer in that segment, with live search; click "Create Coupon" to deep-link directly to the Coupon drawer pre-filled with that segment label
+* **Executive Insight Strip** a one-line plain-language insight at the top of the page (e.g. "28% of your customers are at risk of churning re-engage them with a targeted discount") with a one-click action button
+* **Cohort Retention Heatmap** a month × month retention matrix showing what percentage of customers acquired in each cohort placed repeat orders in M1 through M24; selectable windows of 6, 12, or 24 months; color-coded cells from dark (high retention) to light (low retention)
+* **Recompute Now** manually trigger a full recalculation of all customer metrics, LTV brackets, RFM scores, and cohort data at any time
+* **Exclusions** exclude internal test accounts or admin users by user ID so they don't skew your metrics
+* **Export CSV** download the full computed customer metrics dataset, and a separate export for the cohort retention matrix
 
 === 🔐 Roles & Permissions ===
 
-Granular control over who can do what inside Shop Explorer — built for stores with staff, fulfillment teams, and accountants who need access without full admin privileges:
+Granular control over who can do what inside Shop Explorer built for stores with staff, fulfillment teams, and accountants who need access without full admin privileges:
 
-* **5 built-in Shop Explorer roles** — SE: Store Owner, SE: Store Manager, SE: Product Manager, SE: Fulfillment Staff, SE: Accountant — each pre-configured with the right capability set out of the box
-* **Frontend dashboard access** — Fulfillment Staff, Product Manager, and Accountant use the frontend dashboard at `/shop-explorer-dashboard/`; Store Manager and Store Owner get the full wp-admin SE backend — access level is enforced automatically
-* **Capability matrix** — 18 SE capabilities covering: view dashboard, access frontend, access backend, view/edit orders, update order status, view/edit products, manage inventory, view/edit customers, view analytics, view customer analytics, manage coupons, manage settings, shipping tracking, print documents
-* **Override fixed roles** — click "Overwrite / Customize" on any built-in role to enter edit mode and toggle individual capabilities on or off; a "Reset to Defaults" button restores the original capability set
-* **Custom roles** — create fully custom roles with any name and any combination of capabilities; custom roles can be edited and deleted freely
-* **Capability-based navigation** — every nav menu item (Orders, Products, Customers, Coupons, Analytics, Settings, etc.) is hidden automatically if the logged-in user lacks the required capability — no empty pages, no error screens
-* **Capability-based route guards** — direct URL access to a restricted section (e.g. typing `#/customers` in the browser) shows a clear "You do not have permission" message rather than silently redirecting
-* **Login auto-redirect** — when enabled (default on), SE role users are automatically sent to the right dashboard after login: frontend roles go to `/shop-explorer-dashboard/`, backend roles go to the wp-admin SE panel; can be disabled per role for Store Owner, Store Manager, and Product Manager
-* **Administrator and Store Owner bypass** — WordPress administrators and SE Store Owners always have full access to all capabilities; the capability system never locks them out
+* **5 built-in Shop Explorer roles** SE: Store Owner, SE: Store Manager, SE: Product Manager, SE: Fulfillment Staff, SE: Accountant each pre-configured with the right capability set out of the box
+* **Frontend dashboard access** Fulfillment Staff, Product Manager, and Accountant use the frontend dashboard at `/shop-explorer-dashboard/`; Store Manager and Store Owner get the full wp-admin SE backend access level is enforced automatically
+* **Capability matrix** 18 SE capabilities covering: view dashboard, access frontend, access backend, view/edit orders, update order status, view/edit products, manage inventory, view/edit customers, view analytics, view customer analytics, manage coupons, manage settings, shipping tracking, print documents
+* **Override fixed roles** click "Overwrite / Customize" on any built-in role to enter edit mode and toggle individual capabilities on or off; a "Reset to Defaults" button restores the original capability set
+* **Custom roles** create fully custom roles with any name and any combination of capabilities; custom roles can be edited and deleted freely
+* **Capability-based navigation** every nav menu item (Orders, Products, Customers, Coupons, Analytics, Settings, etc.) is hidden automatically if the logged-in user lacks the required capability no empty pages, no error screens
+* **Capability-based route guards** direct URL access to a restricted section (e.g. typing `#/customers` in the browser) shows a clear "You do not have permission" message rather than silently redirecting
+* **Login auto-redirect** when enabled (default on), SE role users are automatically sent to the right dashboard after login: frontend roles go to `/shop-explorer-dashboard/`, backend roles go to the wp-admin SE panel; can be disabled per role for Store Owner, Store Manager, and Product Manager
+* **Administrator and Store Owner bypass** WordPress administrators and SE Store Owners always have full access to all capabilities; the capability system never locks them out
 * Changes apply immediately to the live WordPress capability system
 
 === 📤 Export Settings ===
 
 Flexible data export across all entities:
 
-* Products — export full catalog or filtered subset to CSV
-* Orders — export with custom field selection (customer, payment, shipping, line items, notes)
-* Customers — export customer base with CLV and tag data
-* Expenses — export filtered expense records to CSV
-* Analytics data — export revenue and order trend data
+* Products export full catalog or filtered subset to CSV
+* Orders export with custom field selection (customer, payment, shipping, line items, notes)
+* Customers export customer base with CLV and tag data
+* Expenses export filtered expense records to CSV
+* Analytics data export revenue and order trend data
 
 === 🔔 Notifications ===
 
-* Order toast notifications — real-time pop-up alerts in the admin when new orders arrive
-* Sound notifications — optional audio alert with new order toasts
-* Email notifications — alerts for sync completions, errors, and bulk operation results
+* Order toast notifications real-time pop-up alerts in the admin when new orders arrive
+* Sound notifications optional audio alert with new order toasts
+* Email notifications alerts for sync completions, errors, and bulk operation results
 * Configurable notification email address
 
 === ⚙️ Settings ===
 
 A tabbed settings panel covering every part of the plugin:
 
-* **General** — Database mode, Multivendor mode (coming soon), Auto export (coming soon)
-* **Quick Actions** — one-click shortcuts for common bulk operations
-* **WooCommerce** — Analytics dashboard toggle, Incomplete Orders Tracking, Cart Interactions Tracking, abandonment delay, cleanup schedule, Bulk Edit batch size, threshold limits, Optimize Mode
-* **AI Integration** — full provider/model/key/parameter configuration (see AI section above)
-* **Export Settings** — configure which fields appear in each CSV export
-* **Notifications** — toast, sound, and email notification preferences
-* **Customer Tagging** — auto-tag rule thresholds and manual tag management
-* **Invoices** — complete invoice generator configuration (see Invoice section above)
-* **Roles & Permissions** — capability matrix for each role
-* **More** — additional plugin configuration
-* Global Save Settings button — saves all tabs including AI Integration settings in one click
+* **General** Database mode, Multivendor mode (coming soon), Auto export (coming soon)
+* **Quick Actions** one-click shortcuts for common bulk operations
+* **WooCommerce** Analytics dashboard toggle, Incomplete Orders Tracking, Cart Interactions Tracking, abandonment delay, cleanup schedule, Bulk Edit batch size, threshold limits, Optimize Mode
+* **AI Integration** full provider/model/key/parameter configuration (see AI section above)
+* **Export Settings** configure which fields appear in each CSV export
+* **Notifications** toast, sound, and email notification preferences
+* **Customer Tagging** auto-tag rule thresholds and manual tag management
+* **Invoices** complete invoice generator configuration (see Invoice section above)
+* **Roles & Permissions** capability matrix for each role
+* **More** additional plugin configuration
+* Global Save Settings button saves all tabs including AI Integration settings in one click
 
 === 🛡️ Safety & Reliability ===
 
 Speed without safety is risky. Every bulk operation includes:
 
-* Threshold system — configurable maximum records per operation, with confirmation dialog before writing
-* Batch processing — configurable batch sizes with memory-efficient execution for 50,000+ product catalogs
-* Progress tracking — live progress bars, success/failure counts, detailed logs, cancel mid-run
-* Validation engine — checks for errors before any bulk change is written to the database
-* HPOS compatibility — supports WooCommerce High-Performance Order Storage
+* Threshold system configurable maximum records per operation, with confirmation dialog before writing
+* Batch processing configurable batch sizes with memory-efficient execution for 50,000+ product catalogs
+* Progress tracking live progress bars, success/failure counts, detailed logs, cancel mid-run
+* Validation engine checks for errors before any bulk change is written to the database
+* HPOS compatibility supports WooCommerce High-Performance Order Storage
 
 AI provider APIs used: api.openai.com (OpenAI), api.deepseek.com (DeepSeek), generativelanguage.googleapis.com (Google Gemini), api.anthropic.com (Anthropic Claude), api.x.ai (X.AI Grok), and openrouter.ai (OpenRouter). Full terms of service and privacy policy links for each provider are listed in the plugin's Privacy section.
 
@@ -591,9 +591,11 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 
 == Changelog ==
 
-= 1.7.0 - 03 October 2026 =
+= 1.8.0 - 03 October 2026 =
 * New: Introduced Customer Analytics & Coupons Management.
 * New: Introduced capability-based navigation in frontend.
+
+= 1.7.0 - 28 August 2026 =
 * New: WooCommerce Order Tracking, Order Printing Integration with Customer Tracking Portal
 
 = 1.6.1 - 21 August 2026 =

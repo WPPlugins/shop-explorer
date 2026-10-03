@@ -5181,15 +5181,14 @@ class SHOPEX_RestApiController {
 		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
 
 		try {
-			$file_path = $generator->generate_invoice( $order_id );
-			$upload_dir = wp_upload_dir();
-			$file_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $file_path );
+			$file_url = $generator->generate_invoice( $order_id );
 
 			return rest_ensure_response( [
 				'success'   => true,
-				'file_path' => $file_path,
+				'file_path' => '',
 				'file_url'  => $file_url,
-				'message'   => __( 'Invoice generated successfully', 'shop-explorer' ),
+				'print_url' => $file_url,
+				'message'   => __( 'Invoice ready', 'shop-explorer' ),
 			] );
 		} catch ( \Exception $e ) {
 			return new \WP_Error( 'invoice_generation_failed', $e->getMessage(), [ 'status' => 500 ] );
@@ -5210,24 +5209,12 @@ class SHOPEX_RestApiController {
 		}
 
 		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
-
-		if ( ! $generator->invoice_exists( $order_id ) ) {
-			try {
-				$generator->generate_invoice( $order_id );
-			} catch ( \Exception $e ) {
-				return new \WP_Error( 'invoice_not_found', $e->getMessage(), [ 'status' => 404 ] );
-			}
-		}
-
-		$file_path = $generator->get_invoice_path( $order_id );
-
-		// Return file URL for download
-		$upload_dir = wp_upload_dir();
-		$file_url = str_replace( $upload_dir['basedir'], $upload_dir['baseurl'], $file_path );
+		$file_url  = $generator->get_invoice_print_url( $order_id );
 
 		return rest_ensure_response( [
-			'success'  => true,
-			'file_url' => $file_url,
+			'success'   => true,
+			'file_url'  => $file_url,
+			'print_url' => $file_url,
 		] );
 	}
 
