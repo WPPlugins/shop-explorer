@@ -4,7 +4,7 @@ Tags: woocommerce inventory management, woocommerce shipment tracking, woocommer
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -591,44 +591,12 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 
 == Changelog ==
 
+= 1.8.1 - 22 October 2026 =
+- **Update:** Updated the SDK to the latest version. 
+
 = 1.8.0 - 03 October 2026 =
 * New: Introduced Customer Analytics & Coupons Management.
 * New: Introduced capability-based navigation in frontend.
 
-= 1.7.0 - 28 August 2026 =
-* New: WooCommerce Order Tracking, Order Printing Integration with Customer Tracking Portal
-
-= 1.6.1 - 21 August 2026 =
-* Improved: Enhanced overall security and WordPress 7.1 compatibility.
-
-= 1.6.0 - 06 August 2026 =
-* New: Introduced generate invoices, manage customers with tagging, role and capabilities management.
-* Fix: Resolved AI settings not save on global save buttons and need double click.
-
-= 1.5.0 - 14 July 2026 =
-* New: Introduced Expenses analytics to monitor and manage business operating costs.
-* Improved: Upgraded Revenue Analytics with enhanced sales performance metrics and trend analysis.
-* New: Introduced a Conversion Funnel report to help track customer conversions from visit to purchase.
-
-= 1.4.2 - 11 July 2026 =
-* Improved: Enhanced overall UI/UX across the plugin.
-* Improved: Refined the Dashboard, Orders, and Products pages for a better user experience.
-
-= 1.4.1 - 23 June 2026 =
-* Fix: Resolved compatibility conflict with Google for WooCommerce  
-
-= 1.4.0 - 06 June 2026 =
-* New: Added new product fields to the Common and Individual editors
-* New: Added an "Edit Together" toggle to switch between bulk and individual editing directly from the table
-* Improved: Faster data loading on the Products, Orders, and Revenue pages
-* Improved: Compatibility with WordPress 7.0
-
-= 1.3.0 - 05 May 2026 =
-* New: AI Revenue Analysis for sales trends, growth patterns, and store performance
-* New: Ask Anything AI chat for real-time, data-driven answers about your store
-* New: Actionable AI recommendations to improve conversions and revenue
-* New: Conversation memory so the AI remembers previous queries for follow-ups
-* New: AI Content Generator for product names, descriptions, pricing, SKU, and stock
-* New: Instant analytics filtering for faster decision-making
 
 A full version history is available in changelog.txt.
