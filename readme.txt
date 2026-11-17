@@ -4,7 +4,7 @@ Tags: woocommerce inventory management, woocommerce shipment tracking, woocommer
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -590,6 +590,22 @@ Follow [WPAzleen](https://wpazleen.com/shop-explorer) on our official landing pa
 8. Settings and Configuration - flexible options for batch sizes, thresholds, export formats, and notifications
 
 == Changelog ==
+
+= 1.9.0 – 17 November 2026 =
+### **New Features**
+- **New:** Completely refactored the Order and Product bulk editor UI for a smoother editing experience.
+- **New:** Added more product fields, including slug, catalog visibility, virtual, downloadable, sale start/end dates, cost of goods, tax class, backorders, and low-stock threshold.
+- **New:** Added additional product fields: sold individually, length, width, height, brands, external URL, button text, purchase note, menu order, and enable reviews.
+- **New:** Added order billing and shipping company fields, shipping phone, and real payment gateways from your store, with payment titles automatically populated.
+- **New:** Added support for real order statuses, including custom statuses, a country dropdown, a **Copy Billing to Shipping** option, and the ability to add private or customer-visible order notes.
+- **New:** Enhanced custom field management. You can now easily add or delete custom fields (meta) across all selected items and display any custom field as a column in the editor grid.
+
+### **Bug Fixes**
+- **Fix:** Fixed an issue where bulk-editing orders removed existing coupons and discounts.
+- **Fix:** Resolved an issue that caused order billing and shipping company information to be erased.
+- **Fix:** Fixed an issue where order transaction IDs were not being saved.
+- **Fix:** Optimized product saving to prevent unnecessary resubmission of every field for every product.
+- **Fix:** Fixed missing fields when working with large item selections.
 
 = 1.8.1 - 22 October 2026 =
 - **Update:** Updated the SDK to the latest version. 

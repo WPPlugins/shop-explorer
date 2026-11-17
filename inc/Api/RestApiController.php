@@ -2855,11 +2855,39 @@ class SHOPEX_RestApiController {
 				}
 			}
 			
-			// Handle custom fields / meta data
-			if ( isset( $product_data['meta_data'] ) && is_array( $product_data['meta_data'] ) ) {
-				foreach ( $product_data['meta_data'] as $meta ) {
-					if ( isset( $meta['key'] ) && isset( $meta['value'] ) ) {
-						update_post_meta( $product_id, $meta['key'], $meta['value'] );
+			// External / affiliate product fields
+			if ( $product->is_type( 'external' ) ) {
+				if ( isset( $product_data['external_url'] ) && method_exists( $product, 'set_product_url' ) ) {
+					$product->set_product_url( esc_url_raw( $product_data['external_url'] ) );
+					$product->save();
+				}
+				if ( isset( $product_data['button_text'] ) && method_exists( $product, 'set_button_text' ) ) {
+					$product->set_button_text( sanitize_text_field( $product_data['button_text'] ) );
+					$product->save();
+				}
+			}
+
+			// Cost of goods
+			if ( isset( $product_data['_shopex_cogs'] ) ) {
+				update_post_meta( $product_id, '_shopex_cogs', sanitize_text_field( $product_data['_shopex_cogs'] ) );
+			}
+
+			// Handle custom fields / meta data — PRO feature.
+			if ( ( isset( $product_data['meta_data'] ) || isset( $product_data['meta_delete'] ) ) && $this->shopex_is_pro() ) {
+				if ( isset( $product_data['meta_data'] ) && is_array( $product_data['meta_data'] ) ) {
+					foreach ( $product_data['meta_data'] as $meta ) {
+						$key = isset( $meta['key'] ) ? $this->shopex_sanitize_meta_key( $meta['key'] ) : '';
+						if ( '' !== $key && is_array( $meta ) && array_key_exists( 'value', $meta ) && ! is_array( $meta['value'] ) && ! is_object( $meta['value'] ) ) {
+							update_post_meta( $product_id, $key, sanitize_textarea_field( (string) $meta['value'] ) );
+						}
+					}
+				}
+				if ( isset( $product_data['meta_delete'] ) && is_array( $product_data['meta_delete'] ) ) {
+					foreach ( $product_data['meta_delete'] as $raw_key ) {
+						$key = $this->shopex_sanitize_meta_key( $raw_key );
+						if ( '' !== $key ) {
+							delete_post_meta( $product_id, $key );
+						}
 					}
 				}
 			}
@@ -7771,6 +7799,7 @@ class SHOPEX_RestApiController {
 				'state' => $order->get_shipping_state(),
 				'postcode' => $order->get_shipping_postcode(),
 				'country' => $order->get_shipping_country(),
+				'phone' => method_exists( $order, 'get_shipping_phone' ) ? $order->get_shipping_phone() : '',
 			],
 			'payment_method' => $order->get_payment_method(),
 			'payment_method_title' => $order->get_payment_method_title(),
@@ -7800,48 +7829,69 @@ class SHOPEX_RestApiController {
 			$order->set_customer_id( $order_data['customer_id'] );
 		}
 
-		// Update billing address
-		if ( isset( $order_data['billing'] ) ) {
-			$billing = $order_data['billing'];
-			$order->set_billing_first_name( $billing['first_name'] ?? '' );
-			$order->set_billing_last_name( $billing['last_name'] ?? '' );
-			$order->set_billing_company( $billing['company'] ?? '' );
-			$order->set_billing_address_1( $billing['address_1'] ?? '' );
-			$order->set_billing_address_2( $billing['address_2'] ?? '' );
-			$order->set_billing_city( $billing['city'] ?? '' );
-			$order->set_billing_state( $billing['state'] ?? '' );
-			$order->set_billing_postcode( $billing['postcode'] ?? '' );
-			$order->set_billing_country( $billing['country'] ?? '' );
-			$order->set_billing_email( $billing['email'] ?? '' );
-			$order->set_billing_phone( $billing['phone'] ?? '' );
+		// Update billing address.
+		// Only keys present in the payload are written, so partial updates
+		// (e.g. bulk editing a single billing field) never blank other fields.
+		if ( isset( $order_data['billing'] ) && is_array( $order_data['billing'] ) ) {
+			$billing_fields = [ 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'email', 'phone' ];
+			foreach ( $billing_fields as $field ) {
+				if ( array_key_exists( $field, $order_data['billing'] ) ) {
+					$value  = 'email' === $field ? sanitize_email( (string) $order_data['billing'][ $field ] ) : sanitize_text_field( (string) $order_data['billing'][ $field ] );
+					$setter = 'set_billing_' . $field;
+					$order->$setter( $value );
+				}
+			}
 		}
 
-		// Update shipping address
-		if ( isset( $order_data['shipping'] ) ) {
-			$shipping = $order_data['shipping'];
-			$order->set_shipping_first_name( $shipping['first_name'] ?? '' );
-			$order->set_shipping_last_name( $shipping['last_name'] ?? '' );
-			$order->set_shipping_company( $shipping['company'] ?? '' );
-			$order->set_shipping_address_1( $shipping['address_1'] ?? '' );
-			$order->set_shipping_address_2( $shipping['address_2'] ?? '' );
-			$order->set_shipping_city( $shipping['city'] ?? '' );
-			$order->set_shipping_state( $shipping['state'] ?? '' );
-			$order->set_shipping_postcode( $shipping['postcode'] ?? '' );
-			$order->set_shipping_country( $shipping['country'] ?? '' );
+		// Update shipping address (partial, same rules as billing).
+		if ( isset( $order_data['shipping'] ) && is_array( $order_data['shipping'] ) ) {
+			$shipping_fields = [ 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'phone' ];
+			foreach ( $shipping_fields as $field ) {
+				if ( array_key_exists( $field, $order_data['shipping'] ) ) {
+					$setter = 'set_shipping_' . $field;
+					if ( method_exists( $order, $setter ) ) {
+						$order->$setter( sanitize_text_field( (string) $order_data['shipping'][ $field ] ) );
+					}
+				}
+			}
 		}
 
 		// Update payment method
 		if ( isset( $order_data['payment_method'] ) ) {
-			$order->set_payment_method( $order_data['payment_method'] );
+			$order->set_payment_method( sanitize_text_field( $order_data['payment_method'] ) );
 		}
 
 		if ( isset( $order_data['payment_method_title'] ) ) {
-			$order->set_payment_method_title( $order_data['payment_method_title'] );
+			$order->set_payment_method_title( sanitize_text_field( $order_data['payment_method_title'] ) );
+		}
+
+		if ( isset( $order_data['transaction_id'] ) ) {
+			$order->set_transaction_id( sanitize_text_field( $order_data['transaction_id'] ) );
 		}
 
 		// Update customer note
 		if ( isset( $order_data['customer_note'] ) ) {
-			$order->set_customer_note( $order_data['customer_note'] );
+			$order->set_customer_note( sanitize_textarea_field( $order_data['customer_note'] ) );
+		}
+
+		// Order custom fields (meta) — PRO feature.
+		if ( ( isset( $order_data['meta_data'] ) || isset( $order_data['meta_delete'] ) ) && $this->shopex_is_pro() ) {
+			if ( isset( $order_data['meta_data'] ) && is_array( $order_data['meta_data'] ) ) {
+				foreach ( $order_data['meta_data'] as $meta ) {
+					$key = isset( $meta['key'] ) ? $this->shopex_sanitize_meta_key( $meta['key'] ) : '';
+					if ( '' !== $key && array_key_exists( 'value', $meta ) && ! is_array( $meta['value'] ) && ! is_object( $meta['value'] ) ) {
+						$order->update_meta_data( $key, sanitize_textarea_field( (string) $meta['value'] ) );
+					}
+				}
+			}
+			if ( isset( $order_data['meta_delete'] ) && is_array( $order_data['meta_delete'] ) ) {
+				foreach ( $order_data['meta_delete'] as $raw_key ) {
+					$key = $this->shopex_sanitize_meta_key( $raw_key );
+					if ( '' !== $key ) {
+						$order->delete_meta_data( $key );
+					}
+				}
+			}
 		}
 
 		// Update line items
@@ -7884,53 +7934,113 @@ class SHOPEX_RestApiController {
 			}
 		}
 
-		// Handle discount
-		// First, remove any existing discount fees
-		foreach ( $order->get_fees() as $fee_id => $fee ) {
-			if ( strpos( $fee->get_name(), 'Discount' ) !== false ) {
-				$order->remove_item( $fee_id );
+		// Discounts and totals are only touched when the request is actually
+		// about them. Previously every update (even a status change) removed
+		// coupons/discount fees and recalculated totals, which silently changed
+		// order totals during bulk edits.
+		$touches_discount = array_key_exists( 'discount_type', $order_data ) || array_key_exists( 'discount_amount', $order_data );
+		$touches_totals   = $touches_discount || isset( $order_data['line_items'] ) || isset( $order_data['shipping_lines'] );
+
+		if ( $touches_discount ) {
+			// Handle discount
+			// First, remove any existing discount fees
+			foreach ( $order->get_fees() as $fee_id => $fee ) {
+				if ( strpos( $fee->get_name(), 'Discount' ) !== false ) {
+					$order->remove_item( $fee_id );
+				}
 			}
-		}
 		
-		// Remove existing coupons
-		$order->remove_order_items( 'coupon' );
+			// Remove existing coupons
+			$order->remove_order_items( 'coupon' );
 		
-		// Remove discount meta
-		$order->delete_meta_data( '_custom_discount_type' );
-		$order->delete_meta_data( '_custom_discount_amount' );
+			// Remove discount meta
+			$order->delete_meta_data( '_custom_discount_type' );
+			$order->delete_meta_data( '_custom_discount_amount' );
 		
-		if ( isset( $order_data['discount_type'] ) && isset( $order_data['discount_amount'] ) ) {
-			$discount_amount = floatval( $order_data['discount_amount'] );
-			$discount_type = $order_data['discount_type'];
+			if ( isset( $order_data['discount_type'] ) && isset( $order_data['discount_amount'] ) ) {
+				$discount_amount = floatval( $order_data['discount_amount'] );
+				$discount_type = $order_data['discount_type'];
 			
-			if ( $discount_amount > 0 ) {
-				// Calculate discount based on type
-				$subtotal = 0;
-				foreach ( $order->get_items() as $item ) {
-					$subtotal += $item->get_total();
+				if ( $discount_amount > 0 ) {
+					// Calculate discount based on type
+					$subtotal = 0;
+					foreach ( $order->get_items() as $item ) {
+						$subtotal += $item->get_total();
+					}
+				
+					if ( $discount_type === 'percentage' ) {
+						$discount_total = ( $subtotal * $discount_amount ) / 100;
+					} else {
+						$discount_total = $discount_amount;
+					}
+				
+					// Create a fee item for discount (negative amount)
+					$fee = new \WC_Order_Item_Fee();
+					$fee->set_name( $discount_type === 'percentage' ? "Discount ({$discount_amount}%)" : 'Discount' );
+					$fee->set_amount( -$discount_total );
+					$fee->set_total( -$discount_total );
+					$order->add_item( $fee );
+				
+					// Store discount info as meta
+					$order->update_meta_data( '_custom_discount_type', $discount_type );
+					$order->update_meta_data( '_custom_discount_amount', $discount_amount );
 				}
-				
-				if ( $discount_type === 'percentage' ) {
-					$discount_total = ( $subtotal * $discount_amount ) / 100;
-				} else {
-					$discount_total = $discount_amount;
-				}
-				
-				// Create a fee item for discount (negative amount)
-				$fee = new \WC_Order_Item_Fee();
-				$fee->set_name( $discount_type === 'percentage' ? "Discount ({$discount_amount}%)" : 'Discount' );
-				$fee->set_amount( -$discount_total );
-				$fee->set_total( -$discount_total );
-				$order->add_item( $fee );
-				
-				// Store discount info as meta
-				$order->update_meta_data( '_custom_discount_type', $discount_type );
-				$order->update_meta_data( '_custom_discount_amount', $discount_amount );
 			}
 		}
 
-		// Recalculate totals
-		$order->calculate_totals();
+		if ( $touches_totals ) {
+			$order->calculate_totals();
+		}
+
+		// Optional order note (private or to customer).
+		if ( ! empty( $order_data['add_note'] ) ) {
+			$note = is_array( $order_data['add_note'] ) ? ( $order_data['add_note']['content'] ?? '' ) : $order_data['add_note'];
+			$is_customer_note = is_array( $order_data['add_note'] ) && ! empty( $order_data['add_note']['is_customer_note'] );
+			$note = wp_kses_post( (string) $note );
+			if ( '' !== trim( $note ) ) {
+				$order->add_order_note( $note, $is_customer_note ? 1 : 0, true );
+			}
+		}
+	}
+
+	/**
+	 * Whether the PRO add-on is active (server-side gate for PRO-only fields).
+	 *
+	 * @return bool
+	 */
+	private function shopex_is_pro() {
+		static $is_pro = null;
+		if ( null === $is_pro ) {
+			try {
+				$db     = new \SHOPEXPLORER\Database\DatabaseManager();
+				$is_pro = (bool) $db->is_pro_active();
+			} catch ( \Throwable $e ) {
+				$is_pro = false;
+			}
+		}
+		return $is_pro;
+	}
+
+	/**
+	 * Sanitize a custom field meta key and block WordPress/WooCommerce internals
+	 * that would corrupt the object if edited as raw meta.
+	 *
+	 * @param mixed $key Raw key.
+	 * @return string Sanitized key or empty string when not allowed.
+	 */
+	private function shopex_sanitize_meta_key( $key ) {
+		if ( ! is_string( $key ) ) {
+			return '';
+		}
+		$key = trim( wp_strip_all_tags( $key ) );
+		if ( '' === $key || strlen( $key ) > 255 ) {
+			return '';
+		}
+		$blocked = [ '_edit_lock', '_edit_last', '_thumbnail_id', '_product_image_gallery', '_price', '_regular_price', '_sale_price', '_stock', '_stock_status', '_sku', '_order_total', '_order_key', '_customer_user', '_product_attributes', '_children' ];
+		if ( in_array( $key, $blocked, true ) || 0 === strpos( $key, '_wp_' ) || 0 === strpos( $key, '_transient' ) ) {
+			return '';
+		}
+		return $key;
 	}
 
 	/**
@@ -11677,45 +11787,13 @@ class SHOPEX_RestApiController {
 							continue;
 						}
 
-						$orders[] = [
-							'id' => $order->get_id(),
-							'number' => $order->get_order_number(),
-							'status' => $order->get_status(),
-							'date_created' => $order->get_date_created() ? $order->get_date_created()->date( 'Y-m-d H:i:s' ) : '',
-							'total' => $order->get_total(),
-							'currency' => $order->get_currency(),
-							'customer_note' => $order->get_customer_note(),
-							'payment_method' => $order->get_payment_method(),
-							'payment_method_title' => $order->get_payment_method_title(),
-							'transaction_id' => $order->get_transaction_id(),
-							'billing' => [
-								'first_name' => $order->get_billing_first_name(),
-								'last_name' => $order->get_billing_last_name(),
-								'email' => $order->get_billing_email(),
-								'phone' => $order->get_billing_phone(),
-								'address_1' => $order->get_billing_address_1(),
-								'address_2' => $order->get_billing_address_2(),
-								'city' => $order->get_billing_city(),
-								'state' => $order->get_billing_state(),
-								'postcode' => $order->get_billing_postcode(),
-								'country' => $order->get_billing_country(),
-							],
-							'shipping' => [
-								'first_name' => $order->get_shipping_first_name(),
-								'last_name' => $order->get_shipping_last_name(),
-								'address_1' => $order->get_shipping_address_1(),
-								'address_2' => $order->get_shipping_address_2(),
-								'city' => $order->get_shipping_city(),
-								'state' => $order->get_shipping_state(),
-								'postcode' => $order->get_shipping_postcode(),
-								'country' => $order->get_shipping_country(),
-							],
-							'customer' => [
-								'name' => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
-								'email' => $order->get_billing_email(),
-							],
-							'items_count' => $order->get_item_count(),
+						$formatted = $this->format_order_data( $order );
+						$formatted['customer'] = [
+							'name'  => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ),
+							'email' => $order->get_billing_email(),
 						];
+						$formatted['items_count'] = $order->get_item_count();
+						$orders[] = $formatted;
 
 						$processed_count++;
 
@@ -11786,85 +11864,7 @@ class SHOPEX_RestApiController {
 							continue;
 						}
 
-						$images = [];
-						$image_ids = $product->get_gallery_image_ids();
-
-						// Add featured image first
-						if ( $product->get_image_id() ) {
-							$featured_url = wp_get_attachment_url( $product->get_image_id() );
-							if ( $featured_url ) {
-								$images[] = [
-									'id' => $product->get_image_id(),
-									'src' => $featured_url,
-									'alt' => get_post_meta( $product->get_image_id(), '_wp_attachment_image_alt', true ) ?: '',
-									'name' => get_the_title( $product->get_image_id() ) ?: '',
-								];
-							}
-						}
-
-						// Add gallery images
-						foreach ( $image_ids as $image_id ) {
-							$gallery_url = wp_get_attachment_url( $image_id );
-							if ( $gallery_url ) {
-								$images[] = [
-									'id' => $image_id,
-									'src' => $gallery_url,
-									'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) ?: '',
-									'name' => get_the_title( $image_id ) ?: '',
-								];
-							}
-						}
-
-						// Format categories with id field
-						$raw_cats = wp_get_post_terms( $product->get_id(), 'product_cat' );
-						$formatted_cats = [];
-						foreach ( $raw_cats as $cat ) {
-							$formatted_cats[] = [ 'id' => $cat->term_id, 'name' => $cat->name, 'slug' => $cat->slug ];
-						}
-						
-						// Format tags with id field
-						$raw_tags = wp_get_post_terms( $product->get_id(), 'product_tag' );
-						$formatted_tags = [];
-						foreach ( $raw_tags as $tag ) {
-							$formatted_tags[] = [ 'id' => $tag->term_id, 'name' => $tag->name, 'slug' => $tag->slug ];
-						}
-						
-						$products[] = [
-							'id' => $product->get_id(),
-							'name' => $product->get_name(),
-							'slug' => $product->get_slug(),
-							'permalink' => get_permalink( $product->get_id() ),
-							'status' => $product->get_status(),
-							'type' => $product->get_type(),
-							'sku' => $product->get_sku(),
-							'price' => $product->get_price(),
-							'regular_price' => $product->get_regular_price(),
-							'sale_price' => $product->get_sale_price(),
-							'stock_quantity' => $product->get_stock_quantity(),
-							'stock_status' => $product->get_stock_status(),
-							'manage_stock' => $product->get_manage_stock(),
-							'weight' => $product->get_weight(),
-							'dimensions' => [
-								'length' => $product->get_length(),
-								'width' => $product->get_width(),
-								'height' => $product->get_height(),
-							],
-							'short_description' => $product->get_short_description(),
-							'description' => $product->get_description(),
-							'categories' => $formatted_cats,
-							'tags' => $formatted_tags,
-							'images' => $images,
-							'featured' => $product->get_featured(),
-							'virtual' => $product->get_virtual(),
-							'downloadable' => $product->get_downloadable(),
-							'tax_status' => $product->get_tax_status(),
-							'tax_class' => $product->get_tax_class(),
-							'shipping_class' => $product->get_shipping_class(),
-							'upsell_ids' => $product->get_upsell_ids(),
-							'cross_sell_ids' => $product->get_cross_sell_ids(),
-							'attributes' => $this->format_product_attributes( $product ),
-							'custom_fields' => $this->get_product_custom_fields( $product->get_id() ),
-						];
+						$products[] = $this->format_product_data( $product );
 
 						$processed_count++;
 
