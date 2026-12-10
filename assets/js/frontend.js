@@ -182,7 +182,7 @@
             activities.forEach(function(activity) {
                 html += `
                     <div class="activity-item">
-                        <div class="activity-icon">${activity.icon || '📋'}</div>
+                        <div class="activity-icon">${activity.icon || ''}</div>
                         <div class="activity-content">
                             <div class="activity-title">${activity.title}</div>
                             <div class="activity-time">${activity.time}</div>

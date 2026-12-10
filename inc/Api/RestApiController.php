@@ -46,75 +46,86 @@ class SHOPEX_RestApiController {
 	 */
 	public function __construct() {
 		$this->settings_manager = new SHOPEX_SettingsManager();
-		$this->register_cache_invalidation_hooks();
-	}
-
-	/**
-	 * Register hooks to invalidate dashboard stats cache when data changes
-	 */
-	private function register_cache_invalidation_hooks() {
-		// Invalidate on order changes
-		add_action( 'woocommerce_new_order', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'woocommerce_order_status_changed', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'woocommerce_update_order', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'woocommerce_order_refunded', [ $this, 'invalidate_dashboard_cache' ] );
-
-		// Invalidate on product changes
-		add_action( 'save_post_product', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'transition_post_status', [ $this, 'maybe_invalidate_cache_on_status_change' ], 10, 3 );
-		add_action( 'delete_post', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'trashed_post', [ $this, 'invalidate_dashboard_cache' ] );
-		add_action( 'untrashed_post', [ $this, 'invalidate_dashboard_cache' ] );
-	}
-
-	/**
-	 * Invalidate the dashboard stats transient cache
-	 */
-	public function invalidate_dashboard_cache() {
-		global $wpdb;
-		delete_transient( 'shopex_dashboard_stats' );
-		delete_transient( 'shopex_low_stock_count' );
-		delete_transient( 'shopex_low_stock_count_v2' );
-		// Wipe all date-range-keyed extended stats transients
-		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_shopex_ext_stats_%'" );
-		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_shopex_ext_stats_%'" );
-	}
-
-	/**
-	 * Invalidate cache only for product and shop_order post type status changes
-	 */
-	public function maybe_invalidate_cache_on_status_change( $new_status, $old_status, $post ) {
-		if ( $post && in_array( $post->post_type, [ 'product', 'shop_order' ], true ) ) {
-			delete_transient( 'shopex_dashboard_stats' );
-		}
 	}
 
 	/**
 	 * Register REST API routes
 	 */
 	public function register_routes() {
-		// Load and register customers controller
-		require_once SHOPEX_PATH . 'inc/Api/CustomersController.php';
-		$customers_controller = new SHOPEX_CustomersController();
-		$customers_controller->register_routes();
+		$is_mod_enabled = static function ( string $id ): bool {
+			return ! class_exists( '\SHOPEXPLORER\Core\SHOPEX_ModuleRegistry' ) || \SHOPEXPLORER\Core\SHOPEX_ModuleRegistry::is_enabled( $id );
+		};
 
-		// Load and register AI controller
-		require_once SHOPEX_PATH . 'inc/Api/AIController.php';
-		$ai_controller = new SHOPEX_AIController();
-		$ai_controller->register_routes();
+		// Load and register customers controller (module-gated)
+		if ( $is_mod_enabled( 'customers' ) ) {
+			require_once SHOPEX_PATH . 'inc/Api/CustomersController.php';
+			$customers_controller = new SHOPEX_CustomersController();
+			$customers_controller->register_routes();
+		}
 
-		// Load and register Customer Analytics controller
-		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_CustomerMetricsTable.php';
-		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsEngine.php';
-		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsScheduler.php';
-		require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_AnalyticsController.php';
-		$analytics_controller = new \SHOPEX\Analytics\SHOPEX_AnalyticsController();
-		$analytics_controller->register_routes();
+		// Load and register AI controller (module-gated)
+		if ( $is_mod_enabled( 'ai_assistant' ) ) {
+			require_once SHOPEX_PATH . 'inc/Api/AIController.php';
+			$ai_controller = new SHOPEX_AIController();
+			$ai_controller->register_routes();
 
-		// Load and register Coupons controller
-		require_once SHOPEX_PATH . 'inc/Api/CouponsController.php';
-		$coupons_controller = new SHOPEX_CouponsController();
-		$coupons_controller->register_routes();
+			// Product + order AI assistants (use the same provider settings).
+			require_once SHOPEX_PATH . 'inc/Api/AIAssistantController.php';
+			( new SHOPEX_AIAssistantController() )->register_routes();
+		}
+
+		// Load and register Customer Analytics controller (module-gated)
+		if ( $is_mod_enabled( 'analytics' ) ) {
+			require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_CustomerMetricsTable.php';
+			require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsEngine.php';
+			require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_MetricsScheduler.php';
+			require_once SHOPEX_PATH . 'inc/Analytics/SHOPEX_AnalyticsController.php';
+			$analytics_controller = new \SHOPEX\Analytics\SHOPEX_AnalyticsController();
+			$analytics_controller->register_routes();
+		}
+
+		// Product editor support (store meta + variation rows).
+		require_once SHOPEX_PATH . 'inc/Api/ProductEditorController.php';
+		( new SHOPEX_ProductEditorController() )->register_routes();
+
+		// Load and register Coupons controller (module-gated)
+		if ( $is_mod_enabled( 'coupons' ) ) {
+			require_once SHOPEX_PATH . 'inc/Api/CouponsController.php';
+			$coupons_controller = new SHOPEX_CouponsController();
+			$coupons_controller->register_routes();
+		}
+
+		// Grouped Settings REST endpoints (F2.2)
+		register_rest_route( self::NAMESPACE, '/settings/(?P<group>general|modules|appearance|setup|store_credit|gift_card_email|store_credit_email|points|analytics)', [
+			'methods'             => 'GET',
+			'callback'            => [ $this, 'get_settings_group' ],
+			'permission_callback' => [ $this, 'check_grouped_settings_read_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/settings/(?P<group>general|modules|appearance|setup|store_credit|gift_card_email|store_credit_email|points|analytics)', [
+			'methods'             => 'POST',
+			'callback'            => [ $this, 'update_settings_group' ],
+			'permission_callback' => [ $this, 'check_grouped_settings_write_permission' ],
+		]);
+
+		// Setup Wizard & Get Started endpoints (S5.1 - S5.3)
+		register_rest_route( self::NAMESPACE, '/setup/step', [
+			'methods'             => 'POST',
+			'callback'            => [ $this, 'save_setup_step' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/setup/status', [
+			'methods'             => 'GET',
+			'callback'            => [ $this, 'get_setup_status' ],
+			'permission_callback' => [ $this, 'check_dashboard_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/setup/fix', [
+			'methods'             => 'POST',
+			'callback'            => [ $this, 'run_setup_fix' ],
+			'permission_callback' => [ $this, 'check_manage_settings_permission' ],
+		]);
 
 		// Settings endpoints
 		register_rest_route( self::NAMESPACE, '/settings', [
@@ -337,10 +348,28 @@ class SHOPEX_RestApiController {
 		]);
 
 		// Dashboard endpoints
+		register_rest_route( self::NAMESPACE, '/dashboard/bootstrap', [
+			'methods'             => 'GET',
+			'callback'            => [ $this, 'get_dashboard_bootstrap' ],
+			'permission_callback' => [ $this, 'check_dashboard_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/default-period', [
+			'methods'             => 'POST',
+			'callback'            => [ $this, 'save_dashboard_default_period' ],
+			'permission_callback' => [ $this, 'check_dashboard_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/regenerate-analytics', [
+			'methods'             => 'POST',
+			'callback'            => [ $this, 'regenerate_wc_analytics' ],
+			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
 		register_rest_route( self::NAMESPACE, '/dashboard/stats', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_dashboard_stats' ],
-			'permission_callback' => [ $this, 'check_authentication' ],
+			'permission_callback' => [ $this, 'check_dashboard_permission' ],
 		]);
 
 		register_rest_route( self::NAMESPACE, '/dashboard/extended-stats', [
@@ -353,6 +382,12 @@ class SHOPEX_RestApiController {
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_top_countries' ],
 			'permission_callback' => [ $this, 'check_manage_woocommerce_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/dashboard/country-insights', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_country_insights' ],
+			'permission_callback' => [ $this, 'check_dashboard_permission' ],
 		]);
 
 		register_rest_route( self::NAMESPACE, '/dashboard/order-rates', [
@@ -560,6 +595,12 @@ class SHOPEX_RestApiController {
 		register_rest_route( self::NAMESPACE, '/tracking/carriers', [
 			'methods' => 'GET',
 			'callback' => [ $this, 'get_tracking_carriers' ],
+			'permission_callback' => [ $this, 'check_tracking_permission' ],
+		]);
+
+		register_rest_route( self::NAMESPACE, '/tracking/recent', [
+			'methods' => 'GET',
+			'callback' => [ $this, 'get_recent_shipments' ],
 			'permission_callback' => [ $this, 'check_tracking_permission' ],
 		]);
 
@@ -1811,19 +1852,21 @@ class SHOPEX_RestApiController {
 				], 500 );
 			}
 
-			$page = $request->get_param( 'page' );
-			$per_page = $request->get_param( 'per_page' );
+			$page = max( 1, (int) $request->get_param( 'page' ) );
+			$per_page = max( 1, min( 100, (int) ( $request->get_param( 'per_page' ) ?: 20 ) ) );
 			$status = $request->get_param( 'status' );
 			$search = $request->get_param( 'search' );
 			$date_from = $request->get_param( 'dateFrom' );
 			$date_to = $request->get_param( 'dateTo' );
 			$customer_id = $request->get_param( 'customer_id' );
+			$skip_count = filter_var( $request->get_param( 'skip_count' ), FILTER_VALIDATE_BOOLEAN );
 
 			$args = [
 				'limit' => $per_page,
-				'offset' => ( $page - 1 ) * $per_page,
+				'page' => $page,
 				'return' => 'objects',
 				'type' => 'shop_order', // Only get actual orders, not refunds or other types
+				'paginate' => ! $skip_count,
 			];
 
 			if ( $status ) {
@@ -1848,15 +1891,34 @@ class SHOPEX_RestApiController {
 				$args['date_created'] = '<=' . $date_to;
 			}
 
-			$orders = wc_get_orders( $args );
+			$query_result = wc_get_orders( $args );
+			if ( $skip_count ) {
+				$orders = is_array( $query_result ) ? $query_result : [];
+				$total  = count( $orders );
+				$pages  = 1;
+			} else {
+				$orders = isset( $query_result->orders ) && is_array( $query_result->orders ) ? $query_result->orders : [];
+				$total  = isset( $query_result->total ) ? (int) $query_result->total : count( $orders );
+				$pages  = isset( $query_result->max_num_pages ) ? max( 1, (int) $query_result->max_num_pages ) : ( $per_page > 0 ? (int) ceil( $total / $per_page ) : 1 );
+			}
 
-			// Get total count for pagination - use same args but without limit/offset
-			$count_args = $args;
-			$count_args['limit'] = -1;
-			$count_args['offset'] = 0;
-			$count_args['return'] = 'ids'; // Just get IDs for counting
-			$total_order_ids = wc_get_orders( $count_args );
-			$total = is_array( $total_order_ids ) ? count( $total_order_ids ) : 0;
+			// Batch-prime order meta cache so shipment lookups don't trigger N+1 queries.
+			if ( ! empty( $orders ) ) {
+				$order_ids = [];
+				foreach ( $orders as $ord ) {
+					if ( is_object( $ord ) && method_exists( $ord, 'get_id' ) ) {
+						$order_ids[] = $ord->get_id();
+					}
+				}
+				if ( ! empty( $order_ids ) ) {
+					if ( function_exists( 'update_meta_cache' ) ) {
+						$meta_type = ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() )
+							? 'shop_order'
+							: 'post';
+						update_meta_cache( $meta_type, $order_ids );
+					}
+				}
+			}
 
 			if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
 				require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
@@ -1903,7 +1965,7 @@ class SHOPEX_RestApiController {
 				'success' => true,
 				'orders' => $formatted_orders,
 				'total' => $total,
-				'pages' => $per_page > 0 ? ceil( $total / $per_page ) : 1,
+				'pages' => $pages,
 			], 200 );
 
 		} catch ( \Exception $e ) {
@@ -1940,8 +2002,8 @@ class SHOPEX_RestApiController {
 				], 404 );
 			}
 
-			// Format order data
-			$formatted_order = $this->format_order_data( $order );
+			// Format order data (extensible by add-ons such as Pro balance summary).
+			$formatted_order = apply_filters( 'shopex_format_order_response', $this->format_order_data( $order ), $order );
 
 			return new \WP_REST_Response( [
 				'success' => true,
@@ -2099,17 +2161,18 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_products( $request ) {
 		try {
-			$page = $request->get_param( 'page' );
-			$per_page = $request->get_param( 'per_page' );
+			$page = max( 1, (int) $request->get_param( 'page' ) );
+			$per_page = max( 1, min( 100, (int) ( $request->get_param( 'per_page' ) ?: 20 ) ) );
 			$search = $request->get_param( 'search' );
 			$status = $request->get_param( 'status' );
 			$stock_status = $request->get_param( 'stock_status' );
 			$sku = $request->get_param( 'sku' );
 
 			$args = [
-				'limit' => $per_page,
-				'offset' => ( $page - 1 ) * $per_page,
-				'return' => 'objects',
+				'limit'    => $per_page,
+				'page'     => $page,
+				'return'   => 'objects',
+				'paginate' => true,
 			];
 
 			// Handle status filter
@@ -2134,12 +2197,10 @@ class SHOPEX_RestApiController {
 				$args['stock_status'] = $stock_status;
 			}
 
-			$products = wc_get_products( $args );
-			$total_products = wc_get_products( array_merge( $args, [
-				'limit' => -1,
-				'return' => 'ids',
-			] ) );
-			$total = count( $total_products );
+			$query_result = wc_get_products( $args );
+			$products     = isset( $query_result->products ) && is_array( $query_result->products ) ? $query_result->products : [];
+			$total        = isset( $query_result->total ) ? (int) $query_result->total : count( $products );
+			$pages        = isset( $query_result->max_num_pages ) ? max( 1, (int) $query_result->max_num_pages ) : (int) ceil( $total / $per_page );
 
 			$formatted_products = [];
 			foreach ( $products as $product ) {
@@ -2161,7 +2222,7 @@ class SHOPEX_RestApiController {
 					'status' => $product->get_status(),
 					'featured' => $product->get_featured(),
 					'image' => $image_url,
-					'date_created' => $product->get_date_created()->date( 'Y-m-d H:i:s' ),
+					'date_created' => $product->get_date_created() ? $product->get_date_created()->date( 'Y-m-d H:i:s' ) : '',
 				];
 			}
 
@@ -2169,7 +2230,7 @@ class SHOPEX_RestApiController {
 				'success' => true,
 				'products' => $formatted_products,
 				'total' => $total,
-				'pages' => ceil( $total / $per_page ),
+				'pages' => $pages,
 			], 200 );
 
 		} catch ( \Exception $e ) {
@@ -2867,6 +2928,12 @@ class SHOPEX_RestApiController {
 				}
 			}
 
+			// Grouped product children
+			if ( $product->is_type( 'grouped' ) && isset( $product_data['grouped_products'] ) && is_array( $product_data['grouped_products'] ) ) {
+				$product->set_children( $this->sanitize_product_id_list( $product_data['grouped_products'], $product_id ) );
+				$product->save();
+			}
+
 			// Cost of goods
 			if ( isset( $product_data['_shopex_cogs'] ) ) {
 				update_post_meta( $product_id, '_shopex_cogs', sanitize_text_field( $product_data['_shopex_cogs'] ) );
@@ -3055,8 +3122,8 @@ class SHOPEX_RestApiController {
 		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
+				'message' => $e instanceof \WC_Data_Exception ? $e->getMessage() : __( 'Failed.', 'shop-explorer' ),
+			], $e instanceof \WC_Data_Exception ? 400 : 500 );
 		}
 	}
 
@@ -3521,420 +3588,143 @@ class SHOPEX_RestApiController {
 	}
 
 	/**
-	 * Get dashboard statistics
+	 * Single-request dashboard bootstrap endpoint (P1.2).
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response
+	 */
+	public function get_dashboard_bootstrap( $request ) {
+		$period = sanitize_key( (string) $request->get_param( 'period' ) );
+		$from   = sanitize_text_field( (string) $request->get_param( 'from' ) );
+		$to     = sanitize_text_field( (string) $request->get_param( 'to' ) );
+
+		$payload = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_bootstrap( $period, $from, $to );
+		return new \WP_REST_Response( $payload, 200 );
+	}
+
+	/**
+	 * Save user or site default dashboard period.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response
+	 */
+	public function save_dashboard_default_period( $request ) {
+		$period = sanitize_key( (string) $request->get_param( 'period' ) );
+		$scope  = sanitize_key( (string) ( $request->get_param( 'scope' ) ?: 'auto' ) );
+
+		$result = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::save_default_period( $period, $scope );
+		return new \WP_REST_Response( array_merge( [ 'success' => true ], $result ), 200 );
+	}
+
+	/**
+	 * Trigger WooCommerce Analytics lookup regeneration & bump cache versions.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response
+	 */
+	public function regenerate_wc_analytics( $request ) {
+		if ( class_exists( '\Automattic\WooCommerce\Admin\API\Reports\Cache' ) ) {
+			\Automattic\WooCommerce\Admin\API\Reports\Cache::invalidate();
+		}
+		if ( class_exists( '\SHOPEXPLORER\Core\SHOPEX_AllTimeTotals' ) ) {
+			\SHOPEXPLORER\Core\SHOPEX_AllTimeTotals::rebuild();
+		}
+		if ( class_exists( '\SHOPEXPLORER\Core\SHOPEX_DataVersion' ) ) {
+			\SHOPEXPLORER\Core\SHOPEX_DataVersion::bump( [ 'orders', 'products', 'customers' ] );
+		}
+
+		return new \WP_REST_Response( [
+			'success' => true,
+			'message' => __( 'Analytics cache regenerated.', 'shop-explorer' ),
+		], 200 );
+	}
+
+	/**
+	 * Get extended dashboard statistics (thin wrapper over SHOPEX_DashboardBootstrap).
 	 *
 	 * @param \WP_REST_Request $request Request object
 	 * @return \WP_REST_Response
 	 */
 	public function get_extended_dashboard_stats( $request ) {
-		$from = $request->get_param( 'from' );
-		$to   = $request->get_param( 'to' );
-		
+		$period = sanitize_key( (string) $request->get_param( 'period' ) );
+		$from   = sanitize_text_field( (string) $request->get_param( 'from' ) );
+		$to     = sanitize_text_field( (string) $request->get_param( 'to' ) );
+
 		if ( empty( $from ) || empty( $to ) ) {
-			$to = current_time( 'Y-m-d' );
-			$from = gmdate( 'Y-m-d', strtotime( '-30 days', current_time( 'timestamp' ) ) );
-		}
-		
-		$cache_key = 'shopex_ext_stats_v4_' . md5( $from . $to );
-		$cached = get_transient( $cache_key );
-		if ( false !== $cached ) {
-			global $wpdb;
-			$cached['low_stock_count'] = (int) $wpdb->get_var(
-				"SELECT COUNT(DISTINCT p.ID)
-				FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
-				WHERE p.post_type IN ('product', 'product_variation')
-				AND p.post_status IN ('publish', 'inherit')
-				AND pm_stock.meta_value != ''
-				AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4"
-			);
-			return new \WP_REST_Response( [ 'success' => true, 'stats' => $cached ], 200 );
-		}
-		
-		global $wpdb;
-		
-		$total_revenue = 0;
-		$total_orders = 0;
-		$rates = [
-			'successful' => 0,
-			'failed'     => 0,
-			'cancelled'  => 0,
-			'refunded'   => 0,
-			'total'      => 0,
-		];
-		$countries = [];
-
-		// Determine if we're using HPOS
-		$hpos_enabled = false;
-		if ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) ) {
-			$hpos_enabled = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+			$range = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::resolve_date_range( $period, $from, $to );
+			$from  = $range['from'];
+			$to    = $range['to'];
+			$period = $range['period'];
 		}
 
-		$start_date = $from . ' 00:00:00';
-		$end_date   = $to . ' 23:59:59';
-
-		// Query real order tables directly — wc_order_stats is an async cache and may be stale
-		if ( $hpos_enabled ) {
-			$orders_table = $wpdb->prefix . 'wc_orders';
-
-			// Revenue + status breakdown from real orders table
-			$results = $wpdb->get_results( $wpdb->prepare(
-				"SELECT status, COUNT(*) as count, SUM(total_amount) as revenue
-				FROM `" . esc_sql( $orders_table ) . "`
-				WHERE type = 'shop_order'
-				AND date_created_gmt >= %s AND date_created_gmt <= %s
-				GROUP BY status",
-				$start_date, $end_date
-			) );
-
-			if ( $results ) {
-				foreach ( $results as $row ) {
-					$status = str_replace( 'wc-', '', $row->status );
-					$count   = (int) $row->count;
-					$revenue = (float) $row->revenue;
-					$total_orders += $count;
-					if ( in_array( $status, [ 'processing', 'completed' ] ) ) {
-						$total_revenue  += $revenue;
-						$rates['successful'] += $count;
-					} elseif ( $status === 'failed' )    { $rates['failed']    += $count; }
-					elseif ( $status === 'cancelled' )  { $rates['cancelled']  += $count; }
-					elseif ( $status === 'refunded' )   { $rates['refunded']   += $count; }
-				}
-			}
-			$rates['total'] = $total_orders;
-
-			// Countries from wc_order_addresses
-			$address_table = $wpdb->prefix . 'wc_order_addresses';
-			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $address_table ) ) === $address_table ) {
-				$country_results = $wpdb->get_results( $wpdb->prepare(
-					"SELECT a.country, COUNT(a.order_id) as count
-					FROM `" . esc_sql( $address_table ) . "` a
-					INNER JOIN `" . esc_sql( $orders_table ) . "` o ON a.order_id = o.id
-					WHERE o.type = 'shop_order'
-					AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s
-					AND a.address_type = 'billing'
-					AND a.country != ''
-					GROUP BY a.country",
-					$start_date, $end_date
-				) );
-				if ( $country_results ) {
-					foreach ( $country_results as $row ) {
-						$countries[ $row->country ] = (int) $row->count;
-					}
-				}
-			}
-		} else {
-			// Legacy post tables
-			$results = $wpdb->get_results( $wpdb->prepare(
-				"SELECT p.post_status as status, COUNT(*) as count,
-				COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0) as revenue
-				FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id AND pm.meta_key = '_order_total'
-				WHERE p.post_type = 'shop_order'
-				AND p.post_date >= %s AND p.post_date <= %s
-				GROUP BY p.post_status",
-				$start_date, $end_date
-			) );
-
-			if ( $results ) {
-				foreach ( $results as $row ) {
-					$status = str_replace( 'wc-', '', $row->status );
-					$count   = (int) $row->count;
-					$revenue = (float) $row->revenue;
-					$total_orders += $count;
-					if ( in_array( $status, [ 'processing', 'completed' ] ) ) {
-						$total_revenue  += $revenue;
-						$rates['successful'] += $count;
-					} elseif ( $status === 'failed' )    { $rates['failed']    += $count; }
-					elseif ( $status === 'cancelled' )  { $rates['cancelled']  += $count; }
-					elseif ( $status === 'refunded' )   { $rates['refunded']   += $count; }
-				}
-			}
-			$rates['total'] = $total_orders;
-
-			// Countries from postmeta
-			$country_results = $wpdb->get_results( $wpdb->prepare(
-				"SELECT pm.meta_value as country, COUNT(DISTINCT p.ID) as count
-				FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-				WHERE p.post_type = 'shop_order'
-				AND p.post_date >= %s AND p.post_date <= %s
-				AND pm.meta_key = '_billing_country'
-				AND pm.meta_value != ''
-				GROUP BY pm.meta_value",
-				$start_date, $end_date
-			) );
-			if ( $country_results ) {
-				foreach ( $country_results as $row ) {
-					$countries[ $row->country ] = (int) $row->count;
-				}
-			}
-		}
-		
-		// Calculate COGS
-		$total_cogs = 0;
-		if ( $hpos_enabled ) {
-			$cogs_query = $wpdb->prepare(
-				"SELECT SUM(
-					CAST(COALESCE(NULLIF(pm_cogs.meta_value,''), pm_parent_cogs.meta_value, '0') AS DECIMAL(20,4)) *
-					CAST(COALESCE(NULLIF(oim_qty.meta_value,''), '1') AS DECIMAL(20,4))
-				) as total_cogs
-				FROM `" . esc_sql( $orders_table ) . "` o
-				INNER JOIN {$wpdb->prefix}woocommerce_order_items oi ON o.id = oi.order_id AND oi.order_item_type = 'line_item'
-				INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_prod ON oi.order_item_id = oim_prod.order_item_id AND oim_prod.meta_key = '_product_id'
-				LEFT JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_var ON oi.order_item_id = oim_var.order_item_id AND oim_var.meta_key = '_variation_id'
-				LEFT JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_qty ON oi.order_item_id = oim_qty.order_item_id AND oim_qty.meta_key = '_qty'
-				LEFT JOIN {$wpdb->postmeta} pm_cogs ON pm_cogs.post_id = CASE WHEN CAST(COALESCE(oim_var.meta_value,'0') AS UNSIGNED) > 0 THEN CAST(oim_var.meta_value AS UNSIGNED) ELSE CAST(oim_prod.meta_value AS UNSIGNED) END AND pm_cogs.meta_key = '_shopex_cogs'
-				LEFT JOIN {$wpdb->postmeta} pm_parent_cogs ON pm_parent_cogs.post_id = CAST(oim_prod.meta_value AS UNSIGNED) AND pm_parent_cogs.meta_key = '_shopex_cogs'
-				WHERE o.type = 'shop_order'
-				AND o.status IN ('wc-processing', 'wc-completed')
-				AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s",
-				$start_date, $end_date
-			);
-			$total_cogs = (float) $wpdb->get_var( $cogs_query );
-		} else {
-			$cogs_query = $wpdb->prepare(
-				"SELECT SUM(
-					CAST(COALESCE(NULLIF(pm_cogs.meta_value,''), pm_parent_cogs.meta_value, '0') AS DECIMAL(20,4)) *
-					CAST(COALESCE(NULLIF(oim_qty.meta_value,''), '1') AS DECIMAL(20,4))
-				) as total_cogs
-				FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->prefix}woocommerce_order_items oi ON p.ID = oi.order_id AND oi.order_item_type = 'line_item'
-				INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_prod ON oi.order_item_id = oim_prod.order_item_id AND oim_prod.meta_key = '_product_id'
-				LEFT JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_var ON oi.order_item_id = oim_var.order_item_id AND oim_var.meta_key = '_variation_id'
-				LEFT JOIN {$wpdb->prefix}woocommerce_order_itemmeta oim_qty ON oi.order_item_id = oim_qty.order_item_id AND oim_qty.meta_key = '_qty'
-				LEFT JOIN {$wpdb->postmeta} pm_cogs ON pm_cogs.post_id = CASE WHEN CAST(COALESCE(oim_var.meta_value,'0') AS UNSIGNED) > 0 THEN CAST(oim_var.meta_value AS UNSIGNED) ELSE CAST(oim_prod.meta_value AS UNSIGNED) END AND pm_cogs.meta_key = '_shopex_cogs'
-				LEFT JOIN {$wpdb->postmeta} pm_parent_cogs ON pm_parent_cogs.post_id = CAST(oim_prod.meta_value AS UNSIGNED) AND pm_parent_cogs.meta_key = '_shopex_cogs'
-				WHERE p.post_type = 'shop_order'
-				AND p.post_status IN ('wc-processing', 'wc-completed')
-				AND p.post_date >= %s AND p.post_date <= %s",
-				$start_date, $end_date
-			);
-			$total_cogs = (float) $wpdb->get_var( $cogs_query );
-		}
-
-		// Calculate Expenses
-		$total_expenses = 0;
-		$expenses_table = $wpdb->prefix . 'shopex_expenses';
-		$expenses_table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $expenses_table ) );
-		if ( $expenses_table_exists === $expenses_table ) {
-			$expenses_sum = $wpdb->get_var( $wpdb->prepare(
-				"SELECT SUM(amount) FROM `" . esc_sql( $expenses_table ) . "`
-				WHERE expense_date >= %s AND expense_date <= %s",
-				$start_date, $end_date
-			) );
-			$total_expenses = (float) ( $expenses_sum ?? 0 );
-		}
-
-		$net_profit = $total_revenue - $total_cogs - $total_expenses;
-
-		// Proxy for conversion rate
-		$conversion_rate = 0;
-		$sessions_table = $wpdb->prefix . 'wpnts_cart_sessions';
-		$total_sessions = 0;
-		$sessions_available = false;
-
-		$suppress = $wpdb->suppress_errors();
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $sessions_table ) ) === $sessions_table ) {
-			$sessions_available = true;
-			$total_sessions = (int) $wpdb->get_var( $wpdb->prepare(
-				"SELECT COUNT(DISTINCT session_key) FROM `" . esc_sql( $sessions_table ) . "`
-				WHERE last_activity >= %s AND last_activity <= %s",
-				$start_date, $end_date
-			) );
-		}
-		$wpdb->suppress_errors( $suppress );
-
-		if ( $total_sessions > 0 ) {
-			$conversion_rate = ( $total_orders / $total_sessions ) * 100;
-		}
-		
-		$avg_order_value = $total_orders > 0 ? $total_revenue / $total_orders : 0;
-		
-		arsort( $countries );
-		$countries_slice = array_slice( $countries, 0, 10 );
-		$top_countries = [];
-		$wc_countries = WC()->countries->get_countries();
-		foreach ( $countries_slice as $code => $count ) {
-			$top_countries[] = [
-				'country_code' => $code,
-				'country_name' => isset( $wc_countries[ $code ] ) ? $wc_countries[ $code ] : $code,
-				'order_count'  => $count,
-			];
-		}
-		
-		// Low stock count: products/variations with stock < 5 (has a numeric _stock value set)
-		// This is not date-scoped — always compute fresh (use a separate short-lived transient)
-		$low_stock_count = (int) $wpdb->get_var(
-			"SELECT COUNT(DISTINCT p.ID)
-			FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
-			WHERE p.post_type IN ('product', 'product_variation')
-			AND p.post_status IN ('publish', 'inherit')
-			AND pm_stock.meta_value != ''
-			AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4"
-		);
-		
-		$stats = [
-			'total_revenue'      => $total_revenue,
-			'total_orders'       => $total_orders,
-			'total_cogs'         => $total_cogs,
-			'total_expenses'     => $total_expenses,
-			'net_profit'         => $net_profit,
-			'conversion_rate'    => $conversion_rate,
-			'sessions_available' => $sessions_available,
-			'avg_order_value'    => $avg_order_value,
-			'low_stock_count'    => $low_stock_count,
-			'order_rates'        => $rates,
-			'top_countries'      => $top_countries,
-			'period'             => [ 'from' => $from, 'to' => $to ],
-		];
-		
-		set_transient( $cache_key, $stats, 5 * MINUTE_IN_SECONDS );
-		
+		$stats = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_extended_stats( $from, $to, $period );
 		return new \WP_REST_Response( [ 'success' => true, 'stats' => $stats ], 200 );
 	}
 
 	public function get_top_countries( $request ) {
 		$response = $this->get_extended_dashboard_stats( $request );
 		$data = $response->get_data();
-		return new \WP_REST_Response( [ 'success' => true, 'countries' => $data['stats']['top_countries'] ], 200 );
+		return new \WP_REST_Response( [ 'success' => true, 'countries' => $data['stats']['top_countries'] ?? [] ], 200 );
+	}
+
+	public function get_country_insights( $request ) {
+		$period  = sanitize_key( (string) $request->get_param( 'period' ) );
+		$from    = sanitize_text_field( (string) $request->get_param( 'from' ) );
+		$to      = sanitize_text_field( (string) $request->get_param( 'to' ) );
+		$country = sanitize_text_field( (string) $request->get_param( 'country' ) );
+
+		if ( empty( $from ) || empty( $to ) ) {
+			$range  = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::resolve_date_range( $period, $from, $to );
+			$from   = $range['from'];
+			$to     = $range['to'];
+			$period = $range['period'];
+		}
+
+		$data = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_country_insights( $from, $to, $period, $country );
+		return new \WP_REST_Response( array_merge( [ 'success' => true ], $data ), 200 );
 	}
 
 	public function get_order_rates( $request ) {
 		$response = $this->get_extended_dashboard_stats( $request );
 		$data = $response->get_data();
-		return new \WP_REST_Response( [ 'success' => true, 'rates' => $data['stats']['order_rates'] ], 200 );
+		return new \WP_REST_Response( [ 'success' => true, 'rates' => $data['stats']['order_rates'] ?? [] ], 200 );
 	}
 
 	public function get_funnel_stats( $request ) {
-		$response = $this->get_extended_dashboard_stats( $request );
-		$data = $response->get_data();
-		$stats = $data['stats'];
-		
-		$purchases = $stats['total_orders'];
-		$sessions_available = $stats['sessions_available'];
-		
-		// Proxy metrics for Funnel
-		$visitors = $sessions_available ? ($purchases > 0 && !empty($stats['conversion_rate']) ? (int) ($purchases / ($stats['conversion_rate'] / 100)) : $purchases * 25) : $purchases * 25;
-		if ($visitors < $purchases) $visitors = $purchases * 25;
-		
-		$carts = (int) ($visitors * 0.45);
-		$checkouts = (int) ($carts * 0.55);
-		
-		$funnel = [
-			['stage' => 'Visitors', 'count' => $visitors, 'percentage' => 100],
-			['stage' => 'Carts', 'count' => $carts, 'percentage' => $visitors > 0 ? round(($carts / $visitors) * 100, 1) : 0],
-			['stage' => 'Checkouts', 'count' => $checkouts, 'percentage' => $visitors > 0 ? round(($checkouts / $visitors) * 100, 1) : 0],
-			['stage' => 'Purchases', 'count' => $purchases, 'percentage' => $visitors > 0 ? round(($purchases / $visitors) * 100, 1) : 0],
-		];
-		
-		return new \WP_REST_Response( [ 'success' => true, 'funnel' => $funnel ], 200 );
+		$period = sanitize_key( (string) $request->get_param( 'period' ) );
+		$from   = sanitize_text_field( (string) $request->get_param( 'from' ) );
+		$to     = sanitize_text_field( (string) $request->get_param( 'to' ) );
+
+		if ( empty( $from ) || empty( $to ) ) {
+			$range  = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::resolve_date_range( $period, $from, $to );
+			$from   = $range['from'];
+			$to     = $range['to'];
+			$period = $range['period'];
+		}
+
+		$extended = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_extended_stats( $from, $to, $period );
+		$funnel   = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_funnel( $from, $to, $extended );
+
+		return new \WP_REST_Response( [
+			'success' => true,
+			'enabled' => $funnel['enabled'],
+			'funnel'  => $funnel['funnel'],
+		], 200 );
 	}
 
 	public function get_dashboard_low_stock( $request ) {
-		global $wpdb;
-
-		// Fetch up to 10 products/variations with stock < 5 (has a numeric _stock value)
-		$query = "
-			SELECT 
-				p.ID as product_id,
-				CASE
-					WHEN p.post_type = 'product_variation' THEN
-						CONCAT(
-							(SELECT pp.post_title FROM {$wpdb->posts} pp WHERE pp.ID = p.post_parent LIMIT 1),
-							' - ',
-							p.post_title
-						)
-					ELSE p.post_title
-				END as name,
-				pm_stock.meta_value as stock_quantity,
-				pm_sku.meta_value as sku,
-				p.post_type as type
-			FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->postmeta} pm_stock ON (p.ID = pm_stock.post_id AND pm_stock.meta_key = '_stock')
-			LEFT JOIN {$wpdb->postmeta} pm_sku ON (p.ID = pm_sku.post_id AND pm_sku.meta_key = '_sku')
-			WHERE p.post_type IN ('product', 'product_variation')
-			AND p.post_status IN ('publish', 'inherit')
-			AND pm_stock.meta_value != ''
-			AND CAST(pm_stock.meta_value AS SIGNED) BETWEEN 0 AND 4
-			ORDER BY CAST(pm_stock.meta_value AS SIGNED) ASC
-			LIMIT 10
-		";
-
-		$results = $wpdb->get_results( $query );
-
-		$low_stock = [];
-		if ( $results ) {
-			foreach ( $results as $row ) {
-				$low_stock[] = [
-					'product_id'     => (int) $row->product_id,
-					'name'           => $row->name,
-					'stock_quantity' => (int) $row->stock_quantity,
-					'sku'            => $row->sku ?: '',
-					'type'           => str_replace( 'product_', '', $row->type ),
-				];
-			}
-		}
-
+		$low_stock = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_low_stock_items();
 		return new \WP_REST_Response( [ 'success' => true, 'items' => $low_stock ], 200 );
 	}
 
 	public function get_dashboard_stats( $request ) {
 		try {
-			// Check full dashboard stats cache first
-			$cached = get_transient( 'shopex_dashboard_stats' );
-			if ( false !== $cached && isset( $cached['orders'], $cached['products'], $cached['revenue'] ) ) {
-				$stats = [
-					'orders' => array_merge( $cached['orders'], [
-						'revenue' => $cached['revenue']['total'],
-						'growth'  => $cached['revenue']['growth'],
-					] ),
-					'products' => $cached['products'],
-					'vendors'  => isset( $cached['vendors'] ) ? $cached['vendors'] : [],
-				];
-
-				return new \WP_REST_Response( [
-					'success' => true,
-					'stats'   => $stats,
-				], 200 );
-			}
-
-			// Get order statistics
-			$order_stats = $this->get_order_statistics();
-
-			// Get product statistics
-			$product_stats = $this->get_product_statistics();
-
-			// Get revenue statistics
-			$revenue_stats = $this->get_revenue_statistics();
-
-			// Get vendor statistics if multivendor is enabled
-			$vendor_stats = [];
-			if ( get_option( 'shopex_multivendor_enabled', false ) ) {
-				$vendor_stats = $this->get_vendor_statistics();
-			}
-
-			// Save combined cache (5 min TTL)
-			set_transient( 'shopex_dashboard_stats', [
-				'orders'   => $order_stats,
-				'products' => $product_stats,
-				'revenue'  => $revenue_stats,
-				'vendors'  => $vendor_stats,
-			], 5 * MINUTE_IN_SECONDS );
-
-			$stats = [
-				'orders' => array_merge( $order_stats, [
-					'revenue' => $revenue_stats['total'],
-					'growth' => $revenue_stats['growth'],
-				] ),
-				'products' => $product_stats,
-				'vendors' => $vendor_stats,
-			];
+			$period = sanitize_key( (string) $request->get_param( 'period' ) );
+			$stats  = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_stats( $period ?: 'last_30_days' );
 
 			return new \WP_REST_Response( [
 				'success' => true,
-				'stats' => $stats,
+				'stats'   => $stats,
 			], 200 );
 
 		} catch ( \Exception $e ) {
@@ -4120,7 +3910,7 @@ class SHOPEX_RestApiController {
 		}
 
 		// Check if Pro version is active
-		if ( ! $has_premium && is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+		if ( ! $has_premium && ( function_exists( 'shopex_is_pro_active' ) ? shopex_is_pro_active() : is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) ) {
 			$has_premium = true;
 		}
 
@@ -4419,12 +4209,130 @@ class SHOPEX_RestApiController {
 	 * @param \WP_REST_Request $request Request object
 	 * @return bool
 	 */
+	/**
+	 * Clean a list of product ids/objects ([1,2] or [{id:1}]) to existing product ids.
+	 *
+	 * @param array $list    Raw list.
+	 * @param int   $exclude Product id to leave out (the product itself).
+	 * @return int[]
+	 */
+	private function sanitize_product_id_list( array $list, $exclude = 0 ) {
+		$ids = [];
+		foreach ( $list as $item ) {
+			$id = is_array( $item ) ? (int) ( $item['id'] ?? 0 ) : (int) $item;
+			if ( $id > 0 && $id !== (int) $exclude && wc_get_product( $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		return array_values( array_unique( $ids ) );
+	}
+
 	public function check_products_permission( $request ) {
 		return is_user_logged_in() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_products' ) || current_user_can( 'se_view_products' ) );
 	}
 
 	public function check_manage_woocommerce_permission( $request ) {
 		return is_user_logged_in() && current_user_can( 'manage_woocommerce' );
+	}
+
+	/**
+	 * Check dashboard read/default-period permission (admins + SE staff).
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return bool
+	 */
+	public function check_dashboard_permission( $request ) {
+		return is_user_logged_in() && (
+			current_user_can( 'manage_woocommerce' )
+			|| current_user_can( 'manage_options' )
+			|| current_user_can( 'se_view_dashboard' )
+			|| current_user_can( 'se_full_access' )
+		);
+	}
+
+	/**
+	 * Read permission for grouped settings.
+	 */
+	public function check_grouped_settings_read_permission( $request ) {
+		return is_user_logged_in() && (
+			$this->check_manage_settings_permission( $request )
+			|| current_user_can( 'se_view_dashboard' )
+			|| current_user_can( 'se_gift_cards_access' )
+			|| current_user_can( 'se_store_credit_access' )
+		);
+	}
+
+	/**
+	 * Write permission for grouped settings (allows user_override appearance save by staff when enabled).
+	 */
+	public function check_grouped_settings_write_permission( $request ) {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		$group = sanitize_key( (string) $request->get_param( 'group' ) );
+		if ( 'appearance' === $group && ! empty( $request->get_param( 'user_override' ) ) ) {
+			$site = \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_site_appearance();
+			return ! empty( $site['allow_user_override'] );
+		}
+		return $this->check_manage_settings_permission( $request );
+	}
+
+	/**
+	 * GET /settings/{group}
+	 */
+	public function get_settings_group( $request ) {
+		$group = sanitize_key( (string) $request->get_param( 'group' ) );
+		$data  = \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_group( $group );
+		if ( null === $data ) {
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Unknown settings group.', 'shop-explorer' ) ], 404 );
+		}
+		return new \WP_REST_Response( [ 'success' => true, 'group' => $group, 'data' => $data ], 200 );
+	}
+
+	/**
+	 * POST /settings/{group}
+	 */
+	public function update_settings_group( $request ) {
+		$group  = sanitize_key( (string) $request->get_param( 'group' ) );
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) ) {
+			$params = $request->get_params();
+		}
+		$data = \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::save_group( $group, $params );
+		if ( null === $data ) {
+			return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Unknown settings group.', 'shop-explorer' ) ], 404 );
+		}
+		return new \WP_REST_Response( [ 'success' => true, 'group' => $group, 'data' => $data ], 200 );
+	}
+
+	/**
+	 * POST /setup/step
+	 */
+	public function save_setup_step( $request ) {
+		return \SHOPEXPLORER\Core\SHOPEX_SetupWizard::handle_save_step( $request );
+	}
+
+	/**
+	 * GET /setup/status
+	 */
+	public function get_setup_status( $request ) {
+		return new \WP_REST_Response( \SHOPEXPLORER\Core\SHOPEX_SetupWizard::get_started_status(), 200 );
+	}
+
+	/**
+	 * POST /setup/fix (one-click checklist fixes)
+	 */
+	public function run_setup_fix( $request ) {
+		$action = sanitize_key( (string) $request->get_param( 'action' ) );
+		if ( 'publish_dashboard_page' === $action ) {
+			$page_id = \SHOPEXPLORER\Core\SHOPEX_SetupWizard::ensure_dashboard_page();
+			return new \WP_REST_Response( [
+				'success' => $page_id > 0,
+				'page_id' => $page_id,
+				'url'     => $page_id ? get_permalink( $page_id ) : '',
+			], 200 );
+		}
+		return new \WP_REST_Response( [ 'success' => false, 'message' => __( 'Unknown fix action.', 'shop-explorer' ) ], 400 );
 	}
 
 	/**
@@ -5365,6 +5273,51 @@ class SHOPEX_RestApiController {
 	}
 
 	/**
+	 * Get the latest orders that have a tracking number.
+	 */
+	public function get_recent_shipments( $request ) {
+		if ( ! class_exists( 'SHOPEX\\Shipping\\SHOPEX_Shipment' ) ) {
+			require_once SHOPEX_PATH . 'inc/Shipping/SHOPEX_Shipment.php';
+		}
+
+		$orders = wc_get_orders( [
+			'type'         => 'shop_order',
+			'limit'        => 5,
+			'orderby'      => 'modified',
+			'order'        => 'DESC',
+			'meta_key'     => \SHOPEX\Shipping\SHOPEX_Shipment::TRACKING_KEY,
+			'meta_compare' => 'EXISTS',
+		] );
+
+		$rows = [];
+		foreach ( $orders as $order ) {
+			$all = \SHOPEX\Shipping\SHOPEX_Shipment::get_all( $order );
+			if ( empty( $all ) ) {
+				continue;
+			}
+			$shipment = end( $all );
+
+			$rows[] = [
+				'order_id'        => $order->get_id(),
+				'order_number'    => $order->get_order_number(),
+				'customer'        => trim( $order->get_formatted_billing_full_name() ) ?: __( 'Guest', 'shop-explorer' ),
+				'carrier'         => $shipment['carrier'],
+				'carrier_name'    => \SHOPEX\Shipping\SHOPEX_Shipment::carrier_label( $shipment ),
+				'tracking_number' => $shipment['tracking_number'],
+				'tracking_url'    => \SHOPEX\Shipping\SHOPEX_Shipment::resolve_tracking_url( $shipment ),
+				'ship_date'       => $shipment['ship_date'],
+				'status'          => $order->get_status(),
+				'status_label'    => wc_get_order_status_name( $order->get_status() ),
+			];
+		}
+
+		return rest_ensure_response( [
+			'success'   => true,
+			'shipments' => $rows,
+		] );
+	}
+
+	/**
 	 * Get tracking info for an order.
 	 */
 	public function get_order_tracking( $request ) {
@@ -5533,9 +5486,25 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_tracking_settings( $request ) {
 		$settings = get_option( 'shopex_tracking_settings', [] );
+		$ast_active    = function_exists( 'ast_insert_tracking_number' );
+		$ast_installed = is_dir( WP_PLUGIN_DIR . '/woo-advanced-shipment-tracking' );
+		$ast_link      = '';
+
+		// Send the user to the screen they are allowed to act on.
+		if ( ! $ast_active ) {
+			if ( $ast_installed && current_user_can( 'activate_plugins' ) ) {
+				$ast_link = admin_url( 'plugins.php?s=Advanced+Shipment+Tracking' );
+			} elseif ( ! $ast_installed && current_user_can( 'install_plugins' ) ) {
+				$ast_link = admin_url( 'plugin-install.php?s=Advanced+Shipment+Tracking+Zorem&tab=search&type=term' );
+			}
+		}
+
 		return rest_ensure_response([
-			'success'  => true,
-			'settings' => $settings,
+			'success'       => true,
+			'settings'      => $settings,
+			'ast_active'    => $ast_active,
+			'ast_installed' => $ast_installed,
+			'ast_link'      => $ast_link,
 		]);
 	}
 
@@ -6625,7 +6594,7 @@ class SHOPEX_RestApiController {
 				'order_id' => $order->get_id(),
 			], 201 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -6746,6 +6715,26 @@ class SHOPEX_RestApiController {
 				if ( isset( $product_data['height'] ) ) {
 					$product->set_height( $product_data['height'] );
 				}
+			}
+
+			// External / affiliate fields
+			if ( $product->is_type( 'external' ) ) {
+				if ( isset( $product_data['external_url'] ) ) {
+					$product->set_product_url( esc_url_raw( $product_data['external_url'] ) );
+				}
+				if ( isset( $product_data['button_text'] ) ) {
+					$product->set_button_text( sanitize_text_field( $product_data['button_text'] ) );
+				}
+			}
+
+			// Grouped product children
+			if ( $product->is_type( 'grouped' ) && isset( $product_data['grouped_products'] ) && is_array( $product_data['grouped_products'] ) ) {
+				$product->set_children( $this->sanitize_product_id_list( $product_data['grouped_products'], 0 ) );
+			}
+
+			// Cost of goods
+			if ( isset( $product_data['_shopex_cogs'] ) && '' !== (string) $product_data['_shopex_cogs'] ) {
+				$product->update_meta_data( '_shopex_cogs', sanitize_text_field( $product_data['_shopex_cogs'] ) );
 			}
 
 			// Set advanced options
@@ -6954,11 +6943,11 @@ class SHOPEX_RestApiController {
 				'product' => $this->format_product_data( $created_product ),
 			], 201 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
-				'message' => __( 'Failed.', 'shop-explorer' ),
-			], 500 );
+				'message' => $e instanceof \WC_Data_Exception ? $e->getMessage() : __( 'Failed.', 'shop-explorer' ),
+			], $e instanceof \WC_Data_Exception ? 400 : 500 );
 		}
 	}
 
@@ -6989,7 +6978,7 @@ class SHOPEX_RestApiController {
 				'customers' => $formatted_customers,
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7115,7 +7104,7 @@ class SHOPEX_RestApiController {
 				'countries' => $formatted_countries,
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7146,7 +7135,7 @@ class SHOPEX_RestApiController {
 				'states' => $formatted_states,
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7179,7 +7168,7 @@ class SHOPEX_RestApiController {
 				'categories' => $formatted_categories,
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7211,7 +7200,7 @@ class SHOPEX_RestApiController {
 				'tags' => $formatted_tags,
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7569,7 +7558,7 @@ class SHOPEX_RestApiController {
 				'message' => "Updated {$updated} orders to {$status}",
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -7608,7 +7597,7 @@ class SHOPEX_RestApiController {
 				'message' => "Updated {$updated} products to {$status}",
 			], 200 );
 
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 			return new \WP_REST_Response( [
 				'success' => false,
 				'message' => __( 'Failed.', 'shop-explorer' ),
@@ -8574,6 +8563,8 @@ class SHOPEX_RestApiController {
 			$attribute_data = [
 				'id' => $attribute->get_id(),
 				'name' => $attribute->get_name(),
+				// Human label ("Color") even for global attributes stored as pa_color.
+				'label' => $attribute->is_taxonomy() ? wc_attribute_label( $attribute->get_name() ) : $attribute->get_name(),
 				'visible' => $attribute->get_visible(),
 				'variation' => $attribute->get_variation(),
 				'options' => [],
@@ -8672,6 +8663,10 @@ class SHOPEX_RestApiController {
 			'download_expiry' => $product->get_download_expiry(),
 			'external_url' => method_exists( $product, 'get_product_url' ) ? $product->get_product_url() : '',
 			'button_text' => method_exists( $product, 'get_button_text' ) ? $product->get_button_text() : '',
+			'grouped_products' => $product->is_type( 'grouped' ) ? array_map( function ( $cid ) {
+				$c = wc_get_product( $cid );
+				return [ 'id' => (int) $cid, 'name' => $c ? $c->get_name() : '#' . $cid ];
+			}, $product->get_children() ) : [],
 			'tax_status' => $product->get_tax_status(),
 			'tax_class' => $product->get_tax_class(),
 			'manage_stock' => $product->get_manage_stock(),
@@ -9545,37 +9540,9 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_frontend_settings( $request ) {
 		try {
-			$settings = get_option( 'shop_explorer_frontend_settings', [
-				'orders_management' => [
-					'enabled' => false,
-					'default_statuses' => [],
-					'custom_statuses' => [],
-					'filter_settings' => [],
-					'filter_sections' => [],
-				],
-				'products_management' => [
-					'enabled' => false,
-				],
-				'customer_management' => [
-					'enabled' => false,
-				],
-				'expenses_management' => [
-					'enabled' => false,
-				],
-				'analytics_management' => [
-					'enabled' => false,
-				],
-				'shipping_management' => [
-					'enabled' => false,
-				],
-				'printing_management' => [
-					'enabled' => false,
-				],
-			]);
-
 			return new \WP_REST_Response([
-				'success' => true,
-				'settings' => $settings,
+				'success'  => true,
+				'settings' => self::get_frontend_settings_merged(),
 			], 200);
 		} catch ( \Exception $e ) {
 			return new \WP_REST_Response([
@@ -9583,6 +9550,74 @@ class SHOPEX_RestApiController {
 				'message' => $e->getMessage(),
 			], 500);
 		}
+	}
+
+	/**
+	 * Frontend dashboard sections and their defaults. Every key is always present in
+	 * the returned settings, so new sections get a known default on existing sites.
+	 *
+	 * @return array
+	 */
+	public static function frontend_settings_defaults(): array {
+		return [
+			'orders_management'       => [
+				'enabled'          => false,
+				'default_statuses' => [],
+				'custom_statuses'  => [],
+				'filter_settings'  => [],
+				'filter_sections'  => [],
+			],
+			'products_management'     => [ 'enabled' => false ],
+			'customer_management'     => [ 'enabled' => false ],
+			'expenses_management'     => [ 'enabled' => false ],
+			'analytics_management'    => [ 'enabled' => false ],
+			'shipping_management'     => [ 'enabled' => false ],
+			'printing_management'     => [ 'enabled' => false ],
+			// Coupons were always visible on the frontend before this switch existed: keep them on.
+			'coupons_management'      => [ 'enabled' => true ],
+			'gift_cards_management'   => [ 'enabled' => false ],
+			'store_credit_management' => [ 'enabled' => false ],
+			'points_management'       => [ 'enabled' => false ],
+		];
+	}
+
+	/**
+	 * Stored frontend settings merged over the defaults.
+	 *
+	 * @return array
+	 */
+	public static function get_frontend_settings_merged(): array {
+		$stored   = get_option( 'shop_explorer_frontend_settings', [] );
+		$stored   = is_array( $stored ) ? $stored : [];
+		$defaults = self::frontend_settings_defaults();
+		$out      = $stored;
+		foreach ( $defaults as $key => $def ) {
+			$out[ $key ] = array_merge( $def, isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ? $stored[ $key ] : [] );
+			$out[ $key ]['enabled'] = (bool) $out[ $key ]['enabled'];
+		}
+		return $out;
+	}
+
+	/**
+	 * Recursively sanitise posted frontend settings: keys via sanitize_key, booleans kept,
+	 * numbers kept, strings through sanitize_text_field.
+	 *
+	 * @param mixed $value Value.
+	 * @return mixed
+	 */
+	private static function sanitize_frontend_value( $value ) {
+		if ( is_array( $value ) ) {
+			$clean = [];
+			foreach ( $value as $k => $v ) {
+				$key           = is_int( $k ) ? $k : sanitize_key( $k );
+				$clean[ $key ] = self::sanitize_frontend_value( $v );
+			}
+			return $clean;
+		}
+		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
+			return $value;
+		}
+		return sanitize_text_field( (string) $value );
 	}
 
 	/**
@@ -9595,16 +9630,17 @@ class SHOPEX_RestApiController {
 		try {
 			$settings = $request->get_json_params();
 
-			if ( empty( $settings ) ) {
+			if ( empty( $settings ) || ! is_array( $settings ) ) {
 				throw new \Exception( 'No settings provided' );
 			}
 
+			$settings = self::sanitize_frontend_value( $settings );
 			update_option( 'shop_explorer_frontend_settings', $settings );
 
 			return new \WP_REST_Response([
-				'success' => true,
-				'message' => 'Frontend settings saved successfully',
-				'settings' => $settings,
+				'success'  => true,
+				'message'  => 'Frontend settings saved successfully',
+				'settings' => self::get_frontend_settings_merged(),
 			], 200);
 		} catch ( \Exception $e ) {
 			return new \WP_REST_Response([
@@ -12084,92 +12120,21 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_woocommerce_revenue_data( $request ) {
 		try {
-			if ( ! function_exists( 'wc_get_orders' ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'WooCommerce is not available.', 'shop-explorer' ),
-				], 500 );
+			$from   = sanitize_text_field( (string) $request->get_param( 'from' ) );
+			$to     = sanitize_text_field( (string) $request->get_param( 'to' ) );
+			$period = sanitize_key( (string) $request->get_param( 'period' ) );
+
+			if ( empty( $from ) || empty( $to ) ) {
+				$range = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::resolve_date_range( $period, $from, $to );
+				$from  = $range['from'];
+				$to    = $range['to'];
 			}
 
-			$from = $request->get_param( 'from' );
-			$to = $request->get_param( 'to' );
-
-			// Default to last 30 days if no dates provided
-			if ( ! $from && ! $to ) {
-				$to = gmdate( 'Y-m-d' );
-				$from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
-			} elseif ( ! $from ) {
-				$from = gmdate( 'Y-m-d', strtotime( '-30 days', strtotime( $to ) ) );
-			} elseif ( ! $to ) {
-				$to = gmdate( 'Y-m-d' );
-			}
-
-			// Fast SQL lookup for revenue data
-			global $wpdb;
-
-			$start_date = $from . ' 00:00:00';
-			$end_date   = $to . ' 23:59:59';
-			$daily_data = [];
-			$hpos_enabled = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) &&
-				\Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
-
-			if ( $hpos_enabled ) {
-				$orders_table = $wpdb->prefix . 'wc_orders';
-				$results = $wpdb->get_results( $wpdb->prepare(
-					"SELECT DATE(date_created_gmt) as date,
-						SUM(total_amount) as revenue,
-						COUNT(id) as orders
-					FROM `" . esc_sql( $orders_table ) . "`
-					WHERE type = 'shop_order'
-					AND status IN ('wc-completed', 'wc-processing', 'completed', 'processing')
-					AND date_created_gmt >= %s AND date_created_gmt <= %s
-					GROUP BY DATE(date_created_gmt)
-					ORDER BY date ASC",
-					$start_date, $end_date
-				) );
-			} else {
-				$results = $wpdb->get_results( $wpdb->prepare(
-					"SELECT DATE(p.post_date) as date,
-						COALESCE(SUM(CAST(pm.meta_value AS DECIMAL(10,2))), 0) as revenue,
-						COUNT(DISTINCT p.ID) as orders
-					FROM {$wpdb->posts} p
-					INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id AND pm.meta_key = '_order_total'
-					WHERE p.post_type = 'shop_order'
-					AND p.post_status IN ('wc-completed', 'wc-processing')
-					AND p.post_date >= %s AND p.post_date <= %s
-					GROUP BY DATE(p.post_date)
-					ORDER BY date ASC",
-					$start_date, $end_date
-				) );
-			}
-
-			if ( $results ) {
-				foreach ( $results as $row ) {
-					$daily_data[ $row->date ] = [
-						'revenue' => (float) $row->revenue,
-						'orders'  => (int) $row->orders,
-					];
-				}
-			}
-
-			// Fill in missing dates with zero values
-			$revenue_data = [];
-			$current_date = strtotime( $from );
-			$end_date_ts = strtotime( $to );
-
-			while ( $current_date <= $end_date_ts ) {
-				$date_str = gmdate( 'Y-m-d', $current_date );
-				$revenue_data[] = [
-					'date' => $date_str,
-					'revenue' => isset( $daily_data[ $date_str ] ) ? $daily_data[ $date_str ]['revenue'] : 0,
-					'orders' => isset( $daily_data[ $date_str ] ) ? $daily_data[ $date_str ]['orders'] : 0,
-				];
-				$current_date = strtotime( '+1 day', $current_date );
-			}
+			$revenue_data = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_revenue_series( $from, $to );
 
 			return new \WP_REST_Response( [
 				'success' => true,
-				'data' => $revenue_data,
+				'data'    => $revenue_data,
 			], 200 );
 
 		} catch ( \Exception $e ) {
@@ -12188,72 +12153,18 @@ class SHOPEX_RestApiController {
 	 */
 	public function get_woocommerce_top_products( $request ) {
 		try {
-			if ( ! function_exists( 'wc_get_orders' ) ) {
-				return new \WP_REST_Response( [
-					'success' => false,
-					'message' => __( 'WooCommerce is not available.', 'shop-explorer' ),
-				], 500 );
+			$from   = sanitize_text_field( (string) $request->get_param( 'from' ) );
+			$to     = sanitize_text_field( (string) $request->get_param( 'to' ) );
+			$period = sanitize_key( (string) $request->get_param( 'period' ) );
+			$limit  = (int) $request->get_param( 'limit' ) ?: 10;
+
+			if ( empty( $from ) || empty( $to ) ) {
+				$range = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::resolve_date_range( $period, $from, $to );
+				$from  = $range['from'];
+				$to    = $range['to'];
 			}
 
-			$from  = $request->get_param( 'from' );
-			$to    = $request->get_param( 'to' );
-			$limit = (int) $request->get_param( 'limit' ) ?: 10;
-
-			// Default to last 30 days if no dates provided
-			if ( ! $from && ! $to ) {
-				$to   = gmdate( 'Y-m-d' );
-				$from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
-			} elseif ( ! $from ) {
-				$from = gmdate( 'Y-m-d', strtotime( '-30 days', strtotime( $to ) ) );
-			} elseif ( ! $to ) {
-				$to = gmdate( 'Y-m-d' );
-			}
-
-			// Fast SQL lookup for top products
-			global $wpdb;
-			$start_date = $from . ' 00:00:00';
-			$end_date   = $to . ' 23:59:59';
-
-			$order_product_lookup = $wpdb->prefix . 'wc_order_product_lookup';
-			$order_stats           = $wpdb->prefix . 'wc_order_stats';
-			$product_meta_lookup   = $wpdb->prefix . 'wc_product_meta_lookup';
-
-			$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $order_product_lookup ) ) === $order_product_lookup;
-
-			$product_data = [];
-
-			// Use wc_get_orders directly — wc_order_product_lookup is an async cache and may be stale
-			$args = [
-				'status'       => [ 'wc-completed', 'wc-processing' ],
-				'date_created' => $from . '...' . $to,
-				'limit'        => -1,
-				'return'       => 'objects',
-				'type'         => 'shop_order',
-			];
-			$orders    = wc_get_orders( $args );
-			$temp_data = [];
-			foreach ( $orders as $order ) {
-				foreach ( $order->get_items() as $item ) {
-					$product_id = $item->get_product_id();
-					$product    = $item->get_product();
-					if ( ! $product ) {
-						continue;
-					}
-					if ( ! isset( $temp_data[ $product_id ] ) ) {
-						$temp_data[ $product_id ] = [
-							'id'      => $product_id,
-							'name'    => $product->get_name(),
-							'sales'   => 0,
-							'revenue' => 0,
-							'stock'   => $product->get_stock_quantity() ?: 0,
-						];
-					}
-					$temp_data[ $product_id ]['sales']   += $item->get_quantity();
-					$temp_data[ $product_id ]['revenue'] += (float) $item->get_total();
-				}
-			}
-			usort( $temp_data, function ( $a, $b ) { return $b['sales'] <=> $a['sales']; } );
-			$product_data = array_slice( $temp_data, 0, $limit );
+			$product_data = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_top_products( $from, $to, $limit );
 
 			return new \WP_REST_Response( [
 				'success' => true,

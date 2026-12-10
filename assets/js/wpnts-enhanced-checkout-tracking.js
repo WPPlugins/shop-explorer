@@ -30,11 +30,11 @@
                     sessionStorage.setItem('wpnts_session_key', key);
                     // console.log('[WPNTS] 🆕 Created new session key:', key);
                 } else {
-                    // console.log('[WPNTS] 🔄 Using existing session key:', key);
+                    // console.log('[WPNTS] Using existing session key:', key);
                 }
                 return key;
             } catch (e) {
-                console.warn('[WPNTS] ⚠️ SessionStorage not available, using fallback');
+                console.warn('[WPNTS] SessionStorage not available, using fallback');
                 return 'wpnts_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
             }
         }
@@ -43,12 +43,12 @@
          * Enhanced product detection for WooCommerce Blocks and classic themes
          */
         collectProductNames() {
-            // console.log('[WPNTS] 🔍 Starting enhanced product name collection...');
+            // console.log('[WPNTS] Starting enhanced product name collection...');
             const product_names = [];
 
             // First, try to get products from cart interactions (most reliable)
             if (this.cartInteractions && this.cartInteractions.length > 0) {
-                // console.log('[WPNTS] 🔄 Extracting products from cart interactions...');
+                // console.log('[WPNTS] Extracting products from cart interactions...');
                 this.cartInteractions.forEach(interaction => {
                     if (interaction.product && interaction.product !== 'Unknown Product' && interaction.product !== 'Test Product') {
                         product_names.push(interaction.product);
@@ -90,7 +90,7 @@
 
             nameSelectors.forEach(selector => {
                 const elements = $(selector);
-                // console.log('[WPNTS] 🔍 Checking selector:', selector, 'found:', elements.length);
+                // console.log('[WPNTS] Checking selector:', selector, 'found:', elements.length);
                 
                 elements.each(function() {
                     const el = $(this).clone();
@@ -112,7 +112,7 @@
                     txt = txt.replace(/^Remove\s+/i, '').trim(); // Remove "Remove" prefix
                     
                     if (txt && txt.length > 2) {
-                        // console.log('[WPNTS] ✅ Found product:', txt);
+                        // console.log('[WPNTS] Found product:', txt);
                         product_names.push(txt);
                     }
                 });
@@ -120,14 +120,14 @@
 
             // Fallback: Try aria-labels from quantity buttons (since they work)
             if (product_names.length === 0) {
-                // console.log('[WPNTS] 🔄 Trying aria-labels from quantity buttons...');
+                // console.log('[WPNTS] Trying aria-labels from quantity buttons...');
                 $('.wc-block-components-quantity-selector__button').each(function() {
                     const ariaLabel = $(this).attr('aria-label') || '';
                     const match = ariaLabel.match(/(?:Reduce|Increase) quantity of (.+?)$/i);
                     if (match && match[1]) {
                         const productName = match[1].trim();
                         if (productName && productName.length > 2) {
-                            // console.log('[WPNTS] ✅ Found product from aria-label:', productName);
+                            // console.log('[WPNTS] Found product from aria-label:', productName);
                             product_names.push(productName);
                         }
                     }
@@ -136,21 +136,21 @@
 
             // Fallback: Try remove button aria-labels
             if (product_names.length === 0) {
-                // console.log('[WPNTS] 🔄 Trying remove button aria-labels...');
+                // console.log('[WPNTS] Trying remove button aria-labels...');
                 $('.wc-block-cart-item__remove-link, .remove').each(function() {
                     const ariaLabel = $(this).attr('aria-label') || '';
                     const match = ariaLabel.match(/Remove (.+?) from/i);
                     if (match && match[1]) {
                         const productName = match[1].trim();
                         if (productName && productName.length > 2) {
-                            // console.log('[WPNTS] ✅ Found product from remove aria-label:', productName);
+                            // console.log('[WPNTS] Found product from remove aria-label:', productName);
                             product_names.push(productName);
                         }
                     }
                 });
             }
 
-            // console.log('[WPNTS] 📦 Total products found:', product_names.length, product_names);
+            // console.log('[WPNTS] Total products found:', product_names.length, product_names);
             return this.uniqueArray(product_names);
         }
 
@@ -164,7 +164,7 @@
                     const cartFragments = sessionStorage.getItem('wc_fragments') || localStorage.getItem('wc_fragments');
                     if (cartFragments) {
                         const fragments = JSON.parse(cartFragments);
-                        // console.log('[WPNTS] 🧩 Found cart fragments:', fragments);
+                        // console.log('[WPNTS] Found cart fragments:', fragments);
                         
                         // Extract product names from fragments
                         Object.values(fragments).forEach(fragment => {
@@ -181,7 +181,7 @@
                     }
                 }
             } catch (e) {
-                console.warn('[WPNTS] ⚠️ Error extracting from cart fragments:', e);
+                console.warn('[WPNTS] Error extracting from cart fragments:', e);
             }
         }
 
@@ -190,7 +190,7 @@
          */
         extractProductsFromRestAPI(product_names) {
             // This would be implemented if we have access to WooCommerce Store API
-            // console.log('[WPNTS] 🌐 REST API extraction not implemented yet');
+            // console.log('[WPNTS] REST API extraction not implemented yet');
         }
 
         /**
@@ -206,7 +206,7 @@
             };
             
             this.cartInteractions.push(interaction);
-            // console.log('[WPNTS] 🛒 Cart interaction tracked:', interaction);
+            // console.log('[WPNTS] Cart interaction tracked:', interaction);
             
             // Send interaction data
             this.sendCartInteraction(interaction);
@@ -233,10 +233,10 @@
                 type: 'POST',
                 data: data,
                 success: (response) => {
-                    // console.log('[WPNTS] ✅ Cart interaction sent successfully');
+                    // console.log('[WPNTS] Cart interaction sent successfully');
                 },
                 error: (xhr, status, error) => {
-                    console.warn('[WPNTS] ⚠️ Failed to send cart interaction:', error);
+                    console.warn('[WPNTS] Failed to send cart interaction:', error);
                 }
             });
         }
@@ -245,7 +245,7 @@
          * Enhanced checkout data collection
          */
         collectCheckoutData() {
-            // console.log('[WPNTS] 📊 Collecting enhanced checkout data...');
+            // console.log('[WPNTS] Collecting enhanced checkout data...');
             const data = {};
 
             // Get billing information with enhanced selectors
@@ -368,19 +368,19 @@
             // Must have actual products in cart to track
             const hasProducts = !!(data.product_names.length > 0 || data.product_ids.length > 0);
             if (!hasProducts) {
-                // console.log('[WPNTS] ❌ No products found, not tracking');
+                // console.log('[WPNTS] No products found, not tracking');
                 return false;
             }
             
             // If user has cart interactions, track regardless of time (shows engagement)
             if (data.cart_interactions && data.cart_interactions.length > 0) {
-                // console.log('[WPNTS] ✅ Tracking due to cart interactions:', data.cart_interactions.length);
+                // console.log('[WPNTS] Tracking due to cart interactions:', data.cart_interactions.length);
                 return true;
             }
             
             // Don't track if user hasn't spent minimum time (unless they have interactions)
             if (data.time_on_checkout < this.minimumTimeBeforeAbandon) {
-                // console.log('[WPNTS] ⏰ Not enough time on checkout:', data.time_on_checkout, 'min required:', this.minimumTimeBeforeAbandon);
+                // console.log('[WPNTS] Not enough time on checkout:', data.time_on_checkout, 'min required:', this.minimumTimeBeforeAbandon);
                 return false;
             }
             
@@ -400,7 +400,7 @@
             if (!this.isCheckoutStarted) {
                 this.isCheckoutStarted = true;
                 this.checkoutStartTime = Date.now();
-                // console.log('[WPNTS] 🎯 Checkout process started');
+                // console.log('[WPNTS] Checkout process started');
                 
                 // Clear any existing abandonment timer
                 if (this.abandonmentTimer) {
@@ -426,10 +426,10 @@
                 return;
             }
             
-            // console.log('[WPNTS] ⏰ Starting abandonment timer...');
+            // console.log('[WPNTS] Starting abandonment timer...');
             
             this.abandonmentTimer = setTimeout(() => {
-                // console.log('[WPNTS] 🚨 Abandonment timer triggered - sending data');
+                // console.log('[WPNTS] Abandonment timer triggered - sending data');
                 this.sendToServer(true); // Force send as abandonment
             }, this.abandonmentDelay);
         }
@@ -438,7 +438,7 @@
          * Enhanced send to server with abandonment logic
          */
         sendToServer(isAbandonment = false) {
-            // console.log('[WPNTS] 📤 Frontend tracking disabled - Backend handles all cart tracking');
+            // console.log('[WPNTS] Frontend tracking disabled - Backend handles all cart tracking');
             
             // DISABLED: Backend now handles all cart tracking through WooCommerce hooks
             // The CartAbandonmentTracker handles:
@@ -453,7 +453,7 @@
          * Enhanced event listeners
          */
         init() {
-            // console.log('[WPNTS] 🎯 Initializing enhanced event listeners...');
+            // console.log('[WPNTS] Initializing enhanced event listeners...');
             
             // DON'T automatically start tracking just for being on checkout page
             // Only start tracking when user actually interacts with the page
@@ -653,7 +653,7 @@
                 }
                 
                 const newQty = parseInt($input.val()) || 1;
-                // console.log('[WPNTS] 🔢 Quantity input changed:', { productName, newQty });
+                // console.log('[WPNTS] Quantity input changed:', { productName, newQty });
                 
                 this.trackCartInteraction('change', productName || 'Unknown Product', newQty, 0);
                 this.markCheckoutStarted();
@@ -665,7 +665,7 @@
                 this.throttledSend();
             });
 
-            // console.log('[WPNTS] ✅ Enhanced tracking initialized');
+            // console.log('[WPNTS] Enhanced tracking initialized');
         }
 
         /**
@@ -934,9 +934,9 @@
          * Test method to verify cart interactions are working
          */
         testCartInteraction() {
-            // console.log('[WPNTS] 🧪 Testing cart interaction...');
+            // console.log('[WPNTS] Testing cart interaction...');
             this.trackCartInteraction('test', 'Test Product', 1, 10.00);
-            // console.log('[WPNTS] 📊 Current interactions:', this.cartInteractions);
+            // console.log('[WPNTS] Current interactions:', this.cartInteractions);
         }
 
 
@@ -944,7 +944,7 @@
          * Force save incomplete order for testing
          */
         forceSaveIncompleteOrder() {
-            // console.log('[WPNTS] 🧪 Force saving incomplete order...');
+            // console.log('[WPNTS] Force saving incomplete order...');
             
             // Mark checkout as started to pass validation
             this.markCheckoutStarted();
@@ -962,7 +962,7 @@
 
     // Initialize when DOM is ready
     $(document).ready(function() {
-        // console.log('[WPNTS] 🚀 Enhanced checkout tracking DISABLED - Backend handles all cart tracking');
+        // console.log('[WPNTS] Enhanced checkout tracking DISABLED - Backend handles all cart tracking');
         
         // COMPLETELY DISABLED: All cart tracking is now handled by the backend CartAbandonmentTracker
         // through proper WooCommerce hooks. No need for frontend tracking or initialization.

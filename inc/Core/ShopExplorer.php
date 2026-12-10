@@ -101,6 +101,14 @@ class SHOPEX_ShopExplorer {
 	 */
 	private function load_core_classes() {
 		$core_classes = [
+			'inc/Core/DataVersion.php',
+			'inc/Core/Cache.php',
+			'inc/Core/AllTimeTotals.php',
+			'inc/Core/DashboardBootstrap.php',
+			'inc/Core/ModuleRegistry.php',
+			'inc/Core/SettingsRegistry.php',
+			'inc/Core/ThemeHeadScript.php',
+			'inc/Core/SetupWizard.php',
 			'inc/AdminDashboard.php',
 			'inc/Enqueue.php',
 			'inc/Exceptions/ShopExplorerException.php',
@@ -152,6 +160,24 @@ class SHOPEX_ShopExplorer {
 	 * Initialize plugin modules
 	 */
 	private function init_modules() {
+		// Initialize versioned cache & running all-time totals hooks.
+		if ( class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_DataVersion' ) ) {
+			SHOPEX_DataVersion::init();
+		}
+		if ( class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_AllTimeTotals' ) ) {
+			SHOPEX_AllTimeTotals::init();
+		}
+
+		// Initialize no-flash theme head script on admin Shop Explorer pages (A3.4).
+		if ( class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ThemeHeadScript' ) ) {
+			SHOPEX_ThemeHeadScript::init();
+		}
+
+		// Initialize Setup Wizard (S5.1).
+		if ( is_admin() && class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_SetupWizard' ) ) {
+			SHOPEX_SetupWizard::init();
+		}
+
 		// Initialize admin dashboard
 		if ( is_admin() ) {
 			$this->modules['admin_dashboard'] = new SHOPEX_AdminDashboard();
@@ -189,49 +215,55 @@ class SHOPEX_ShopExplorer {
 		}
 		$this->modules['ajax_handler'] = new \ShopExplorer\Ajax\SHOPEX_AjaxHandler();
 
-		// Initialize Cart Abandonment Tracker
-		if ( ! class_exists( 'SHOPEXPLORER\\Ajax\\SHOPEX_CartAbandonmentTracker' ) ) {
-			require_once SHOPEX_PATH . 'inc/Ajax/CartAbandonmentTracker.php';
+		// Initialize Cart Abandonment Tracker (module-gated)
+		if ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'abandoned_carts' ) ) {
+			if ( ! class_exists( 'SHOPEXPLORER\\Ajax\\SHOPEX_CartAbandonmentTracker' ) ) {
+				require_once SHOPEX_PATH . 'inc/Ajax/CartAbandonmentTracker.php';
+			}
+			$this->modules['cart_abandonment_tracker'] = new \SHOPEXPLORER\Ajax\SHOPEX_CartAbandonmentTracker();
 		}
-		$this->modules['cart_abandonment_tracker'] = new \SHOPEXPLORER\Ajax\SHOPEX_CartAbandonmentTracker();
 
 		// Load additional modules based on configuration
 		$this->load_conditional_modules();
 
-		// Initialize Shop Manager Role
+		// Initialize Shop Manager Role (always load RoleManager class for cap checks; init hooks if employees enabled)
 		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_RoleManager' ) ) {
 			require_once SHOPEX_PATH . 'inc/Modules/RoleManager.php';
 		}
 		$this->modules['role_manager'] = new \SHOPEXPLORER\Modules\SHOPEX_RoleManager();
 
-		// Initialize Customer Tagger
-		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
-			require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+		// Initialize Customer Tagger (module-gated)
+		if ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'customer_tagging' ) ) {
+			if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_CustomerTagger' ) ) {
+				require_once SHOPEX_PATH . 'inc/Modules/CustomerTagger.php';
+			}
+			\SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::init();
 		}
-		\SHOPEXPLORER\Modules\SHOPEX_CustomerTagger::init();
 
-		// Initialize Invoice Generator
-		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
-			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		// Initialize Invoice Generator (module-gated)
+		if ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'invoices' ) ) {
+			if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+				require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+			}
+			$this->modules['invoice_generator'] = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
 		}
-		$this->modules['invoice_generator'] = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
 
-		// Initialize Shipping & Tracking
-		if ( class_exists( 'SHOPEX\\Shipping\\SHOPEX_TrackingOrderCard' ) ) {
+		// Initialize Shipping & Tracking (module-gated)
+		if ( ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'shipping' ) ) && class_exists( 'SHOPEX\\Shipping\\SHOPEX_TrackingOrderCard' ) ) {
 			\SHOPEX\Shipping\SHOPEX_TrackingOrderCard::init();
 			\SHOPEX\Shipping\SHOPEX_TrackingBulkAction::init();
 			\SHOPEX\Shipping\SHOPEX_CustomerTracking::init();
 			\SHOPEX\Shipping\SHOPEX_TrackingListColumn::init();
 		}
 
-		// Initialize Order Printing
-		if ( class_exists( 'SHOPEX\\Printing\\SHOPEX_PrintController' ) ) {
+		// Initialize Order Printing (module-gated)
+		if ( ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'order_printing' ) ) && class_exists( 'SHOPEX\\Printing\\SHOPEX_PrintController' ) ) {
 			\SHOPEX\Printing\SHOPEX_PrintController::init();
 			\SHOPEX\Printing\SHOPEX_PrintBulkAction::init();
 		}
 
-		// Initialize Customer Analytics Scheduler
-		if ( class_exists( 'SHOPEX\\Analytics\\SHOPEX_MetricsScheduler' ) ) {
+		// Initialize Customer Analytics Scheduler (module-gated)
+		if ( ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'analytics' ) ) && class_exists( 'SHOPEX\\Analytics\\SHOPEX_MetricsScheduler' ) ) {
 			\SHOPEX\Analytics\SHOPEX_MetricsScheduler::init();
 		}
 
@@ -262,6 +294,22 @@ class SHOPEX_ShopExplorer {
 
 			if ( class_exists( 'SHOPEX\\Analytics\\SHOPEX_CustomerMetricsTable' ) ) {
 				\SHOPEX\Analytics\SHOPEX_CustomerMetricsTable::create();
+			}
+
+			if ( class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_DashboardBootstrap' ) ) {
+				SHOPEX_DashboardBootstrap::refresh_table_checks();
+			}
+
+			// Upgrade migrations (F2.1, S5.1, A3.3, Phase 7).
+			if ( class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) ) {
+				SHOPEX_ModuleRegistry::migrate_from_frontend_settings();
+			}
+			if ( '0' !== $installed_ver && false === get_option( 'shopex_setup', false ) && class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_SettingsRegistry' ) ) {
+				// Existing sites upgrading skip the first-run wizard.
+				SHOPEX_SettingsRegistry::save_setup( [ 'status' => 'done', 'step' => 7 ] );
+			}
+			if ( false === get_option( 'shopex_appearance', false ) && class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_SettingsRegistry' ) ) {
+				update_option( 'shopex_appearance', SHOPEX_SettingsRegistry::default_appearance(), true );
 			}
 
 			update_option( 'shopex_db_version', SHOPEX_VERSION );
@@ -309,7 +357,7 @@ class SHOPEX_ShopExplorer {
 			$this->modules['order_notifier'] = $order_notifier;
 		}
 
-		if ( class_exists( '\ShopExplorer\Modules\ExpensesManager' ) ) {
+		if ( ( ! class_exists( 'SHOPEXPLORER\\Core\\SHOPEX_ModuleRegistry' ) || SHOPEX_ModuleRegistry::is_enabled( 'expenses' ) ) && class_exists( '\ShopExplorer\Modules\ExpensesManager' ) ) {
 			$expenses_manager = new \ShopExplorer\Modules\ExpensesManager();
 			$expenses_manager->register_routes();
 			$this->modules['expenses_manager'] = $expenses_manager;

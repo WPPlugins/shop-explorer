@@ -29,6 +29,71 @@ class SHOPEX_Enqueue {
 	public function register() {
 		add_action( 'admin_enqueue_scripts', [ $this, 'admin_enqueue' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'frontend_enqueue' ] );
+		add_action( 'wp_enqueue_scripts', [ $this, 'isolate_frontend_styles' ], 9999 );
+		add_action( 'wp_print_styles', [ $this, 'isolate_frontend_styles' ], 9999 );
+	}
+
+	/**
+	 * Remove active theme, block-library, global-styles and third-party plugin CSS
+	 * on the frontend dashboard page only so our scoped `.se-root` styling wins cleanly (R4.1).
+	 */
+	public function isolate_frontend_styles() {
+		if ( ! $this->is_frontend_dashboard_page() ) {
+			return;
+		}
+
+		// Strip global styles & classic theme inline styles.
+		wp_dequeue_style( 'global-styles' );
+		wp_deregister_style( 'global-styles' );
+		wp_dequeue_style( 'classic-theme-styles' );
+		wp_dequeue_style( 'wp-block-library' );
+		wp_dequeue_style( 'wp-block-library-theme' );
+		wp_dequeue_style( 'wc-blocks-style' );
+
+		$allowed_handles = apply_filters(
+			'shopex_frontend_allowed_styles',
+			[
+				'shop-explorer-frontend-css',
+				'shop-explorer-app-styles',
+				'dashicons',
+				'media-views',
+				'buttons',
+				'wp-components',
+				'editor-buttons',
+				'imgareaselect',
+				'wp-mediaelement',
+				'mediaelement',
+			]
+		);
+
+		global $wp_styles;
+		if ( ! $wp_styles || ! is_array( $wp_styles->queue ) ) {
+			return;
+		}
+
+		$theme_dir_uri  = get_theme_root_uri();
+		$plugins_uri    = plugins_url();
+		$se_plugin_uri  = SHOPEX_URL;
+
+		foreach ( $wp_styles->queue as $handle ) {
+			if ( in_array( $handle, $allowed_handles, true ) ) {
+				continue;
+			}
+			if ( 0 === strpos( $handle, 'shop-explorer' ) || 0 === strpos( $handle, 'shopex' ) ) {
+				continue;
+			}
+
+			$obj = $wp_styles->registered[ $handle ] ?? null;
+			$src = $obj && ! empty( $obj->src ) ? (string) $obj->src : '';
+
+			$is_theme_style  = $src && ( false !== strpos( $src, $theme_dir_uri ) || false !== strpos( $src, '/wp-content/themes/' ) );
+			$is_other_plugin = $src && false !== strpos( $src, $plugins_uri ) && false === strpos( $src, $se_plugin_uri );
+			$is_block_style  = false !== strpos( $handle, 'wp-block-' ) || false !== strpos( $handle, 'woocommerce-' ) || false !== strpos( $handle, 'wc-blocks' );
+
+			if ( $is_theme_style || $is_other_plugin || $is_block_style ) {
+				wp_dequeue_style( $handle );
+			}
+		}
 	}
 
 	/**
@@ -224,16 +289,94 @@ class SHOPEX_Enqueue {
 	}
 
 	/**
-	 * Enqueue React application
+	 * Resolve built JS, CSS and asset.php metadata for an entry (supports both [name].bundle.js and [name].[contenthash].js).
+	 *
+	 * @param string $entry Entry name (e.g. 'index', 'setup').
+	 * @return array{js:string|null, css:string|null, dependencies:array, version:string}
+	 */
+	public static function resolve_entry_assets( string $entry = 'index' ): array {
+		$build_dir = SHOPEX_PATH . 'build/';
+		$result    = [
+			'js'           => null,
+			'css'          => null,
+			'dependencies' => [],
+			'version'      => SHOPEX_VERSION,
+		];
+
+		// Prefer deterministic `[name].bundle.js` so WordPress handles cache busting via asset.php version
+		// and stale watcher files can never shadow a clean build.
+		$js_file = null;
+		if ( file_exists( $build_dir . $entry . '.bundle.js' ) ) {
+			$js_file = $build_dir . $entry . '.bundle.js';
+		} else {
+			$js_candidates = glob( $build_dir . $entry . '.*.js' ) ?: [];
+			$js_candidates = array_values(
+				array_filter(
+					$js_candidates,
+					static function ( $cand ) {
+						$base = basename( $cand );
+						return '.js' === substr( $base, -3 ) && '.asset.php' !== substr( $base, -10 );
+					}
+				)
+			);
+			if ( count( $js_candidates ) > 1 ) {
+				usort(
+					$js_candidates,
+					static function ( $a, $b ) {
+						return (int) @filemtime( $b ) <=> (int) @filemtime( $a );
+					}
+				);
+			}
+			if ( empty( $js_candidates ) && file_exists( $build_dir . $entry . '.js' ) ) {
+				$js_candidates = [ $build_dir . $entry . '.js' ];
+			}
+			$js_file = ! empty( $js_candidates ) ? $js_candidates[0] : null;
+		}
+
+		if ( $js_file && file_exists( $js_file ) ) {
+			$result['js'] = SHOPEX_URL . 'build/' . basename( $js_file );
+			$asset_path   = preg_replace( '/\.js$/', '.asset.php', $js_file );
+			if ( ! file_exists( $asset_path ) ) {
+				$asset_path = $build_dir . $entry . '.asset.php';
+			}
+			if ( file_exists( $asset_path ) ) {
+				$asset_meta = include $asset_path;
+				if ( is_array( $asset_meta ) ) {
+					$result['dependencies'] = $asset_meta['dependencies'] ?? [];
+					$result['version']      = $asset_meta['version'] ?? SHOPEX_VERSION;
+				}
+			}
+		}
+
+		// CSS lookup (contenthash or static).
+		$css_candidates = array_merge(
+			glob( $build_dir . $entry . '.*.css' ) ?: [],
+			glob( $build_dir . 'style-' . $entry . '.*.css' ) ?: [],
+			[
+				$build_dir . $entry . '.bundle.css',
+				$build_dir . $entry . '.css',
+				$build_dir . 'style-' . $entry . '.css',
+			]
+		);
+		foreach ( $css_candidates as $css_cand ) {
+			if ( file_exists( $css_cand ) ) {
+				$result['css'] = SHOPEX_URL . 'build/' . basename( $css_cand );
+				break;
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Enqueue React application (shared by admin & frontend).
 	 *
 	 * @since 1.0.0
 	 */
-	private function enqueue_react_app() {
-		// Check if build files exist
-		$build_js_file = SHOPEX_PATH . 'build/index.bundle.js';
+	public function enqueue_react_app() {
+		$assets = self::resolve_entry_assets( 'index' );
 
-		if ( ! file_exists( $build_js_file ) ) {
-			// Show admin notice if build file doesn't exist
+		if ( empty( $assets['js'] ) ) {
 			add_action( 'admin_notices', function () {
 				echo '<div class="notice notice-error"><p>';
 				esc_html_e( 'Shop Explorer: React build files not found. Please run "npm run build" to compile the assets.', 'shop-explorer' );
@@ -242,93 +385,166 @@ class SHOPEX_Enqueue {
 			return;
 		}
 
-		// Enqueue React dependencies
+		// Enqueue React + WP utility dependencies.
 		wp_enqueue_script( 'wp-element' );
 		wp_enqueue_script( 'wp-util' );
 
-		// Enqueue WordPress Media Library
+		// Enqueue media & editor in footer without blocking the main React bundle execution.
 		wp_enqueue_media();
-
-		// Try to find and enqueue CSS file (webpack may generate different names)
-		$possible_css_files = [
-			'build/index.bundle.css',
-			'build/index.css',
-			'build/style-index.css',
-		];
-
-		foreach ( $possible_css_files as $css_file ) {
-			if ( file_exists( SHOPEX_PATH . $css_file ) ) {
-				wp_enqueue_style(
-					'shop-explorer-app-styles',
-					SHOPEX_URL . $css_file,
-					[],
-					SHOPEX_VERSION
-				);
-				break;
-			}
+		if ( function_exists( 'wp_enqueue_editor' ) ) {
+			wp_enqueue_editor();
 		}
 
-		// Enqueue additional WordPress media dependencies
-		wp_enqueue_script( 'media-models' );
-		wp_enqueue_script( 'media-views' );
-		wp_enqueue_script( 'media-editor' );
+		if ( ! empty( $assets['css'] ) ) {
+			wp_enqueue_style(
+				'shop-explorer-app-styles',
+				$assets['css'],
+				[],
+				$assets['version']
+			);
+		}
 
-		// Enqueue main React app
+		$deps = array_unique( array_merge( [ 'wp-element', 'wp-util' ], $assets['dependencies'] ) );
+
+		// Enqueue main React app.
 		wp_enqueue_script(
 			'shop-explorer-app',
-			SHOPEX_URL . 'build/index.bundle.js',
-			[ 'jquery', 'wp-element', 'wp-util', 'media-models', 'media-views', 'media-editor' ],
-			SHOPEX_VERSION,
+			$assets['js'],
+			$deps,
+			$assets['version'],
 			true
 		);
 
-		// Get database instance and pro status
-		$shopex_db_instance = new \SHOPEXPLORER\Database\DatabaseManager();
-		$is_pro_active = $shopex_db_instance->is_pro_active();
+		$is_pro_active = function_exists( 'shopex_is_pro_active' ) ? shopex_is_pro_active() : false;
+		if ( $is_pro_active && class_exists( '\SHOPEXPLORER\Database\DatabaseManager' ) ) {
+			$db_inst       = new \SHOPEXPLORER\Database\DatabaseManager();
+			$is_pro_active = $db_inst->is_pro_active();
+		}
 
-		// Get WooCommerce store country and resolve to lat/lng
-		$store_country_code = WC()->countries ? WC()->countries->get_base_country() : '';
-		$store_location = self::get_country_coordinates( $store_country_code );
+		// Get WooCommerce store country and resolve to lat/lng.
+		$store_country_code = ( function_exists( 'WC' ) && WC()->countries ) ? WC()->countries->get_base_country() : '';
+		$store_location     = self::get_country_coordinates( $store_country_code );
 
-		// Prepare localization data
+		// Inline prefetch from cache only (P1.6: zero heavy queries on page render).
+		$prefetch = null;
+		if ( class_exists( '\SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap' ) ) {
+			$prefetch = \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_cached_only();
+		}
+
+		$default_period = class_exists( '\SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap' )
+			? \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::get_default_period()
+			: 'last_30_days';
+
+		$data_version = class_exists( '\SHOPEXPLORER\Core\SHOPEX_DataVersion' )
+			? \SHOPEXPLORER\Core\SHOPEX_DataVersion::get_composite_token()
+			: '1.1.1';
+
+		$setup_data = class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' )
+			? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_setup()
+			: [ 'status' => 'done', 'step' => 7, 'checklist_dismissed' => false ];
+
+		$appearance_data = class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' )
+			? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_resolved_appearance()
+			: [];
+
+		$general_data = class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' )
+			? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_general()
+			: [];
+
+		$modules_data = class_exists( '\SHOPEXPLORER\Core\SHOPEX_ModuleRegistry' )
+			? \SHOPEXPLORER\Core\SHOPEX_ModuleRegistry::get_localized_modules()
+			: [];
+
+		// The frontend dashboard lives on whichever page the store chose (General → dashboard page).
+		$se_dash_page_id = (int) ( ! empty( $general_data['dashboard_page_id'] ) ? $general_data['dashboard_page_id'] : get_option( 'shop_explorer_dashboard_page_id', 0 ) );
+		$se_dash_url     = $se_dash_page_id ? get_permalink( $se_dash_page_id ) : '';
+
+		// Small, rarely-changing data the Orders screen needs on first paint. Sending it with
+		// the page saves two REST round-trips (each ~1s of WordPress boot on slow hosts).
+		$boot_data = [];
+		if ( function_exists( 'wc_get_order_statuses' ) && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'se_view_orders' ) ) ) {
+			$se_statuses = [];
+			foreach ( wc_get_order_statuses() as $se_status => $se_label ) {
+				$se_clean      = str_replace( 'wc-', '', $se_status );
+				$se_statuses[] = [ 'value' => $se_clean, 'status' => $se_clean, 'label' => $se_label ];
+			}
+			$boot_data['orderStatuses'] = $se_statuses;
+
+			// Read the saved option directly: constructing SHOPEX_InvoiceGenerator registers its hooks again.
+			$se_inv = get_option( 'shop_explorer_invoice_settings', [] );
+			$se_inv = is_array( $se_inv ) ? $se_inv : [];
+			// Only what the Orders list needs; full invoice settings stay behind their own permission.
+			$boot_data['invoiceSettings'] = [
+				'enabled'          => ! empty( $se_inv['enabled'] ),
+				'trigger_statuses' => ! empty( $se_inv['trigger_statuses'] ) ? array_values( (array) $se_inv['trigger_statuses'] ) : [ 'completed' ],
+			];
+		}
+
+		// Prepare single localization payload.
 		$localization_data = [
-			'nonce' => wp_create_nonce( 'wp_rest' ),
-			'apiUrl' => home_url( '/wp-json/shop-explorer/v1' ),
-			'adminUrl' => admin_url(),
-			'adminPostUrl' => admin_url( 'admin-post.php' ),
-			'printNonce' => wp_create_nonce( 'shopex_print_nonce_action' ),
-			'trackingNonce' => wp_create_nonce( 'shopex_tracking_nonce' ),
-			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-			'logoutUrl' => wp_logout_url( home_url( '/shop-explorer-dashboard' ) ),
-			'currentUser' => $this->get_current_user_data(),
-			'settings' => $this->get_plugin_settings(),
-			'strings' => $this->get_localized_strings(),
-			'notice_settings' => $this->get_notice_settings(),
-			'isPro' => $is_pro_active,
-			'storeLocation' => $store_location,
-			'storeCountry' => $store_country_code,
-			'currency' => get_woocommerce_currency(),
-			'currencySymbol' => html_entity_decode( get_woocommerce_currency_symbol() ),
+			'nonce'            => wp_create_nonce( 'wp_rest' ),
+			'apiUrl'           => home_url( '/wp-json/shop-explorer/v1' ),
+			'proApiUrl'        => home_url( '/wp-json/shop-explorer-pro/v1' ),
+			'adminUrl'         => admin_url(),
+			'adminPostUrl'     => admin_url( 'admin-post.php' ),
+			'pluginUrl'        => SHOPEX_URL,
+			'buildUrl'         => SHOPEX_URL . 'build/',
+			'assetsUrl'        => SHOPEX_URL . 'assets/',
+			'bootData'         => $boot_data,
+			'frontendUrl'      => $se_dash_url ? $se_dash_url : home_url( '/shop-explorer-dashboard/' ),
+			'printNonce'       => wp_create_nonce( 'shopex_print_nonce_action' ),
+			'trackingNonce'    => wp_create_nonce( 'shopex_tracking_nonce' ),
+			'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
+			'ajaxNonces'       => [
+				'uploadImage'    => wp_create_nonce( 'shopex_upload_image' ),
+				'createCategory' => wp_create_nonce( 'shopex_create_category' ),
+				'createTag'      => wp_create_nonce( 'shopex_create_tag' ),
+				'createBrand'    => wp_create_nonce( 'shopex_create_brand' ),
+			],
+			'logoutUrl'        => wp_logout_url( home_url( '/shop-explorer-dashboard' ) ),
+			'currentUser'      => $this->get_current_user_data(),
+			'settings'         => $this->get_plugin_settings(),
+			'modules'          => $modules_data,
+			'general'          => $general_data,
+			'appearance'       => $appearance_data,
+			'setup'            => $setup_data,
+			'ran_setup_wizard' => in_array( $setup_data['status'] ?? 'pending', [ 'done', 'skipped' ], true ),
+			'storeCreditSettings' => class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' ) ? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_store_credit() : [],
+			'analyticsSettings'   => class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' ) ? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_analytics() : [],
+			'pointsSettings'      => class_exists( '\SHOPEXPLORER\Core\SHOPEX_SettingsRegistry' ) ? \SHOPEXPLORER\Core\SHOPEX_SettingsRegistry::get_points() : [],
+			'strings'          => $this->get_localized_strings(),
+			'notice_settings'  => $this->get_notice_settings(),
+			'wooActive'        => class_exists( 'WooCommerce' ),
+			'isPro'            => $is_pro_active,
+			'storeLocation'    => $store_location,
+			'storeCountry'     => $store_country_code,
+			'currency'         => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'USD',
+			'currencySymbol'   => function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol() ) : '$',
 			'currencyPosition' => get_option( 'woocommerce_currency_pos', 'left' ),
-
-			'mediaLibrary' => [
-				'enabled' => true,
+			'defaultPeriod'    => $default_period,
+			'dataVersion'      => $data_version,
+			'prefetch'         => $prefetch,
+			'mediaLibrary'     => [
+				'enabled'   => true,
 				'uploadUrl' => admin_url( 'async-upload.php' ),
 			],
-			'nonces' => [
-				'wp_rest' => wp_create_nonce( 'wp_rest' ),
-				'upload_image' => wp_create_nonce( 'shopex_upload_image' ),
-				'media_nonce' => wp_create_nonce( 'shopex_media_nonce' ),
+			'nonces'           => [
+				'wp_rest'         => wp_create_nonce( 'wp_rest' ),
+				'upload_image'    => wp_create_nonce( 'shopex_upload_image' ),
+				'media_nonce'     => wp_create_nonce( 'shopex_media_nonce' ),
 				'create_category' => wp_create_nonce( 'shopex_create_category' ),
-				'create_tag' => wp_create_nonce( 'shopex_create_tag' ),
-				'create_brand' => wp_create_nonce( 'shopex_create_brand' ),
+				'create_tag'      => wp_create_nonce( 'shopex_create_tag' ),
+				'create_brand'    => wp_create_nonce( 'shopex_create_brand' ),
 			],
 		];
 
-		// Localize script with data (create all for compatibility)
-		wp_localize_script( 'shop-explorer-app', 'shopLocalizer', $localization_data );
+		// Localize ONCE as shopExplorerData, then alias shopLocalizer & shopex_admin_vars in JS (P1.8).
 		wp_localize_script( 'shop-explorer-app', 'shopExplorerData', $localization_data );
-		wp_localize_script( 'shop-explorer-app', 'shopex_admin_vars', $localization_data );
+		wp_add_inline_script(
+			'shop-explorer-app',
+			'window.shopLocalizer = window.shopExplorerData; window.shopex_admin_vars = window.shopExplorerData;',
+			'before'
+		);
 	}
 
 	/**
@@ -360,14 +576,8 @@ class SHOPEX_Enqueue {
 		// Note: We load the React app regardless of Quick Actions settings
 		// The React app itself can handle showing/hiding features based on settings
 
-		// Enqueue WordPress media scripts
-		wp_enqueue_media();
-
-		// Enqueue React app (same as admin)
+		// Enqueue React app (which handles media, editor, and single shopExplorerData localization)
 		$this->enqueue_react_app();
-
-		// Add inline script to verify loading
-		wp_add_inline_script( 'shop-explorer-app', 'console.log("Shop Explorer frontend scripts loaded");', 'after' );
 	}
 
 	/**

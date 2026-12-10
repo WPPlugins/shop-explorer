@@ -1,6 +1,66 @@
 === Shop Explorer - AI-Powered Shop Manager for WooCommerce ===
 Full changelog history. The most recent versions are listed in readme.txt.
 
+
+
+= 1.11.0 - 2026-12-08 =
+New:
+* Appearance system with Light, Dark (Midnight, Slate, Charcoal, Forest) & System modes, 10 WCAG AA colour combinations, 5 layout styles, and 3 branding logos.
+* No-flash inline theme script in admin and frontend `<head>`.
+* Rebuilt frontend portal template (`shop-explorer-dashboard.php`) with strict theme CSS isolation and responsive tablet rail + mobile bottom tab bar.
+* Module Registry (`Settings > Modules`) to enable or disable workspace features cleanly.
+
+= 1.10.0 - 2026-12-08 =
+Improved:
+* High-speed `GET /dashboard/bootstrap` endpoint with inline `shopExplorerData.prefetch` initial cache, incremental All-Time totals, and grouped SQL queries (eliminated customer N+1 lookups).
+* TanStack Query v5 client cache with `sessionStorage` persistence, optimistic order/product updates, and live 10s/60s pulse sync (`GET /dashboard/pulse`) with `BroadcastChannel`.
+* Route-level `React.lazy()` code splitting, bundled local Inter font (`Inter-Variable.woff2`), and local countries GeoJSON.
+
+= 1.9.1 - 2026-12-08 =
+* Updated the Freemius SDK, added WordPress 7.2 compatibility, and made several minor improvements
+
+= 1.9.0 - 2026-11-17 =
+New:
+* Rebuilt the order and product bulk editor interface.
+* Added product fields: slug, catalog visibility, virtual, downloadable, sale start and end dates, cost of goods, tax class, backorders and low-stock threshold.
+* Added product fields: sold individually, length, width, height, brands, external URL, button text, purchase note, menu order and enable reviews.
+* Added order billing and shipping company, shipping phone, and real store payment gateways with titles filled in automatically.
+* Added support for real order statuses including custom statuses, a country dropdown, Copy Billing to Shipping, and private or customer-visible order notes.
+* Improved custom field management: add or delete meta across selected items and show any custom field as a column.
+
+Fixed:
+* Bulk editing orders no longer removes existing coupons and discounts.
+* Order billing and shipping company values are no longer erased.
+* Order transaction IDs now save correctly.
+* Product saves no longer resubmit every field for every product.
+* Fields no longer go missing with large selections.
+
+= 1.12.0 - 2026-12-08 =
+* New: Interactive split-screen Setup Wizard (`shop-explorer-setup`) with live dashboard preview.
+* New: Get Started onboarding page (`#/get-started`) with real-time store checklist, quick actions, and module gallery.
+* New: UI screens & persistent settings storage for Gift Cards, Store Credit, and Points & Rewards (activated with Shop Explorer Pro).
+
+= 1.11.0 - 2026-12-08 =
+* New: Full Appearance engine — Light, Dark (Midnight, Slate, Charcoal, Forest), System mode, 10 colour palettes, 5 layout densities, and branding logos.
+* New: Strictly scoped `.se-root` design token CSS + responsive mobile bottom tab bar, tablet rail, and shared `<ResponsiveTable>` mobile cards.
+* New: Frontend portal theme CSS isolation with `shopex_frontend_allowed_styles` filter.
+* New: Module Registry & unified Settings Registry (`shopex_general`, `shopex_appearance`, `shopex_setup`, `shopex_store_credit`, etc.).
+
+= 1.10.0 - 2026-12-08 =
+* Improved: Instant dashboard bootstrap (`GET /dashboard/bootstrap`) with inline page prefetch, incremental all-time running totals, and grouped SQL stats.
+* Improved: TanStack Query v5 caching, optimistic updates, and live pulse updates (`GET /dashboard/pulse`).
+* Improved: Code-split bundle (`React.lazy` + webpack `splitChunks`), local Inter font & local globe GeoJSON.
+
+= 1.9.1 - 2026-12-08 =
+* Updated the Freemius SDK, added WordPress 7.2 compatibility, and made several minor improvements.
+
+= 1.8.1 - 2026-10-22 =
+* Updated the SDK to the latest version.
+
+= 1.8.0 - 2026-10-03 =
+* New: Customer Analytics and Coupon Management.
+* New: Capability-based navigation in the front-end dashboard.
+
 = 1.7.0 - 28 August 2026 =
 * New: WooCommerce Order Tracking, Order Printing Integration with Customer Tracking Portal
 

@@ -120,6 +120,12 @@ class SHOPEX_CouponsController {
 			'posts_per_page' => $per_page,
 			'paged'          => $page,
 			'post_status'    => [ 'publish', 'draft', 'pending', 'future' ],
+			'meta_query'     => [
+				[
+					'key'     => '_shopex_balance_kind',
+					'compare' => 'NOT EXISTS',
+				],
+			],
 		];
 
 		if ( 'ASC' !== $order ) {
@@ -224,7 +230,7 @@ class SHOPEX_CouponsController {
 		$id = (int) $request->get_param( 'id' );
 		try {
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				return new WP_REST_Response( [ 'error' => __( 'Coupon not found', 'shop-explorer' ) ], 404 );
 			}
 
@@ -274,7 +280,7 @@ class SHOPEX_CouponsController {
 		$id = (int) $request->get_param( 'id' );
 		try {
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				return new WP_REST_Response( [ 'error' => __( 'Coupon not found', 'shop-explorer' ) ], 404 );
 			}
 
@@ -310,7 +316,7 @@ class SHOPEX_CouponsController {
 
 		try {
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				return new WP_REST_Response( [ 'error' => __( 'Coupon not found', 'shop-explorer' ) ], 404 );
 			}
 
@@ -329,7 +335,7 @@ class SHOPEX_CouponsController {
 		$id = (int) $request->get_param( 'id' );
 		try {
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				return new WP_REST_Response( [ 'error' => __( 'Source coupon not found', 'shop-explorer' ) ], 404 );
 			}
 
@@ -405,7 +411,7 @@ class SHOPEX_CouponsController {
 				continue;
 			}
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				continue;
 			}
 
@@ -506,7 +512,7 @@ class SHOPEX_CouponsController {
 		$id = (int) $request->get_param( 'id' );
 		try {
 			$coupon = new WC_Coupon( $id );
-			if ( ! $coupon->get_id() ) {
+			if ( ! $coupon->get_id() || '' !== (string) get_post_meta( $id, '_shopex_balance_kind', true ) ) {
 				return new WP_REST_Response( [ 'error' => __( 'Coupon not found', 'shop-explorer' ) ], 404 );
 			}
 
@@ -739,7 +745,13 @@ class SHOPEX_CouponsController {
 		];
 
 		$all_posts = $wpdb->get_results(
-			"SELECT ID, post_status FROM {$wpdb->posts} WHERE post_type = 'shop_coupon' AND post_status IN ('publish', 'draft')"
+			"SELECT p.ID, p.post_status
+			 FROM {$wpdb->posts} p
+			 LEFT JOIN {$wpdb->postmeta} pm
+			   ON p.ID = pm.post_id AND pm.meta_key = '_shopex_balance_kind'
+			 WHERE p.post_type = 'shop_coupon'
+			   AND p.post_status IN ('publish', 'draft')
+			   AND pm.meta_id IS NULL"
 		);
 
 		$today_ts = strtotime( current_time( 'Y-m-d' ) . ' 00:00:00' );

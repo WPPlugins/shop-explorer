@@ -254,7 +254,7 @@ class SHOPEX_AnalyticsController {
 				'avg_recency_days'   => $found ? round( (float) $found['avg_recency_days'], 0 ) : 0,
 				'avg_recency'        => $found ? round( (float) $found['avg_recency_days'], 0 ) : 0,
 				'color'              => $meta['color'] ?? '#0d9488',
-				'icon'               => $meta['icon'] ?? '🏷️',
+				'icon'               => $meta['icon'] ?? '',
 				'description'        => $meta['description'] ?? '',
 			];
 		}

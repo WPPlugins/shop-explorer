@@ -173,7 +173,7 @@
                                 if (input) input.disabled = true;
                                 var statusSpan = rowEl.querySelector('.shopex-row-status');
                                 if (statusSpan) {
-                                    statusSpan.innerHTML = '<span class="shopex-row-success">✓ Saved</span>';
+                                    statusSpan.innerHTML = '<span class="shopex-row-success">Saved</span>';
                                 }
                             }
                         });

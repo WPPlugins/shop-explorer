@@ -250,7 +250,7 @@ class DatabaseManager {
 
 			return $result !== false;
 			
-		} catch ( Exception $e ) {
+		} catch ( \Exception $e ) {
 		
 			return false;
 		}
@@ -2059,31 +2059,40 @@ class DatabaseManager {
 	}
 
 	/**
-	 * Check if the pro version is installed
+	 * Check if the pro version is installed (uses main file detection, not hardcoded folder).
 	 *
 	 * @return bool
 	 */
 	public function check_pro_plugin_exists(): bool {
-		return file_exists( WP_PLUGIN_DIR . '/shop-explorer-pro/shop-explorer-pro.php' );
+		if ( function_exists( 'shopex_is_pro_active' ) && shopex_is_pro_active() ) {
+			return true;
+		}
+		return '' !== ( function_exists( 'shopex_get_pro_basename' ) ? shopex_get_pro_basename() : '' );
 	}
 
 	/**
-	 * Check if the pro version is active
+	 * Check if the pro version is active (cached statically per request).
 	 *
 	 * @return bool
 	 */
 	public function is_pro_active() {
-		$is_pro_installed = class_exists('ShopExplorerPro') && $this->check_pro_plugin_exists();
-		
-		// Get the correct Freemius instance based on which plugin is handling it
-		$freemius_instance = shopex_get_freemius_instance();
-		
-		// If no Freemius instance available, return false
+		static $cached = null;
+		if ( null !== $cached ) {
+			return $cached;
+		}
+
+		$is_pro_installed = class_exists( 'ShopExplorerPro' ) && ( function_exists( 'shopex_is_pro_active' ) ? shopex_is_pro_active() : $this->check_pro_plugin_exists() );
+
+		// Get the correct Freemius instance based on which plugin is handling it.
+		$freemius_instance = function_exists( 'shopex_get_freemius_instance' ) ? shopex_get_freemius_instance() : null;
+
 		if ( ! $freemius_instance ) {
+			$cached = false;
 			return false;
 		}
-		
-		return $freemius_instance->can_use_premium_code__premium_only() && $is_pro_installed;
+
+		$cached = $freemius_instance->can_use_premium_code__premium_only() && $is_pro_installed;
+		return $cached;
 	}
 
 	

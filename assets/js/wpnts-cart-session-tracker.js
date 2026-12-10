@@ -4,7 +4,7 @@
     // Cart Session Tracker - Works with backend cron system
     class WPNTSCartSessionTracker {
         constructor() {
-            // console.log('[WPNTS] 🛒 Cart Session Tracker initializing...');
+            // console.log('[WPNTS] Cart Session Tracker initializing...');
             this.sessionKey = this.getSessionKey();
             this.lastActivity = Date.now();
             this.heartbeatInterval = null;
@@ -38,11 +38,11 @@
         init() {
             // Only track if we have a cart or are on relevant pages
             if (!this.shouldTrack()) {
-                // console.log('[WPNTS] ⏭️ Cart session tracking not needed on this page');
+                // console.log('[WPNTS] Cart session tracking not needed on this page');
                 return;
             }
 
-            // console.log('[WPNTS] ✅ Starting cart session tracking');
+            // console.log('[WPNTS] Starting cart session tracking');
             
             // Send initial activity
             this.trackActivity({ action: 'page_load', page: window.location.pathname });
@@ -109,7 +109,7 @@
 
             // Track WooCommerce specific events
             $(document.body).on('added_to_cart removed_from_cart updated_cart_totals', (e) => {
-                // console.log('[WPNTS] 🛒 WooCommerce cart event:', e.type);
+                // console.log('[WPNTS] WooCommerce cart event:', e.type);
                 this.trackActivity({ action: e.type, timestamp: Date.now() });
                 
                 // Also update cart session immediately when cart changes
@@ -121,19 +121,19 @@
             // Track quantity changes
             $(document).on('change', 'input[type="number"].qty, .wc-block-components-quantity-selector__input', (e) => {
                 const quantity = $(e.target).val();
-                // console.log('[WPNTS] 🔢 Quantity changed:', quantity);
+                // console.log('[WPNTS] Quantity changed:', quantity);
                 this.trackActivity({ action: 'quantity_change', quantity: quantity });
             });
 
             // Track add to cart button clicks
             $(document).on('click', '.add_to_cart_button, .single_add_to_cart_button, .wc-block-cart__submit-button', (e) => {
-                // console.log('[WPNTS] 🛒 Add to cart clicked');
+                // console.log('[WPNTS] Add to cart clicked');
                 this.trackActivity({ action: 'add_to_cart_clicked', timestamp: Date.now() });
             });
 
             // Track remove from cart
             $(document).on('click', '.remove, .wc-block-cart-item__remove-link', (e) => {
-                // console.log('[WPNTS] 🗑️ Remove from cart clicked');
+                // console.log('[WPNTS] Remove from cart clicked');
                 this.trackActivity({ action: 'remove_from_cart_clicked', timestamp: Date.now() });
             });
         }
@@ -184,10 +184,10 @@
             // Track page visibility changes
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) {
-                    // console.log('[WPNTS] 👁️ Page hidden - potential abandonment');
+                    // console.log('[WPNTS] Page hidden - potential abandonment');
                     this.trackActivity({ action: 'page_hidden', timestamp: Date.now() });
                 } else {
-                    // console.log('[WPNTS] 👁️ Page visible - user returned');
+                    // console.log('[WPNTS] Page visible - user returned');
                     this.trackActivity({ action: 'page_visible', timestamp: Date.now() });
                 }
             });
@@ -233,11 +233,11 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        // console.log('[WPNTS] ✅ Cart session activity tracked:', activityData.action);
+                        // console.log('[WPNTS] Cart session activity tracked:', activityData.action);
                     }
                 },
                 error: (xhr, status, error) => {
-                    console.warn('[WPNTS] ⚠️ Failed to track cart session:', error);
+                    console.warn('[WPNTS] Failed to track cart session:', error);
                 }
             });
         }
@@ -261,7 +261,7 @@
         if (typeof wpnts_cart_session_ajax !== 'undefined') {
             window.wpntsCartSessionTracker = new WPNTSCartSessionTracker();
         } else {
-            // console.log('[WPNTS] ⚠️ Cart session AJAX data not available');
+            // console.log('[WPNTS] Cart session AJAX data not available');
         }
     });
 

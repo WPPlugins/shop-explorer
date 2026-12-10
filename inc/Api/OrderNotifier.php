@@ -13,10 +13,64 @@ class OrderNotifier {
             'callback'            => [ $this, 'get_latest_orders' ],
             'permission_callback' => [ $this, 'check_permission' ],
         ]);
+
+        register_rest_route( self::NAMESPACE, '/dashboard/pulse', [
+            'methods'             => 'GET',
+            'callback'            => [ $this, 'get_pulse' ],
+            'permission_callback' => [ $this, 'check_pulse_permission' ],
+        ]);
     }
 
     public function check_permission() {
         return current_user_can( 'manage_woocommerce' );
+    }
+
+    public function check_pulse_permission() {
+        return is_user_logged_in() && (
+            current_user_can( 'manage_woocommerce' )
+            || current_user_can( 'se_view_dashboard' )
+            || current_user_can( 'se_view_orders' )
+        );
+    }
+
+    /**
+     * Lightweight live-pulse endpoint (1-2 option reads).
+     * Returns changed=false with empty events when version matches.
+     */
+    public function get_pulse( $request ) {
+        $client_version = sanitize_text_field( (string) $request->get_param( 'v' ) );
+        $since_ts       = (int) $request->get_param( 'since' );
+
+        if ( ! class_exists( '\SHOPEXPLORER\Core\SHOPEX_DataVersion' ) ) {
+            return new \WP_REST_Response( [
+                'success'     => true,
+                'changed'     => false,
+                'version'     => '1.1.1',
+                'events'      => [],
+                'server_time' => time(),
+            ], 200 );
+        }
+
+        $current_version = \SHOPEXPLORER\Core\SHOPEX_DataVersion::get_composite_token();
+        if ( '' !== $client_version && $client_version === $current_version ) {
+            return new \WP_REST_Response( [
+                'success'     => true,
+                'changed'     => false,
+                'version'     => $current_version,
+                'events'      => [],
+                'server_time' => time(),
+            ], 200 );
+        }
+
+        $events = \SHOPEXPLORER\Core\SHOPEX_DataVersion::get_events_since( $since_ts );
+
+        return new \WP_REST_Response( [
+            'success'     => true,
+            'changed'     => true,
+            'version'     => $current_version,
+            'events'      => $events,
+            'server_time' => time(),
+        ], 200 );
     }
 
     public function get_latest_orders( $request ) {

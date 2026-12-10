@@ -108,9 +108,14 @@ class SHOPEX_CustomersController {
 			$users = $user_query->get_results();
 			$total = $user_query->get_total();
 
+			$user_ids = array_map( static function ( $u ) {
+				return (int) $u->ID;
+			}, $users );
+			$stats_map = $this->get_customer_stats_batch( $user_ids );
+
 			$customers = [];
 			foreach ( $users as $user ) {
-				$customers[] = $this->format_customer( $user );
+				$customers[] = $this->format_customer( $user, false, $stats_map[ (int) $user->ID ] ?? null );
 			}
 
 			return new \WP_REST_Response([
@@ -304,9 +309,114 @@ class SHOPEX_CustomersController {
 	}
 
 	/**
+	 * Batch-fetch order_count and total_spent for a page of user IDs in one grouped SQL query.
+	 *
+	 * @param int[] $user_ids List of WP user IDs.
+	 * @return array<int, array{orders_count:int, total_spent:float}>
+	 */
+	private function get_customer_stats_batch( array $user_ids ): array {
+		$user_ids = array_values( array_filter( array_map( 'intval', $user_ids ) ) );
+		if ( empty( $user_ids ) ) {
+			return [];
+		}
+
+		global $wpdb;
+		$placeholders = implode( ',', array_fill( 0, count( $user_ids ), '%d' ) );
+		$map          = [];
+
+		// Prefer indexed wc_customer_lookup + wc_order_stats when available.
+		$lookup_table = $wpdb->prefix . 'wc_customer_lookup';
+		$stats_table  = $wpdb->prefix . 'wc_order_stats';
+		$has_lookup   = class_exists( '\SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap' )
+			? \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::table_exists( $lookup_table ) && \SHOPEXPLORER\Core\SHOPEX_DashboardBootstrap::table_exists( $stats_table )
+			: ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lookup_table ) ) === $lookup_table );
+
+		if ( $has_lookup ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT cl.user_id,
+						COUNT(os.order_id) AS orders_count,
+						COALESCE(SUM(os.total_sales), 0) AS total_spent
+					FROM `" . esc_sql( $lookup_table ) . "` cl
+					LEFT JOIN `" . esc_sql( $stats_table ) . "` os
+						ON os.customer_id = cl.customer_id
+						AND os.status IN ('wc-completed', 'wc-processing')
+					WHERE cl.user_id IN ($placeholders)
+					GROUP BY cl.user_id",
+					...$user_ids
+				),
+				ARRAY_A
+			);
+
+			if ( $rows ) {
+				foreach ( $rows as $row ) {
+					$map[ (int) $row['user_id'] ] = [
+						'orders_count' => (int) $row['orders_count'],
+						'total_spent'  => (float) $row['total_spent'],
+					];
+				}
+			}
+		}
+
+		// Fill any user IDs not yet in wc_customer_lookup from HPOS wc_orders or postmeta.
+		$missing = array_diff( $user_ids, array_keys( $map ) );
+		if ( ! empty( $missing ) ) {
+			$miss_ph   = implode( ',', array_fill( 0, count( $missing ), '%d' ) );
+			$hpos      = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+				&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+
+			if ( $hpos ) {
+				$orders_table = $wpdb->prefix . 'wc_orders';
+				$fallback_rows = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT customer_id AS user_id,
+							COUNT(*) AS orders_count,
+							COALESCE(SUM(total_amount), 0) AS total_spent
+						FROM `" . esc_sql( $orders_table ) . "`
+						WHERE type = 'shop_order'
+						AND status IN ('wc-completed', 'wc-processing')
+						AND customer_id IN ($miss_ph)
+						GROUP BY customer_id",
+						...array_values( $missing )
+					),
+					ARRAY_A
+				);
+			} else {
+				$fallback_rows = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT CAST(pm_cust.meta_value AS UNSIGNED) AS user_id,
+							COUNT(p.ID) AS orders_count,
+							COALESCE(SUM(CAST(pm_tot.meta_value AS DECIMAL(12,2))), 0) AS total_spent
+						FROM {$wpdb->posts} p
+						INNER JOIN {$wpdb->postmeta} pm_cust ON p.ID = pm_cust.post_id AND pm_cust.meta_key = '_customer_user'
+						LEFT JOIN {$wpdb->postmeta} pm_tot ON p.ID = pm_tot.post_id AND pm_tot.meta_key = '_order_total'
+						WHERE p.post_type = 'shop_order'
+						AND p.post_status IN ('wc-completed', 'wc-processing')
+						AND CAST(pm_cust.meta_value AS UNSIGNED) IN ($miss_ph)
+						GROUP BY CAST(pm_cust.meta_value AS UNSIGNED)",
+						...array_values( $missing )
+					),
+					ARRAY_A
+				);
+			}
+
+			if ( $fallback_rows ) {
+				foreach ( $fallback_rows as $row ) {
+					$map[ (int) $row['user_id'] ] = [
+						'orders_count' => (int) $row['orders_count'],
+						'total_spent'  => (float) $row['total_spent'],
+					];
+				}
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * Format customer data
 	 */
-	private function format_customer( $user, $include_meta = false ) {
+	private function format_customer( $user, $include_meta = false, $preloaded_stats = null ) {
 		$customer = [
 			'id' => $user->ID,
 			'username' => $user->user_login ?: '',
@@ -321,8 +431,10 @@ class SHOPEX_CustomersController {
 			'avatar_url' => get_avatar_url( $user->user_email, [ 'size' => 80, 'default' => 'mp' ] ),
 		];
 
-		// Get WooCommerce customer data
-		if ( class_exists( 'WC_Customer' ) ) {
+		if ( is_array( $preloaded_stats ) ) {
+			$customer['orders_count'] = (int) ( $preloaded_stats['orders_count'] ?? 0 );
+			$customer['total_spent'] = number_format( (float) ( $preloaded_stats['total_spent'] ?? 0 ), 2 );
+		} elseif ( null === $preloaded_stats && $include_meta && class_exists( 'WC_Customer' ) ) {
 			try {
 				$wc_customer = new \WC_Customer( $user->ID );
 				$customer['orders_count'] = $wc_customer->get_order_count();

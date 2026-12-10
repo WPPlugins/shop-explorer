@@ -25,11 +25,11 @@
                    
                 }
                  /* else {
-                    console.log('[WPNTS] 🔄 Using existing session key:', key);
+                    console.log('[WPNTS] Using existing session key:', key);
                 } */
                 return key;
             } catch (e) {
-                console.warn('[WPNTS] ⚠️ SessionStorage not available, using fallback');
+                console.warn('[WPNTS] SessionStorage not available, using fallback');
                 return 'wpnts_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
             }
         }
@@ -430,11 +430,11 @@
                             console.warn('[WPNTS] Could not store record ID in sessionStorage');
                         }
                     } else {
-                        console.error('[WPNTS] ❌ Server returned error:', response.data);
+                        console.error('[WPNTS] Server returned error:', response.data);
                     }
                 },
                 error: (xhr, status, error) => {
-                    console.error('[WPNTS] 🚨 AJAX request failed:', {
+                    console.error('[WPNTS] AJAX request failed:', {
                         status: status,
                         error: error,
                         responseText: xhr.responseText,
@@ -611,7 +611,7 @@
             window.wpntsTracker = tracker;
         } 
         /* else {
-            console.log('[WPNTS] ❌ Conditions not met - Tracking not initialized');
+            console.log('[WPNTS] Conditions not met - Tracking not initialized');
         } */
     });
 

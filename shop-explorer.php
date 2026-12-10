@@ -3,7 +3,7 @@
  * Plugin Name: Shop Explorer
  * Plugin URI:  https://wordpress.org/plugins/shop-explorer
  * Description: Unified WooCommerce management system for comprehensive e-commerce management including orders, products, and multivendor support.
- * Version: 1.9.0
+ * Version: 1.10.0
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author: wpazleen
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'SHOPEX_VERSION', '1.9.0' );
+define( 'SHOPEX_VERSION', '1.10.0' );
 define( 'SHOPEX_FILE', __FILE__ );
 define( 'SHOPEX_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHOPEX_URL', plugin_dir_url( __FILE__ ) );
@@ -31,6 +31,81 @@ define( 'SHOPEX_MIN_PHP_VERSION', '7.4' );
 define( 'SHOPEX_MIN_WP_VERSION', '6.0' );
 define( 'SHOPEX_MIN_WC_VERSION', '8.0.0' );
 
+if ( ! function_exists( 'shopex_silence_php_notices_on_own_screens' ) ) {
+	/**
+	 * Shop Explorer screens are full-screen apps: PHP notices/deprecations printed by
+	 * WordPress, the theme or other plugins (when WP_DEBUG_DISPLAY is on) break the
+	 * layout, and inside a REST response they corrupt the JSON. Stop *displaying* them
+	 * on our admin pages and our REST routes only; logging (WP_DEBUG_LOG) is untouched.
+	 * The frontend dashboard page is handled in FrontendDashboard.
+	 *
+	 * @return void
+	 */
+	function shopex_silence_php_notices_on_own_screens() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only routing check.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		$rest = isset( $_GET['rest_route'] ) ? (string) wp_unslash( $_GET['rest_route'] ) : '';
+		// phpcs:enable
+
+		$own_admin = is_admin() && in_array( $page, [ 'shop-explorer', 'shop-explorer-setup' ], true );
+		$own_rest  = false !== strpos( $uri, '/wp-json/shop-explorer' ) || 0 === strpos( $rest, '/shop-explorer' );
+
+		if ( ( $own_admin || $own_rest ) && ! ( defined( 'SHOPEX_SHOW_PHP_NOTICES' ) && SHOPEX_SHOW_PHP_NOTICES ) ) {
+			// phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- display only; logging is untouched.
+			@ini_set( 'display_errors', '0' );
+		}
+	}
+	shopex_silence_php_notices_on_own_screens();
+}
+
+
+if ( ! function_exists( 'shopex_get_pro_basename' ) ) {
+	/**
+	 * Find the active Pro plugin basename by its main file (shop-explorer-pro.php),
+	 * regardless of the folder name it was installed in.
+	 *
+	 * @since 1.9.1
+	 * @return string Basename (e.g. "any-folder/shop-explorer-pro.php") or empty string.
+	 */
+	function shopex_get_pro_basename() {
+		$active = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+
+		foreach ( $active as $basename ) {
+			if ( is_string( $basename ) && 'shop-explorer-pro.php' === basename( $basename ) ) {
+				return $basename;
+			}
+		}
+
+		return '';
+	}
+}
+
+if ( ! function_exists( 'shopex_is_pro_active' ) ) {
+	/**
+	 * Is Shop Explorer Pro active? Checks the plugin file, not the folder.
+	 * Cached statically per request.
+	 *
+	 * @since 1.9.1
+	 * @return bool
+	 */
+	function shopex_is_pro_active() {
+		static $active = null;
+		if ( null !== $active ) {
+			return $active;
+		}
+		// Pro already loaded (it sorts before free in load order).
+		if ( function_exists( 'shopex_pro_fs' ) || defined( 'SHOPEX_PRO__FILE__' ) ) {
+			$active = true;
+			return true;
+		}
+		$active = '' !== shopex_get_pro_basename();
+		return $active;
+	}
+}
 
 if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed.
 	/**
@@ -44,7 +119,7 @@ if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed
 
 		if ( ! isset( $shopex_fs ) ) {
 			// Check if Pro version is active - if so, let Pro handle Freemius- Its not lock any feature or anything. Its just handle SDK 
-			if ( is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+			if ( shopex_is_pro_active() ) {
 				// Pro is active - Free steps aside, only load analytics
 				return null; // Pro will handle all Freemius functionality
 			}
@@ -73,7 +148,7 @@ if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed
 
 				'parallel_activation' => array(
                     'enabled'                  => true,
-                    'premium_version_basename' => 'shop-explorer-pro/shop-explorer-pro.php',
+                    'premium_version_basename' => ( shopex_get_pro_basename() ?: 'shop-explorer-pro/shop-explorer-pro.php' ),
                 ),
 
 				// 'is_live'             => true,
@@ -84,7 +159,7 @@ if ( ! function_exists( 'shopex_fs' ) ) { // Freemium SDK function also prefixed
 	}
 	
 	// Only initialize if Pro is not active
-	if ( ! is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+	if ( ! shopex_is_pro_active() ) {
 		shopex_fs();
 		do_action( 'shopex_fs_loaded' );
 	}
@@ -337,7 +412,7 @@ function shopex_should_handle_analytics() {
  */
 function shopex_get_freemius_instance() {
 	// If Pro is active, get Freemius instance from Pro
-	if ( is_plugin_active( 'shop-explorer-pro/shop-explorer-pro.php' ) ) {
+	if ( shopex_is_pro_active() ) {
 		// Pro handles Freemius, so get it from Pro's function
 		if ( function_exists( 'shopex_pro_get_freemius_instance' ) ) {
 			return shopex_pro_get_freemius_instance();

@@ -2,15 +2,19 @@
  * Shop Explorer Admin Styles
  */
 
-/* Admin page wrapper */
+/* Admin page wrapper: the app fills the content area (sidebar layout). */
 #shopexplore_dashboard {
-    margin: 20px 0;
+    margin: 0;
 }
 
-/* Remove WordPress admin notices on our pages */
-.toplevel_page_shop-explorer .notice,
-.toplevel_page_shop-explorer .error,
-.toplevel_page_shop-explorer .updated {
+/* Hide WordPress admin notices on our page — only real WP notices, never the
+   app's own .error / .notice / .updated elements inside #shopexplore_dashboard. */
+.toplevel_page_shop-explorer #wpbody-content > .notice,
+.toplevel_page_shop-explorer #wpbody-content > .error,
+.toplevel_page_shop-explorer #wpbody-content > .updated,
+.toplevel_page_shop-explorer #wpbody-content > .update-nag,
+.toplevel_page_shop-explorer #wpbody-content > div > .notice,
+.toplevel_page_shop-explorer .wrap > .notice {
     display: none !important;
 }
 
@@ -47,11 +51,7 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 768px) {
-    #shopexplore_dashboard {
-        margin: 10px 0;
-    }
-}
+
 
 
 /* Shop Explorer Menu Icon Styles */

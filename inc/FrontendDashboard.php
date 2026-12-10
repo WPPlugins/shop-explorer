@@ -74,6 +74,7 @@ class FrontendDashboard {
 		add_action( 'template_redirect', [ $this, 'handle_invalid_routes' ] );
 		add_action( 'wp_nav_menu_items', [ $this, 'add_dashboard_menu_item' ], 10, 2 );
 		add_filter( 'show_admin_bar', [ $this, 'hide_admin_bar_on_dashboard' ] );
+		add_action( 'template_redirect', [ $this, 'silence_php_notices_on_dashboard' ], 0 );
 	}
 
 	/**
@@ -379,7 +380,7 @@ class FrontendDashboard {
 		// Add dashboard menu item
 		$dashboard_url = home_url( '/shop-explorer-dashboard/' );
 		$menu_item = '<li class="menu-item menu-item-shop-explorer-dashboard">';
-		$menu_item .= '<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( '📊 Dashboard', 'shop-explorer' ) . '</a>';
+		$menu_item .= '<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( 'Dashboard', 'shop-explorer' ) . '</a>';
 		$menu_item .= '</li>';
 
 		// Add to the end of the menu
@@ -393,10 +394,53 @@ class FrontendDashboard {
 	 */
 	public function hide_admin_bar_on_dashboard( $show ) {
 		// Hide admin bar on frontend dashboard page
-		if ( is_page( 'shop-explorer-dashboard' ) ) {
+		if ( $this->is_dashboard_request() ) {
 			return false;
 		}
 
 		return $show;
+	}
+
+	/**
+	 * Is the current request the frontend dashboard page (whichever page the store chose)?
+	 *
+	 * @return bool
+	 */
+	public function is_dashboard_request() {
+		if ( is_admin() || ! is_singular( 'page' ) ) {
+			return false;
+		}
+		$page_id = (int) get_queried_object_id();
+		if ( ! $page_id ) {
+			return false;
+		}
+		$chosen = (int) get_option( 'shop_explorer_dashboard_page_id', 0 );
+		return $page_id === $chosen
+			|| get_page_template_slug( $page_id ) === $this->template_path
+			|| 'shop-explorer-dashboard' === get_post_field( 'post_name', $page_id );
+	}
+
+	/**
+	 * The dashboard is a full-screen app: PHP notices/deprecations from the theme or
+	 * other plugins (shown when WP_DEBUG_DISPLAY is on) would print above it and break
+	 * the layout. Stop *displaying* them on this page only; they are still logged when
+	 * WP_DEBUG_LOG is enabled.
+	 *
+	 * @return void
+	 */
+	public function silence_php_notices_on_dashboard() {
+		if ( ! $this->is_dashboard_request() ) {
+			return;
+		}
+		/**
+		 * Filter: show PHP notices on the frontend dashboard (for debugging the dashboard itself).
+		 *
+		 * @param bool $show Default false.
+		 */
+		if ( apply_filters( 'shopex_frontend_show_php_notices', false ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- display only; logging is untouched.
+		@ini_set( 'display_errors', '0' );
 	}
 }

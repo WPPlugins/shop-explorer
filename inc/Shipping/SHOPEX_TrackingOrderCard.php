@@ -138,7 +138,7 @@ class SHOPEX_TrackingOrderCard {
 					</label>
 					<select id="shopex_carrier_select" class="shopex-carrier-select" style="width:100%;">
 						<option value="<?php echo esc_attr( SHOPEX_CarrierRegistry::CUSTOM ); ?>">
-							<?php esc_html_e( '★ Custom Carrier (Type below)', 'shop-explorer' ); ?>
+							<?php esc_html_e( 'Custom Carrier (Type below)', 'shop-explorer' ); ?>
 						</option>
 						<optgroup label="<?php esc_attr_e( 'Available Carriers', 'shop-explorer' ); ?>">
 							<?php foreach ( $enabled_carriers as $c ) : ?>
