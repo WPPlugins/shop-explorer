@@ -3,7 +3,7 @@
  * Plugin Name: Shop Explorer
  * Plugin URI:  https://wordpress.org/plugins/shop-explorer
  * Description: Unified WooCommerce management system for comprehensive e-commerce management including orders, products, and multivendor support.
- * Version: 1.10.0
+ * Version: 1.11.0
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author: wpazleen
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'SHOPEX_VERSION', '1.10.0' );
+define( 'SHOPEX_VERSION', '1.11.0' );
 define( 'SHOPEX_FILE', __FILE__ );
 define( 'SHOPEX_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SHOPEX_URL', plugin_dir_url( __FILE__ ) );
@@ -383,6 +383,11 @@ final class SHOPEX_Plugin_Bootstrap {
 
 		if ( class_exists( 'SHOPEXPLORER\\Inc\\SHOPEX_Deactivate' ) ) {
 			SHOPEXPLORER\Inc\SHOPEX_Deactivate::deactivate();
+		}
+
+		// Deactivating revokes every MCP connection.
+		if ( class_exists( 'SHOPEXPLORER\\MCP\\MCP' ) ) {
+			\SHOPEXPLORER\MCP\MCP::deactivate();
 		}
 	}
 }

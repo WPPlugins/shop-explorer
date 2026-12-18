@@ -147,11 +147,21 @@ class SHOPEX_SettingsManager {
 		}
 
 		$paper_size = sanitize_text_field( $input['paper_size'] ?? 'A4' );
-		if ( ! in_array( $paper_size, [ 'A4', 'Letter' ], true ) ) {
+		if ( ! in_array( $paper_size, [ 'A4', 'Letter', 'Legal', 'A5' ], true ) ) {
 			$paper_size = 'A4';
 		}
 
+		$template = sanitize_key( $input['print_template'] ?? 'standard' );
+		if ( ! in_array( $template, [ 'standard', 'modern', 'bold', 'compact', 'elegant', 'label' ], true ) ) {
+			$template = 'standard';
+		}
+
 		return [
+			'print_template'          => $template,
+			'print_accent_color'      => sanitize_hex_color( $input['print_accent_color'] ?? '' ) ?: '',
+			'print_show_signature'    => ! empty( $input['print_show_signature'] ),
+			'ps_show_shipping_method' => ! empty( $input['ps_show_shipping_method'] ),
+			'ps_footer_message'       => sanitize_textarea_field( $input['ps_footer_message'] ?? '' ),
 			'paper_size'              => $paper_size,
 			'os_show_sku'             => ! empty( $input['os_show_sku'] ),
 			'os_show_image'           => ! empty( $input['os_show_image'] ),

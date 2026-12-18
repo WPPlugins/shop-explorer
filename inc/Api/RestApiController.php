@@ -5228,18 +5228,54 @@ class SHOPEX_RestApiController {
 	 * @return \WP_REST_Response
 	 */
 	public function preview_invoice( $request ) {
-		$params = $request->get_json_params() ?: [];
+		$params = $request->get_json_params();
+		$params = is_array( $params ) ? $params : [];
 
 		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceRenderer' ) ) {
 			require_once SHOPEX_PATH . 'inc/Modules/InvoiceRenderer.php';
 		}
+		if ( ! class_exists( 'SHOPEXPLORER\\Modules\\SHOPEX_InvoiceGenerator' ) ) {
+			require_once SHOPEX_PATH . 'inc/Modules/InvoiceGenerator.php';
+		}
 
-		$template = $params['template'] ?? 'minimal';
-		$html = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $params, false );
+		$generator = new \SHOPEXPLORER\Modules\SHOPEX_InvoiceGenerator();
+		$saved     = $generator->get_settings();
+
+		// Only settings come from the client; the order data is built server-side.
+		$templates  = isset( $params['templates'] ) && is_array( $params['templates'] ) ? $params['templates'] : null;
+		$mock_items = isset( $params['mock_items'] ) ? min( 60, max( 0, (int) $params['mock_items'] ) ) : 0;
+		$settings   = $saved;
+		foreach ( $params as $key => $value ) {
+			if ( in_array( $key, [ 'templates', 'mock_items', 'items', 'customer', 'order', 'order_id', 'shipping_address', 'subtotal', 'total', 'tax', 'taxes', 'shipping', 'discount', 'fees', 'refunded', 'status', 'invoice_number', 'invoice_date' ], true ) ) {
+				continue;
+			}
+			if ( is_scalar( $value ) || null === $value || is_array( $value ) ) {
+				$settings[ $key ] = $value;
+			}
+		}
+
+		$data = $generator->build_preview_data( $settings, $mock_items );
+
+		if ( null !== $templates ) {
+			$previews = [];
+			foreach ( array_slice( $templates, 0, 20 ) as $tpl ) {
+				$id = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::sanitize_template( $tpl );
+				if ( ! isset( $previews[ $id ] ) ) {
+					$previews[ $id ] = \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $id, $data, false );
+				}
+			}
+			return rest_ensure_response( [
+				'success'  => true,
+				'previews' => $previews,
+			] );
+		}
+
+		$template = ! empty( $params['template'] ) ? $params['template'] : ( $saved['template'] ?? 'minimal' );
 
 		return rest_ensure_response( [
-			'success' => true,
-			'html'    => $html,
+			'success'  => true,
+			'template' => \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::sanitize_template( $template ),
+			'html'     => \SHOPEXPLORER\Modules\SHOPEX_InvoiceRenderer::render( $template, $data, false ),
 		] );
 	}
 

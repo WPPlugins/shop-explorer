@@ -183,6 +183,11 @@ class SHOPEX_ShopExplorer {
 			$this->modules['admin_dashboard'] = new SHOPEX_AdminDashboard();
 		}
 
+		// MCP server (off by default; only admin routes and the disabled endpoint load while off).
+		if ( class_exists( '\\SHOPEXPLORER\\MCP\\MCP' ) ) {
+			$this->modules['mcp'] = new \SHOPEXPLORER\MCP\MCP();
+		}
+
 		// Initialize asset enqueuing
 		$enqueue = new SHOPEX_Enqueue();
 		$enqueue->register();

@@ -1,24 +1,6 @@
 === Shop Explorer - AI-Powered Shop Manager for WooCommerce ===
 Full changelog history. The most recent versions are listed in readme.txt.
 
-
-
-= 1.11.0 - 2026-12-08 =
-New:
-* Appearance system with Light, Dark (Midnight, Slate, Charcoal, Forest) & System modes, 10 WCAG AA colour combinations, 5 layout styles, and 3 branding logos.
-* No-flash inline theme script in admin and frontend `<head>`.
-* Rebuilt frontend portal template (`shop-explorer-dashboard.php`) with strict theme CSS isolation and responsive tablet rail + mobile bottom tab bar.
-* Module Registry (`Settings > Modules`) to enable or disable workspace features cleanly.
-
-= 1.10.0 - 2026-12-08 =
-Improved:
-* High-speed `GET /dashboard/bootstrap` endpoint with inline `shopExplorerData.prefetch` initial cache, incremental All-Time totals, and grouped SQL queries (eliminated customer N+1 lookups).
-* TanStack Query v5 client cache with `sessionStorage` persistence, optimistic order/product updates, and live 10s/60s pulse sync (`GET /dashboard/pulse`) with `BroadcastChannel`.
-* Route-level `React.lazy()` code splitting, bundled local Inter font (`Inter-Variable.woff2`), and local countries GeoJSON.
-
-= 1.9.1 - 2026-12-08 =
-* Updated the Freemius SDK, added WordPress 7.2 compatibility, and made several minor improvements
-
 = 1.9.0 - 2026-11-17 =
 New:
 * Rebuilt the order and product bulk editor interface.

@@ -111,6 +111,12 @@ class SHOPEX_AdminDashboard {
 			];
 
 			$submenu['shop-explorer'][] = [
+				__( 'MCP', 'shop-explorer' ),
+				'manage_woocommerce',
+				'admin.php?page=shop-explorer#/mcp',
+			];
+
+			$submenu['shop-explorer'][] = [
 				__( 'Get Started', 'shop-explorer' ),
 				'manage_woocommerce',
 				'admin.php?page=shop-explorer#/get-started',

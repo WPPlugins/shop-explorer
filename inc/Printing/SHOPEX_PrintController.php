@@ -35,6 +35,93 @@ class SHOPEX_PrintController {
 		// AJAX and Admin Post handlers for print window
 		add_action( 'wp_ajax_shopex_print_document', [ self::class, 'handle_print_request' ] );
 		add_action( 'admin_post_shopex_print_document', [ self::class, 'handle_print_request' ] );
+
+		// REST: server-rendered live preview + template list (overrides the legacy preview route).
+		add_action( 'rest_api_init', [ self::class, 'register_rest_routes' ], 99 );
+	}
+
+	/**
+	 * Register print preview / template REST routes.
+	 */
+	public static function register_rest_routes(): void {
+		register_rest_route( 'shop-explorer/v1', '/print/preview', [
+			'methods'             => 'POST',
+			'callback'            => [ self::class, 'rest_preview' ],
+			'permission_callback' => [ self::class, 'can_print' ],
+		], true );
+
+		register_rest_route( 'shop-explorer/v1', '/print/templates', [
+			'methods'             => 'GET',
+			'callback'            => [ self::class, 'rest_templates' ],
+			'permission_callback' => [ self::class, 'can_print' ],
+		] );
+	}
+
+	/**
+	 * Permission: print capability or WooCommerce manager.
+	 */
+	public static function can_print(): bool {
+		return current_user_can( 'se_print_documents' ) || current_user_can( 'manage_woocommerce' );
+	}
+
+	/**
+	 * GET /print/templates
+	 */
+	public static function rest_templates() {
+		return rest_ensure_response( [
+			'success'   => true,
+			'templates' => array_values( SHOPEX_DocumentRenderer::templates() ),
+		] );
+	}
+
+	/**
+	 * POST /print/preview
+	 * Body: { settings?: {...unsaved form state}, doc_type, templates?: [ids], order_id? }
+	 * Returns { success, html } or, with templates, { success, previews: {id: html} }.
+	 *
+	 * @param \WP_REST_Request $request
+	 */
+	public static function rest_preview( $request ) {
+		$params = $request->get_json_params();
+		$params = is_array( $params ) ? $params : [];
+
+		$saved    = get_option( 'shopex_print_settings', [] );
+		$saved    = is_array( $saved ) ? $saved : [];
+		// Legacy callers posted the settings at the top level.
+		$incoming = isset( $params['settings'] ) && is_array( $params['settings'] ) ? $params['settings'] : $params;
+		unset( $incoming['doc_type'], $incoming['templates'], $incoming['order_id'] );
+		$settings = array_merge( $saved, $incoming );
+
+		$doc_type = sanitize_key( $params['doc_type'] ?? 'order_sheet' );
+		if ( ! in_array( $doc_type, [ 'order_sheet', 'packing_slip' ], true ) ) {
+			$doc_type = 'order_sheet';
+		}
+
+		$order    = [];
+		$order_id = absint( $params['order_id'] ?? 0 );
+		if ( $order_id && function_exists( 'wc_get_order' ) ) {
+			$found = wc_get_order( $order_id );
+			if ( $found instanceof \WC_Order ) {
+				$order = $found;
+			}
+		}
+
+		if ( ! empty( $params['templates'] ) && is_array( $params['templates'] ) ) {
+			$valid    = SHOPEX_DocumentRenderer::templates();
+			$previews = [];
+			foreach ( array_slice( $params['templates'], 0, 12 ) as $tpl ) {
+				$tpl = sanitize_key( (string) $tpl );
+				if ( isset( $valid[ $tpl ] ) ) {
+					$previews[ $tpl ] = SHOPEX_DocumentRenderer::render( $doc_type, $order, array_merge( $settings, [ 'print_template' => $tpl ] ), true, 'embed' );
+				}
+			}
+			return rest_ensure_response( [ 'success' => true, 'previews' => $previews ] );
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'html'    => SHOPEX_DocumentRenderer::render( $doc_type, $order, $settings, true, 'embed' ),
+		] );
 	}
 
 	/**
@@ -196,6 +283,7 @@ class SHOPEX_PrintController {
 		}
 
 		$settings = get_option( 'shopex_print_settings', [] );
+		$settings = is_array( $settings ) ? $settings : [];
 		$sheets_html = '';
 
 		foreach ( $order_ids as $id ) {
@@ -214,7 +302,8 @@ class SHOPEX_PrintController {
 		$paper_size = $settings['paper_size'] ?? 'A4';
 
 		header( 'Content-Type: text/html; charset=utf-8' );
-		echo SHOPEX_DocumentRenderer::wrap_html_document( $title, $sheets_html, $paper_size );
+		nocache_headers();
+		echo SHOPEX_DocumentRenderer::wrap_html_document( $title, $sheets_html, (string) $paper_size, $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in renderer.
 		exit;
 	}
 }

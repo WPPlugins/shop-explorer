@@ -4,7 +4,7 @@ Tags: woocommerce dashboard, bulk edit products, order management, inventory man
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -348,35 +348,41 @@ Support is in the [WordPress.org support forum](https://wordpress.org/support/pl
 
 == Changelog ==
 
-= 1.10.0 - 2026-12-09 =
-New:
-* Redesigned interactive Setup Wizard with live dashboard preview and one-click setup checklist.
-* Redesigned Product Editor with drag-and-drop images, live preview, profit margin hints and keyboard shortcuts.
-* Advanced Variable Product Builder with bulk editing, SKU generation and quick Size/Color setup.
-* AI Product Assistant to generate complete product details, variations, custom fields and media suggestions.
-* AI Order Assistant to analyze orders, answer questions and suggest actions.
-* Multiple AI API keys with individual testing, automatic rotation and rate-limit handling.
-* Live AI model loading for Gemini, OpenAI, Claude, DeepSeek and OpenRouter, with custom model support.
-* Global Order Distribution with country-wise revenue, orders and interactive globe.
-* Added Gift Cards, Store Credit, and Points & Rewards settings for Pro users.
-* Added brand icons for AI providers.
+= 1.11.0 – 2026-12-18 =
 
-Improved:
-* Improved customer profiles, store credit history and order summaries.
-* Cleaner, borderless UI with improved dark mode across major screens.
-* Reorganized AI settings with separate provider, model, key and rotation cards.
-* Automatically replaces retired AI models with recommended alternatives.
-* Faster Products and Orders pages with skeleton loading screens.
-* Improved Custom Reports templates and theme-based checkbox and radio styling.
-* Updated the Freemius SDK, added WordPress 7.2 compatibility, and made several minor improvements
+* **New:** MCP server to manage your store from AI apps like Claude, ChatGPT, Cursor, and VS Code.
+* **New:** 64 MCP tools for orders, products, stock, customers, coupons, reports, invoices, shipping, expenses, settings, and AI.
+* **New:** Secure MCP authentication with OAuth, personal tokens, access scopes, activity logs, and self-test.
+* **New:** MCP tool groups and sensitive access policies, with sensitive access disabled by default.
+* **New:** Automatic low-stock, out-of-stock, and back-in-stock alerts.
+* **New:** 4 invoice templates: Studio, Aurora, Swiss Ledger, and Noir.
+* **New:** 6 order printing templates: Standard, Modern, Warehouse Bold, Compact, Elegant, and Shipping Label.
+* **New:** Pro MCP tools for gift cards, store credit, and points.
+* **Improved:** Redesigned invoice templates with accurate previews, consistent invoice numbers and dates, and cleaner customer notes.
+* **Improved:** Pro templates can now be previewed even when locked.
+* **Fix:** Fixed invoice and print layouts overflowing onto a second page.
+* **Fix:** Fixed invoice templates and settings not applying across all print screens.
+* **Fix:** Fixed Pro badges showing while Pro is active.
 
-Fixed:
-* Fixed critical errors when saving products with duplicate SKUs.
-* Fixed incomplete Gemini responses.
-* Fixed missing customer and other eye icons.
-* Fixed overlapping order sidebar cards and incorrect customer order item counts.
-* Fixed page loading issues after plugin updates.
-* Fixed Analytics empty-state issues while keeping filters usable.
-* Fixed PHP notices on the Setup page and improved setup restart behavior.
+= 1.10.0 – 2026-12-09 =
+
+* **New:** Redesigned Setup Wizard and Product Editor with live previews, quick setup, drag-and-drop images, and keyboard shortcuts.
+* **New:** Advanced Variable Product Builder with bulk editing, SKU generation, and quick Size/Color setup.
+* **New:** AI Product and Order Assistants for product generation, order analysis, and action suggestions.
+* **New:** Multiple AI API keys with testing, automatic rotation, and rate-limit handling.
+* **New:** Live AI model loading for Gemini, OpenAI, Claude, DeepSeek, and OpenRouter, with custom model support.
+* **New:** Global Order Distribution with country-wise revenue, orders, and an interactive globe.
+* **New:** Pro settings for Gift Cards, Store Credit, and Points & Rewards.
+* **New:** AI provider brand icons.
+* **Improved:** Customer profiles, store credit history, and order summaries.
+* **Improved:** Cleaner, borderless UI with better dark mode and reorganized AI settings.
+* **Improved:** Automatically replaces retired AI models with recommended alternatives.
+* **Improved:** Faster Products and Orders pages with skeleton loading.
+* **Improved:** Custom Reports templates and theme-based checkbox and radio styling.
+* Updated the Freemius SDK, added WordPress 7.2 compatibility, and made several minor improvements.
+* **Fix:** Fixed critical errors when saving products with duplicate SKUs and incomplete Gemini responses.
+* **Fix:** Fixed missing customer icons, overlapping order sidebar cards, and incorrect customer order item counts.
+* **Fix:** Fixed page loading issues after plugin updates and Analytics empty-state issues.
+* **Fix:** Fixed PHP notices on the Setup page and improved setup restart behavior.
 
 A full version history is available in changelog.txt.
